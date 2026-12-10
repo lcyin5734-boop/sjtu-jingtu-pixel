@@ -1,26 +1,88 @@
 // 纯 SVG 交互图表组件：六维能力雷达图、课程-赛事径向脑图、交大获奖环形图、左上角像素骑士头像
 
 import { RADAR_AXES } from '../data/courses.js';
-import { drawHero, drawOrangeCatHead, drawPet } from '../engine/pixelArt.js';
+import { drawHero, drawPet } from '../engine/pixelArt.js';
 
 const customImgCache = new Map();
 
 function drawHeroPortraitGrid(ctx, size, skin) {
-  if (skin === 'jufufu') {
-    ctx.fillStyle = '#fff1d8';
-    ctx.fillRect(0, 0, size, size);
-    ctx.save();
-    ctx.translate(size / 2, size * 1.38);
-    ctx.scale(size / 30, size / 30);
-    drawOrangeCatHead(ctx);
-    ctx.restore();
-    return;
-  }
   const s = size / 22;
   const px = (x, y, w, h, color) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.ceil(w * s), Math.ceil(h * s));
   };
+
+  if (skin === 'jufufu') {
+    // 橘福福像素头像（金橘长发 + 圆虎耳 + 翠绿大眼 + 藏蓝蝴蝶结虎尾 + 鹅黄外套木牌）
+    px(0, 0, 22, 22, '#fff1d0');
+    px(1, 1, 20, 20, '#fffaf0');
+
+    // 右上背景露出的蓬松虎尾与藏蓝蝴蝶结
+    px(17, 1, 4, 9, '#6b421c');
+    px(18, 2, 2, 7, '#f4b038');
+    px(19, 2, 2, 3, '#f7f2e8');
+    px(18, 6, 2, 1, '#6a3818');
+    px(16, 4, 5, 3, '#252d4a');
+    px(17, 5, 3, 1, '#43507d');
+
+    // 蓬松长发底摆（带乳白毛尖）
+    px(2, 13, 17, 7, '#6b421c');
+    px(3, 13, 15, 6, '#f4b038');
+    px(3, 16, 4, 3, '#f7f2e8');
+    px(14, 16, 4, 3, '#f7f2e8');
+
+    // 头顶标志性一对圆虎耳
+    px(3, 2, 5, 4, '#3a2d28');
+    px(4, 3, 3, 2, '#f7f2e8');
+    px(5, 3, 1, 2, '#eba8b0');
+    px(13, 2, 5, 4, '#3a2d28');
+    px(14, 3, 3, 2, '#f7f2e8');
+    px(15, 3, 1, 2, '#eba8b0');
+
+    // 头部金橘长发与高光
+    px(5, 4, 11, 2, '#6b421c');
+    px(3, 6, 15, 10, '#6b421c');
+    px(5, 5, 11, 10, '#f4b038');
+    px(4, 6, 13, 9, '#f4b038');
+    px(6, 5, 9, 3, '#ffe078');
+    // 两侧鬓角虎纹与白尖
+    px(4, 10, 2, 1, '#6a3818');
+    px(15, 10, 2, 1, '#6a3818');
+    px(4, 13, 2, 2, '#f7f2e8');
+    px(15, 13, 2, 2, '#f7f2e8');
+
+    // 脸庞与齐刘海
+    px(6, 9, 9, 6, '#fff0e6');
+    px(6, 8, 9, 2, '#f4b038');
+    px(7, 9, 2, 1, '#cf7b20');
+    px(12, 9, 2, 1, '#cf7b20');
+
+    // 明亮翠绿像素大眼 + 白色高光 + 腮红 + 开口笑
+    px(6, 10, 3, 1, '#2b3328');
+    px(6, 11, 3, 1, '#369c2c');
+    px(6, 12, 3, 1, '#79e038');
+    px(6, 13, 3, 1, '#d4ff7a');
+    px(6, 11, 1, 1, '#ffffff');
+    px(12, 10, 3, 1, '#2b3328');
+    px(12, 11, 3, 1, '#369c2c');
+    px(12, 12, 3, 1, '#79e038');
+    px(12, 13, 3, 1, '#d4ff7a');
+    px(12, 11, 1, 1, '#ffffff');
+    px(5, 13, 1, 1, '#f8b2c0');
+    px(15, 13, 1, 1, '#f8b2c0');
+    px(9, 13, 3, 2, '#c84b58');
+    px(10, 14, 1, 1, '#f79aa8');
+
+    // 炭灰内衫 + 鹅黄短外套 + 胸前木牌
+    px(6, 16, 9, 5, '#3a3d46');
+    px(8, 16, 5, 5, '#585c68');
+    px(6, 16, 2, 4, '#f2be3a');
+    px(13, 16, 2, 4, '#f2be3a');
+    px(9, 16, 3, 1, '#f2be3a');
+    px(9, 17, 3, 3, '#c8823c');
+    px(10, 18, 1, 1, '#6e3d1a');
+    return;
+  }
 
   if (skin === 'iceblue') {
     // 冰蓝星发少女像素头像（淡蓝长发 + 金色发卡 + 清澈青瞳）
