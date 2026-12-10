@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>竞途 · 上海交通大学计算机学院竞赛导航</title>
+  <meta name="description" content="竞途 CONTEST ATLAS · 2026 — 上海交通大学计算机学院本科生学科竞赛像素营地导览：49项竞赛副本、31门课程技能库、交大参赛参考与全国成绩核查。" />
+  <link rel="stylesheet" href="./styles/pixel-ui.css" />
+</head>
+<body>
+  <!-- 全屏像素游戏画布层：承载超级玛丽加载页 & 元气骑士风格户外像素营地 -->
+  <div id="gameStage" class="game-stage" aria-label="竞途像素营地交互画布">
+    <canvas id="gameCanvas" class="game-canvas"></canvas>
+
+    <!-- 加载页覆盖层：跳过按钮 -->
+    <div id="loaderOverlay" class="loader-overlay">
+      <div class="loader-top-badge">CONTEST ATLAS · 2026 · SJTU CS</div>
+      <button id="skipLoaderBtn" class="px-btn px-btn-amber loader-skip-btn" type="button">
+        跳过动画 [Space] ⏭
+      </button>
+    </div>
+
+    <!-- 主营地 HUD 壳层（加载完成后显示，复刻元气骑士清爽排布） -->
+    <div id="campHud" class="camp-hud hidden">
+      <!-- 左上角：蓝色像素边框状态栏 + 头像 + 竖排 3 个快捷图标 -->
+      <div class="hud-top-left">
+        <button id="hudProfileBtn" class="hud-profile-card" type="button" title="打开个人中心（我的收藏 / 我的筛选 / 设置）">
+          <div class="hud-avatar-frame" aria-hidden="true">
+            <canvas id="hudAvatarCanvas" width="44" height="44"></canvas>
+          </div>
+          <div class="hud-bars">
+            <div class="hud-profile-name">交大 CS · 探索者</div>
+            <div class="hud-bar-row">
+              <span class="hud-bar-icon heart">★</span>
+              <div class="hud-bar-track">
+                <div id="hudSavedFill" class="hud-bar-fill fill-red" style="width: 12%"></div>
+                <span id="hudSavedText" class="hud-bar-label">收藏 0 / 49</span>
+              </div>
+            </div>
+          </div>
+        </button>
+
+        <!-- 左上角竖排 3 枚像素方图标按钮（参考图：任务/地图/背包） -->
+        <div class="hud-vertical-actions">
+          <button id="hudFilterBtn" class="hud-icon-btn" type="button" title="我的筛选（全局多维筛选）">
+            <span class="hud-icon-box icon-filter">⚙</span>
+            <span class="hud-icon-text">筛选</span>
+            <span id="hudFilterBadge" class="hud-badge hidden">0</span>
+          </button>
+          <button id="hudMapBtn" class="hud-icon-btn" type="button" title="营地小地图与快捷导航">
+            <span class="hud-icon-box icon-map">🗺</span>
+            <span class="hud-icon-text">地图</span>
+          </button>
+          <button id="hudSavedBtn" class="hud-icon-btn" type="button" title="我的收藏与 CSV 导出">
+            <span class="hud-icon-box icon-saved">🎒</span>
+            <span class="hud-icon-text">收藏</span>
+            <span id="hudSavedBadge" class="hud-badge hidden">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右上角：数据计数胶囊 + 独立赛程日历入口 + 蓝色设置按钮 -->
+      <div class="hud-top-right">
+        <div class="hud-top-right-row">
+          <div class="hud-counter-pill" title="上海交通大学计算机学院竞赛导航">
+            <span class="hud-coin-dot">✦</span>
+            <span id="hudCounterText">49 赛事 · 31 课程</span>
+          </div>
+          <button id="hudSettingsBtn" class="hud-square-blue-btn" type="button" aria-label="设置与帮助" title="营地设置与操作指南">
+            ⚙
+          </button>
+        </div>
+
+        <button id="hudCalendarBtn" class="hud-calendar-card" type="button" title="打开独立报名与赛程日历">
+          <div class="hud-cal-badge" aria-hidden="true">
+            <span id="hudCalMonth" class="hud-cal-month">12月</span>
+            <span id="hudCalDay" class="hud-cal-day">10</span>
+          </div>
+          <div class="hud-cal-info">
+            <div class="hud-cal-title">🗓 赛程日历</div>
+            <div id="hudCalNext" class="hud-cal-sub">查看全年报名与赛程</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- 右侧中部：圆形冲刺按钮（复刻参考图蓝色冲刺键） -->
+      <div class="hud-right-mid">
+        <button id="hudSprintBtn" class="hud-sprint-btn" type="button" aria-pressed="false" title="切换冲刺奔跑（或双击地图加速前往）">
+          <span class="sprint-chevrons">»</span>
+          <span class="sprint-label">冲刺</span>
+        </button>
+      </div>
+
+      <!-- 底部居中操作提示 -->
+      <div class="hud-bottom-center">
+        <div id="campHintBanner" class="camp-hint-banner">
+          <span>单击草地/土路前往 · 双击加速 · 点击功能建筑靠近后开启弹窗 · 方向键/WASD漫游</span>
+          <button id="closeHintBtn" class="hint-close" type="button" aria-label="关闭操作提示">×</button>
+        </div>
+      </div>
+
+      <!-- 移动端左下角可选虚拟摇杆 -->
+      <div id="mobileJoystick" class="mobile-joystick" aria-hidden="true">
+        <div class="joystick-base">
+          <div id="joystickKnob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- 底部极简声明角标 -->
+      <div class="hud-footer-disclaimer">竞途 CONTEST ATLAS · 2026 ｜ 课程作品 · 非学校官方服务</div>
+    </div>
+  </div>
+
+  <!-- 主功能弹窗容器（小人走到目标板块触发后弹出） -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalWindow" class="modal-window">
+      <header class="modal-header">
+        <div class="modal-header-left">
+          <span id="modalIcon" class="modal-pixel-icon">✦</span>
+          <h2 id="modalTitle" class="modal-title" tabindex="-1">功能视图</h2>
+        </div>
+        <div class="modal-header-right">
+          <div id="modalTabs" class="modal-tabs"></div>
+          <button id="modalCloseBtn" class="px-btn px-btn-danger modal-close-btn" type="button" aria-label="关闭弹窗">✕ 关闭 [ESC]</button>
+        </div>
+      </header>
+      <main id="modalBody" class="modal-body"></main>
+    </div>
+  </div>
+
+  <!-- 二级浮层弹窗（赛事并排对比、往届赛题与答案、评分口径浮层、小地图/设置） -->
+  <div id="subModalBackdrop" class="sub-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subModalTitle">
+    <div id="subModalWindow" class="sub-modal-window">
+      <header class="modal-header sub-modal-header">
+        <div class="modal-header-left">
+          <span id="subModalIcon" class="modal-pixel-icon">◈</span>
+          <div>
+            <div id="subModalSubtitle" class="modal-subtitle">DETAIL PANEL</div>
+            <h3 id="subModalTitle" class="modal-title" tabindex="-1">详情弹窗</h3>
+          </div>
+        </div>
+        <button id="subModalCloseBtn" class="px-btn px-btn-danger modal-close-btn" type="button" aria-label="关闭二级弹窗">✕</button>
+      </header>
+      <div id="subModalBody" class="modal-body sub-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 全局跨页悬浮对比托盘（z-index 位于主弹窗之上，在详情/匹配/收藏中也可直接点击查看对比） -->
+  <div id="compareTray" class="compare-tray compare-tray-global hidden" role="region" aria-label="赛事对比托盘">
+    <div class="compare-slots" id="compareSlots"></div>
+    <div class="compare-tray-actions">
+      <span id="compareCountLabel" class="compare-count-label">对比 0 / 3</span>
+      <button id="openCompareBtn" class="px-btn px-btn-blue px-btn-sm" type="button">查看对比 ↗</button>
+      <button id="clearCompareBtn" class="px-btn px-btn-ghost px-btn-sm" type="button">清空</button>
+    </div>
+  </div>
+
+  <!-- 全局 Toast 状态播报 -->
+  <div id="toastHost" class="toast-host" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
