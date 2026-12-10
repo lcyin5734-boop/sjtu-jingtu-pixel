@@ -8,7 +8,7 @@ const customImgCache = new Map();
 const PORTRAIT_CFG = {
   knight:  { outer: '#d6e9ff', inner: '#edf6ff', sx: 14, sy: 7,  sw: 36, sh: 36 },
   iceblue: { outer: '#e3f1ff', inner: '#f7fbff', sx: 13, sy: 7,  sw: 38, sh: 38 },
-  limebun: { outer: '#e7f7de', inner: '#f9fff4', sx: 15, sy: 7,  sw: 34, sh: 34 },
+  limebun: { outer: '#e7f7de', inner: '#f9fff4', sx: 14, sy: 7,  sw: 36, sh: 36 },
   scholar: { outer: '#ffefc2', inner: '#fffbeb', sx: 14, sy: 7,  sw: 36, sh: 36 },
   jufufu:  { outer: '#ffe9c2', inner: '#fff9ec', sx: 12, sy: 7,  sw: 40, sh: 40 }
 };
@@ -200,7 +200,7 @@ export function drawCampDuoPreview(canvas, heroSkin = 'knight', petSkin = 'tabby
   drawHero(ctx, w / (1.35 * 2) + 20, (h - 10) / 1.35, {
     dir: 'down',
     state: 'walk',
-    frame: Math.floor(time * 9) % 8,
+    frame: Math.floor(time * 12) % 8,
     time,
     skin: heroSkin
   });
