@@ -1531,7 +1531,7 @@ html, body {
   font-weight: 900;
 }
 
-/* 参考 sjtu-jingtu-contests/#analysis 的交互式动态课程云图（全横向、鱼眼排斥、自然呼吸浮动、拖放缩放） */
+/* 3D 球面交互式课程云图（球面立体纵深 + 拖动旋转 + 严格不超出边框） */
 .course-cloud-circle-stage {
   position: relative;
   width: 100%;
@@ -1540,13 +1540,24 @@ html, body {
   cursor: grab;
   user-select: none;
   background:
-    radial-gradient(circle at 50% 48%, #fffaf6 0%, #f8f1e6 62%, #efe5d5 100%);
+    radial-gradient(circle at 50% 48%, #fffcf8 0%, #f7efe3 64%, #ebe0ce 100%);
   border: 2.5px solid #354739;
-  border-radius: 2px;
-  box-shadow: inset 0 0 28px rgba(158, 27, 50, 0.05);
+  border-radius: 4px;
+  box-shadow: inset 0 0 32px rgba(158, 27, 50, 0.06);
 }
 .course-cloud-circle-stage.is-dragging {
   cursor: grabbing;
+}
+
+.cloud-sphere-backdrop {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 8px);
+  transform: translate(-50%, -50%);
+  width: 340px;
+  height: 310px;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 24px rgba(110, 62, 52, 0.12));
 }
 
 .course-cloud-inner {
@@ -1556,21 +1567,16 @@ html, body {
   width: 0;
   height: 0;
   transform-origin: 0 0;
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.course-cloud-circle-stage.is-dragging .course-cloud-inner {
-  transition: none;
 }
 
 .cloud-word-bare {
   position: absolute;
-  transform:
-    translate(-50%, -50%)
-    translate(var(--lens-tx, 0px), var(--lens-ty, 0px))
-    scale(var(--lens-scale, 1));
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
   background: none;
   border: none;
-  padding: 3px 6px;
+  padding: 2px 5px;
   margin: 0;
   font-family: var(--font-ui);
   font-weight: 800;
@@ -1579,34 +1585,21 @@ html, body {
   cursor: pointer;
   white-space: nowrap;
   opacity: 0;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 calc(var(--lens-focus, 0) * 18px) rgba(200, 22, 46, calc(var(--lens-focus, 0) * 0.42));
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.18s ease,
-    text-shadow 0.2s ease,
-    filter 0.18s ease;
-}
-
-.course-cloud-circle-stage.is-ready .cloud-word-bare {
-  animation: cloudWordPop 0.56s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--w-idx, 0) * 20ms) both;
+  will-change: transform, opacity;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: color 0.16s ease, text-shadow 0.16s ease;
 }
 
 .cloud-word-float {
   display: inline-flex;
   align-items: flex-start;
-  animation: cloudFloat var(--float-dur, 4.6s) ease-in-out var(--float-delay, 0s) infinite alternate;
 }
 
 .cloud-word-bare:hover {
   color: #c8162e !important;
-  z-index: 12;
-  filter: drop-shadow(0 3px 8px rgba(158, 27, 50, 0.24));
-}
-
-.cloud-word-bare:hover .cloud-word-float {
-  animation-play-state: paused;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 14px rgba(200, 22, 46, 0.34);
 }
 
 .cloud-word-sup {
