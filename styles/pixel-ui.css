@@ -1802,6 +1802,7 @@ html, body {
   position: relative;
   width: 100%;
   aspect-ratio: 48 / 30;
+  container-type: inline-size;
   overflow: hidden;
   background: #e9d6a8;
   border: 2px solid #5a3a1e;
@@ -1835,18 +1836,18 @@ html, body {
 }
 
 .tm-svg {
-  width: 26px;
-  height: 26px;
+  width: clamp(16px, 3cqi, 26px);
+  height: clamp(16px, 3cqi, 26px);
   display: block;
   image-rendering: pixelated;
 }
 
 .tm-svg-lg {
-  width: 34px;
-  height: 34px;
+  width: clamp(20px, 3.8cqi, 32px);
+  height: clamp(20px, 3.8cqi, 32px);
 }
 
-/* ---- 地图上的地标图钉 ---- */
+/* ---- 地图上的地标图钉（按画布宽度等比自适应，杜绝重叠） ---- */
 .tm-pin {
   position: absolute;
   z-index: 6;
@@ -1864,8 +1865,8 @@ html, body {
 }
 
 .tm-pin-icon {
-  width: 35px;
-  height: 35px;
+  width: clamp(22px, 4.1cqi, 35px);
+  height: clamp(22px, 4.1cqi, 35px);
   display: grid;
   place-items: center;
   background: #f6e9c7;
@@ -1878,8 +1879,8 @@ html, body {
 }
 
 .tm-pin-main .tm-pin-icon {
-  width: 43px;
-  height: 43px;
+  width: clamp(26px, 5cqi, 42px);
+  height: clamp(26px, 5cqi, 42px);
   background: #fff1c9;
   border-width: 2.5px;
   box-shadow:
@@ -1889,16 +1890,16 @@ html, body {
 }
 
 .tm-pin-main .tm-svg {
-  width: 33px;
-  height: 33px;
+  width: clamp(19px, 3.8cqi, 32px);
+  height: clamp(19px, 3.8cqi, 32px);
 }
 
 .tm-pin-name {
   margin-top: 2px;
-  padding: 1px 4px;
-  font-size: 10.5px;
+  padding: 1px clamp(2px, 0.45cqi, 4px);
+  font-size: clamp(8px, 1.2cqi, 10.5px);
   font-weight: 900;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: 0.02em;
   color: #33210f;
   white-space: nowrap;
@@ -1908,22 +1909,22 @@ html, body {
 }
 
 .tm-pin-main .tm-pin-name {
-  font-size: 11.5px;
-  padding: 1px 6px;
+  font-size: clamp(8.5px, 1.32cqi, 11.5px);
+  padding: 1px clamp(3px, 0.65cqi, 6px);
   background: #ffe9a8;
 }
 
 .tm-pin-num {
   position: absolute;
-  top: -7px;
-  right: -8px;
-  min-width: 17px;
-  height: 17px;
+  top: clamp(-7px, -0.8cqi, -5px);
+  right: clamp(-8px, -0.9cqi, -5px);
+  min-width: clamp(13px, 1.9cqi, 17px);
+  height: clamp(13px, 1.9cqi, 17px);
   padding: 0 2px;
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: clamp(7.5px, 1cqi, 9px);
   font-weight: 900;
   line-height: 1;
   color: #fff8df;
@@ -1933,23 +1934,30 @@ html, body {
 }
 
 .tm-pin:hover,
-.tm-pin:focus-visible {
+.tm-pin:focus-visible,
+.tm-pin.is-linked {
   z-index: 40;
   outline: none;
-  transform: translate(-50%, -100%) translateY(-2px);
+  transform: translate(-50%, -100%) translateY(-3px);
 }
 
 .tm-pin:hover .tm-pin-icon,
-.tm-pin:focus-visible .tm-pin-icon {
+.tm-pin:focus-visible .tm-pin-icon,
+.tm-pin.is-linked .tm-pin-icon {
   background: #fffbdd;
+  border-color: #9e1b32;
+}
+
+.tm-pin.is-linked .tm-pin-name {
+  background: #ffe066;
 }
 
 .tm-pin-tip {
   position: absolute;
-  top: calc(100% + 9px);
+  top: calc(100% + 8px);
   left: 50%;
   z-index: 45;
-  width: 192px;
+  width: 184px;
   transform: translate(-50%, 4px);
   display: flex;
   flex-direction: column;
@@ -1968,8 +1976,27 @@ html, body {
 
 .tm-pin-low .tm-pin-tip {
   top: auto;
-  bottom: calc(100% + 9px);
+  bottom: calc(100% + 8px);
   transform: translate(-50%, -4px);
+}
+
+.tm-pin-edge-l .tm-pin-tip {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+.tm-pin-edge-l.tm-pin-low .tm-pin-tip {
+  transform: translate(0, -4px);
+}
+
+.tm-pin-edge-r .tm-pin-tip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+
+.tm-pin-edge-r.tm-pin-low .tm-pin-tip {
+  transform: translate(0, -4px);
 }
 
 .tm-pin:hover .tm-pin-tip,
@@ -1977,6 +2004,13 @@ html, body {
   opacity: 1;
   visibility: visible;
   transform: translate(-50%, 0);
+}
+
+.tm-pin-edge-l:hover .tm-pin-tip,
+.tm-pin-edge-l:focus-visible .tm-pin-tip,
+.tm-pin-edge-r:hover .tm-pin-tip,
+.tm-pin-edge-r:focus-visible .tm-pin-tip {
+  transform: translate(0, 0);
 }
 
 .tm-pin-tip strong {
@@ -2004,8 +2038,8 @@ html, body {
 .tm-you {
   position: absolute;
   z-index: 8;
-  width: 44px;
-  height: 44px;
+  width: clamp(28px, 4.8cqi, 42px);
+  height: clamp(28px, 4.8cqi, 42px);
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -2024,7 +2058,7 @@ html, body {
   position: relative;
   z-index: 2;
   font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: clamp(16px, 2.8cqi, 24px);
   font-weight: 900;
   line-height: 1;
   color: #c92a2a;
@@ -2033,11 +2067,11 @@ html, body {
 
 .tm-you-label {
   position: absolute;
-  top: calc(100% - 4px);
+  top: calc(100% - 3px);
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: clamp(8px, 1.1cqi, 10px);
   font-weight: 900;
   color: #fff8df;
   white-space: nowrap;
@@ -2057,19 +2091,21 @@ html, body {
 }
 
 .tm-landmark-icon {
-  width: 36px;
-  height: 36px;
+  width: clamp(20px, 3.8cqi, 32px);
+  height: clamp(20px, 3.8cqi, 32px);
+  display: grid;
+  place-items: center;
   filter: drop-shadow(2px 2px 0 rgba(51, 33, 15, 0.25));
 }
 
 .tm-landmark-label {
   margin-top: 1px;
   padding: 1px 4px;
-  font-size: 9.5px;
+  font-size: clamp(7.5px, 1.05cqi, 9.5px);
   font-weight: 800;
   color: #5a3a1e;
   white-space: nowrap;
-  background: rgba(246, 233, 199, 0.86);
+  background: rgba(246, 233, 199, 0.9);
   border: 1.5px solid #8a6335;
   box-shadow: 1px 1px 0 rgba(51, 33, 15, 0.45);
 }
@@ -2077,13 +2113,13 @@ html, body {
 .tm-map-note {
   position: absolute;
   right: 7px;
-  bottom: 7px;
+  bottom: 6px;
   z-index: 8;
-  padding: 3px 7px;
-  font-size: 9.5px;
+  padding: 2px 7px;
+  font-size: clamp(8px, 1.08cqi, 9.5px);
   font-weight: 700;
   color: #f8e7b7;
-  background: rgba(51, 33, 15, 0.82);
+  background: rgba(51, 33, 15, 0.84);
   border: 1.5px solid #2e1d10;
   box-shadow: 1px 1px 0 rgba(252, 238, 191, 0.24);
 }
@@ -2093,16 +2129,16 @@ html, body {
   50% { transform: scale(1.2); opacity: 0.35; }
 }
 
-/* ---- 右侧藏宝图索引 ---- */
+/* ---- 右侧藏宝图索引（对称卡片排版，零文字截断） ---- */
 .tm-index {
-  flex: 0 0 292px;
-  width: 292px;
+  flex: 0 0 clamp(306px, 27.5vw, 352px);
+  width: clamp(306px, 27.5vw, 352px);
   min-height: 0;
   max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 8px 9px 7px;
+  padding: 10px 11px 9px;
   background:
     radial-gradient(circle at 22% 8%, rgba(255, 255, 255, 0.55), transparent 38%),
     repeating-linear-gradient(0deg, rgba(120, 88, 46, 0.035) 0 2px, transparent 2px 7px),
@@ -2155,17 +2191,17 @@ html, body {
 .tm-index-head em {
   margin-top: 2px;
   font-style: normal;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   color: #8a6335;
 }
 
 .tm-index-tip {
-  margin: 5px 0 1px;
-  padding: 3px 5px;
-  font-size: 9.5px;
-  line-height: 1.35;
+  margin: 7px 0 2px;
+  padding: 5px 7px;
+  font-size: 10.5px;
+  line-height: 1.4;
   color: #5b3b1e;
   background: #fff3c4;
   border: 1.5px solid #c8a24a;
@@ -2173,18 +2209,18 @@ html, body {
 }
 
 .tm-index-group {
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .tm-index-group-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 2px;
-  padding: 1px 0 2px;
+  gap: 6px;
+  margin-bottom: 5px;
+  padding: 1px 0 3px;
   border-bottom: 2px dashed #c8ae7c;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 900;
   color: #4b321f;
 }
@@ -2209,7 +2245,7 @@ html, body {
 
 .tm-index-group-head em {
   font-style: normal;
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 700;
   color: #8a6335;
   white-space: nowrap;
@@ -2218,42 +2254,55 @@ html, body {
 .tm-index-items {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2px 4px;
+  gap: 5px 6px;
+}
+
+.tm-index-items-single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tm-index-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   width: 100%;
   min-width: 0;
-  padding: 2px 3px;
+  padding: 5px 7px;
   text-align: left;
   font-family: var(--font-ui);
   color: #33210f;
-  background: rgba(255, 250, 232, 0.42);
-  border: 1.5px solid transparent;
+  background: rgba(255, 251, 236, 0.78);
+  border: 1.5px solid #d5bf91;
+  box-shadow: 1px 1px 0 rgba(75, 50, 31, 0.22);
   cursor: pointer;
-  transition: background 0.08s ease, transform 0.08s steps(2, end);
+  transition: background 0.08s ease, transform 0.08s steps(2, end), border-color 0.08s ease;
+}
+
+.tm-index-item-main {
+  grid-column: 1 / -1;
+  background: #fff5cc;
+  border-color: #b88b3a;
+  box-shadow: 2px 2px 0 rgba(75, 50, 31, 0.34);
 }
 
 .tm-index-item:hover,
-.tm-index-item:focus-visible {
+.tm-index-item:focus-visible,
+.tm-index-item.is-linked {
   outline: none;
-  background: #fff8df;
+  background: #fffbe6;
   border-color: #4b321f;
-  box-shadow: 2px 2px 0 rgba(75, 50, 31, 0.55);
+  box-shadow: 2px 2px 0 rgba(75, 50, 31, 0.65);
   transform: translate(-1px, -1px);
 }
 
 .tm-index-num {
-  width: 18px;
-  height: 18px;
+  width: 21px;
+  height: 21px;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 900;
   line-height: 1;
   color: #fff8df;
@@ -2267,35 +2316,36 @@ html, body {
   flex-direction: column;
   flex: 1 1 auto;
   min-width: 0;
-  line-height: 1.22;
+  gap: 1px;
+  line-height: 1.25;
 }
 
 .tm-index-copy strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 900;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .tm-index-copy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 8px;
-  line-height: 1.15;
+  font-size: 9.5px;
+  line-height: 1.2;
   color: #7a5a3a;
 }
 
 .tm-index-foot {
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: 8px;
   border-top: 1.5px dashed #c8ae7c;
   text-align: center;
-  font-size: 8.5px;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: #6b4a2d;
 }
 
@@ -2593,8 +2643,8 @@ html, body {
   }
 }
 
-/* ==================== �ر�ͼ��Ӧʽ ==================== */
-@media (max-width: 980px) {
+/* ==================== 藏宝图响应式 ==================== */
+@media (max-width: 1020px) {
   .tm-layout {
     flex-direction: column;
   }
@@ -2603,62 +2653,23 @@ html, body {
     width: 100%;
     max-height: none;
   }
+  .tm-index-items-single {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
 }
 
 @media (max-width: 740px) {
   .sub-modal-window.sub-modal-wide {
     width: 98vw;
   }
-  .tm-pin-icon {
-    width: 29px;
-    height: 29px;
-  }
-  .tm-pin-main .tm-pin-icon {
-    width: 35px;
-    height: 35px;
-  }
-  .tm-svg {
-    width: 21px;
-    height: 21px;
-  }
-  .tm-pin-main .tm-svg {
-    width: 27px;
-    height: 27px;
-  }
-  .tm-pin-name {
-    font-size: 9px;
-    padding: 1px 3px;
-  }
-  .tm-pin-num {
-    top: -6px;
-    right: -6px;
-    min-width: 15px;
-    height: 15px;
-    font-size: 8px;
-  }
   .tm-map-note {
     display: none;
-  }
-  .tm-you {
-    width: 34px;
-    height: 34px;
-  }
-  .tm-you-x {
-    font-size: 20px;
-  }
-  .tm-you-label {
-    font-size: 8.5px;
   }
 }
 
 @media (max-width: 560px) {
-  .tm-pin-name {
-    display: none;
-  }
-  .tm-pin {
-    transform: translate(-50%, -100%);
-  }
-  .tm-index-items {
+  .tm-index-items,
+  .tm-index-items-single {
     grid-template-columns: 1fr;
   }
   .tm-index-group-head em {
