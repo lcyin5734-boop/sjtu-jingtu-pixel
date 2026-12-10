@@ -21,6 +21,7 @@ import {
   drawNpc,
   drawPet,
   drawPortal,
+  drawRoadSignpost,
   drawSignLabel,
   drawSiyuanGate,
   drawSkillStall,
@@ -33,29 +34,29 @@ import {
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
 
-const WALK_SPEED = 92;  // 舒缓自然步行速度（约 2.3 格/秒），脚步扎实落地不打滑
-const RUN_SPEED = 168;  // 双击 / 冲刺疾跑速度（约 4.2 格/秒）
-const WALK_CYCLE_PX = 44; // 步行完整 8 帧（左右两步）对应位移 44px（22px/步，约 4.2 步/秒）
-const RUN_CYCLE_PX = 60;  // 疾跑完整 8 帧（左右两步）对应位移 60px（30px/步，约 5.6 步/秒）
+const WALK_SPEED = 126; // 轻快自然步行速度（约 3.15 格/秒），步态自然不拖沓亦不打滑
+const RUN_SPEED = 228;  // 双击 / 冲刺疾跑速度（约 5.7 格/秒），配专属跑步与衣摆风吹变形动画
+const WALK_CYCLE_PX = 58; // 步行完整 8 帧（左右两步）对应位移 58px（29px/步，约 4.3 步/秒）
+const RUN_CYCLE_PX = 78;  // 疾跑完整 8 帧（左右两步）对应位移 78px（39px/步，约 5.8 步/秒）
 const INTERACT_DURATION = 0.28; // 到达后播放约 280ms 互动跳跃动画再弹弹窗
 const PLAYER_RADIUS = 13; // 角色脚底碰撞半径（确保与任何贴图绝不穿模）
 
-// 起点思源广场三向地面箭头导航（点击沿土路前往对应区域广场，双击加速前往）
+// 起点思源广场三向像素木板立牌路标（立于道路边草地，点击沿土路前往对应区域，双击加速）
 const START_NAV_ARROWS = [
   {
-    id: 'nav-north', dir: 'up', label: '▲ 竞赛副本区', sublabel: '49 项赛事',
-    x: 20.5 * TILE_SIZE, y: 12.1 * TILE_SIZE,
-    hitW: 118, hitH: 56, destCol: 20, destRow: 9, color: '#22b8cf'
+    id: 'nav-north', dir: 'up', label: '竞赛副本区', sublabel: '49 项赛事',
+    x: 22.45 * TILE_SIZE, y: 12.9 * TILE_SIZE,
+    hitBox: { dx: -44, dy: -62, w: 88, h: 66 }, destCol: 20, destRow: 9, color: '#22b8cf'
   },
   {
-    id: 'nav-west', dir: 'left', label: '◀ 课程技能库', sublabel: '31 门课程',
-    x: 16.4 * TILE_SIZE, y: 15.5 * TILE_SIZE,
-    hitW: 122, hitH: 56, destCol: 11, destRow: 15, color: '#ae3ec9'
+    id: 'nav-west', dir: 'left', label: '课程技能库', sublabel: '31 门课程',
+    x: 16.4 * TILE_SIZE, y: 14.55 * TILE_SIZE,
+    hitBox: { dx: -54, dy: -52, w: 92, h: 56 }, destCol: 11, destRow: 15, color: '#ae3ec9'
   },
   {
-    id: 'nav-east', dir: 'right', label: '▶ 交大参考区', sublabel: '留言与战绩',
-    x: 24.6 * TILE_SIZE, y: 15.5 * TILE_SIZE,
-    hitW: 122, hitH: 56, destCol: 29, destRow: 15, color: '#f08c00'
+    id: 'nav-east', dir: 'right', label: '交大参考区', sublabel: '留言与战绩',
+    x: 24.6 * TILE_SIZE, y: 14.55 * TILE_SIZE,
+    hitBox: { dx: -38, dy: -52, w: 92, h: 56 }, destCol: 29, destRow: 15, color: '#f08c00'
   }
 ];
 
@@ -534,7 +535,9 @@ export class CampScene {
 
   _hitTestArrow(wx, wy) {
     for (const a of START_NAV_ARROWS) {
-      if (Math.abs(wx - a.x) <= a.hitW / 2 && Math.abs(wy - a.y) <= a.hitH / 2) {
+      const b = a.hitBox;
+      if (wx >= a.x + b.dx && wx <= a.x + b.dx + b.w &&
+          wy >= a.y + b.dy && wy <= a.y + b.dy + b.h) {
         return a;
       }
     }
@@ -761,11 +764,16 @@ export class CampScene {
   }
 
   _faceDelta(dx, dy) {
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      this.player.dir = dx >= 0 ? 'right' : 'left';
-    } else {
-      this.player.dir = dy >= 0 ? 'down' : 'up';
-    }
+    if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return;
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..180（0=右, 90=下, -90=上）
+    if (deg >= -22.5 && deg < 22.5) this.player.dir = 'right';
+    else if (deg >= 22.5 && deg < 67.5) this.player.dir = 'down-right';
+    else if (deg >= 67.5 && deg < 112.5) this.player.dir = 'down';
+    else if (deg >= 112.5 && deg < 157.5) this.player.dir = 'down-left';
+    else if (deg >= 157.5 || deg < -157.5) this.player.dir = 'left';
+    else if (deg >= -157.5 && deg < -112.5) this.player.dir = 'up-left';
+    else if (deg >= -112.5 && deg < -67.5) this.player.dir = 'up';
+    else this.player.dir = 'up-right';
   }
 
   _facePoint(tx, ty) {
@@ -901,9 +909,12 @@ export class CampScene {
       }
     }
 
-    // 5. 校园小宠物平滑尾随
-    const petTargetX = p.x - (p.dir === 'right' ? 30 : p.dir === 'left' ? -30 : 26);
-    const petTargetY = p.y + (p.dir === 'down' ? -18 : 14);
+    // 5. 校园小宠物平滑尾随（支持 8 方向自然错位尾随）
+    const faceR = p.dir === 'right' || p.dir === 'down-right' || p.dir === 'up-right';
+    const faceL = p.dir === 'left' || p.dir === 'down-left' || p.dir === 'up-left';
+    const faceD = p.dir === 'down' || p.dir === 'down-right' || p.dir === 'down-left';
+    const petTargetX = p.x - (faceR ? 30 : faceL ? -30 : 26);
+    const petTargetY = p.y + (faceD ? -18 : 14);
     const pdx = petTargetX - this.pet.x;
     const pdy = petTargetY - this.pet.y;
     const pdist = Math.hypot(pdx, pdy);
@@ -981,13 +992,15 @@ export class CampScene {
       (nextPhase === 1 || nextPhase === 5 || (prevPhase === 0 && nextPhase === 2) || (prevPhase === 4 && nextPhase === 6));
     if (crossedPlant) {
       this.sfx?.playStep();
-      const dustOffsetX = p.dir === 'right' ? -6 : p.dir === 'left' ? 6 : (nextPhase === 1 ? -4 : 4);
+      const faceR = p.dir === 'right' || p.dir === 'down-right' || p.dir === 'up-right';
+      const faceL = p.dir === 'left' || p.dir === 'down-left' || p.dir === 'up-left';
+      const dustOffsetX = faceR ? -6 : faceL ? 6 : (nextPhase === 1 ? -4 : 4);
       const dustCount = isFast ? 2 : 1;
       for (let i = 0; i < dustCount; i++) {
         this.particles.push({
           x: p.x + dustOffsetX + (Math.random() - 0.5) * 4,
           y: p.y + 1,
-          vx: p.dir === 'right' ? -18 : p.dir === 'left' ? 18 : (Math.random() - 0.5) * 14,
+          vx: faceR ? -18 : faceL ? 18 : (Math.random() - 0.5) * 14,
           vy: -10 - Math.random() * 10,
           life: isFast ? 0.3 : 0.24,
           maxLife: isFast ? 0.3 : 0.24,
@@ -1014,9 +1027,8 @@ export class CampScene {
     // 1. 阳光草地与暖沙土道路底层
     drawTerrain(c, this.grid);
 
-    // 2. 交大起点广场石纹徽记与三向交互箭头导航（地面层，不挡路、不穿模）
+    // 2. 交大起点广场石纹徽记（地面层，不挡路、不穿模）
     this._drawSiyuanPlazaEmblem(c);
-    this._drawStartNavArrows(c);
 
     // 3. A* 路径虚线足迹指引 & 点击定位光环
     this._drawPathOverlay(c);
@@ -1038,6 +1050,22 @@ export class CampScene {
 
     const tentPos = tileToPixel(this.campTent.tileX, this.campTent.tileY);
     drawList.push({ y: tentPos.y + 4, draw: () => drawCampTent(c, tentPos.x, tentPos.y + 4) });
+
+    // 路边三座像素木板立牌路标（按脚底 Y 轴深度排序，立在道路边草地，点击沿土路前往）
+    for (const sign of START_NAV_ARROWS) {
+      const hovered = this.hoveredArrow?.id === sign.id;
+      drawList.push({
+        y: sign.y,
+        draw: () => drawRoadSignpost(c, sign.x, sign.y, {
+          dir: sign.dir,
+          label: sign.label,
+          sublabel: sign.sublabel,
+          color: sign.color,
+          time: this.elapsed,
+          hovered
+        })
+      });
+    }
 
     // 13 个交互功能地标
     for (const h of this.hotspots) {
@@ -1161,74 +1189,6 @@ export class CampScene {
     c.ellipse(center.x, center.y, 44, 26, 0, 0, Math.PI * 2);
     c.stroke();
     c.restore();
-  }
-
-  _drawStartNavArrows(c) {
-    const pulse = Math.sin(this.elapsed * 4.2) * 4;
-    for (const a of START_NAV_ARROWS) {
-      const hovered = this.hoveredArrow?.id === a.id;
-      const dx = a.dir === 'right' ? pulse : a.dir === 'left' ? -pulse : 0;
-      const dy = a.dir === 'up' ? -pulse : 0;
-      const cx = Math.round(a.x + dx);
-      const cy = Math.round(a.y + dy);
-
-      c.save();
-      // 地面发光底座圆环
-      c.fillStyle = hovered ? 'rgba(255, 232, 128, 0.36)' : 'rgba(255, 245, 200, 0.22)';
-      c.beginPath();
-      c.ellipse(a.x, a.y + 6, hovered ? 42 : 34, hovered ? 18 : 14, 0, 0, Math.PI * 2);
-      c.fill();
-
-      // 像素方向双箭头（朝向目标区域）
-      c.translate(cx, cy - 8);
-      if (a.dir === 'right') c.rotate(Math.PI / 2);
-      else if (a.dir === 'left') c.rotate(-Math.PI / 2);
-
-      // 外描边 + 金亮填充像素箭头
-      c.fillStyle = '#182338';
-      c.beginPath();
-      c.moveTo(0, -14);
-      c.lineTo(13, 0);
-      c.lineTo(6, 0);
-      c.lineTo(6, 10);
-      c.lineTo(-6, 10);
-      c.lineTo(-6, 0);
-      c.lineTo(-13, 0);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = hovered ? '#ffe066' : a.color;
-      c.beginPath();
-      c.moveTo(0, -11);
-      c.lineTo(9.5, -1.5);
-      c.lineTo(4, -1.5);
-      c.lineTo(4, 7.5);
-      c.lineTo(-4, 7.5);
-      c.lineTo(-4, -1.5);
-      c.lineTo(-9.5, -1.5);
-      c.closePath();
-      c.fill();
-      c.restore();
-
-      // 清晰高对比像素铭牌
-      c.save();
-      c.font = 'bold 11.5px "PingFang SC", "Microsoft YaHei", sans-serif';
-      const tw = Math.ceil(c.measureText(a.label).width);
-      const pw = tw + 18;
-      const ph = 22;
-      const px = Math.round(a.x - pw / 2);
-      const py = Math.round(a.y + 6);
-      c.fillStyle = hovered ? '#182338' : 'rgba(24, 34, 52, 0.86)';
-      c.fillRect(px, py, pw, ph);
-      c.strokeStyle = hovered ? '#ffd43b' : a.color;
-      c.lineWidth = 2;
-      c.strokeRect(px, py, pw, ph);
-      c.fillStyle = hovered ? '#ffe066' : '#ffffff';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(a.label, a.x, py + ph / 2);
-      c.restore();
-    }
   }
 
   _drawPathOverlay(c) {

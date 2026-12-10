@@ -622,6 +622,91 @@ export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
   c.restore();
 }
 
+export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '', color = '#22b8cf', time = 0, hovered = false } = {}) {
+  const lift = hovered ? -2 : 0;
+  atFeet(c, x, y, 13, 4);
+
+  // 1. 泥土草丛底座与垫脚小石子，让木牌真正“插”在路边草地上
+  rect(c, -8, -1, 16, 2, '#4a6e2d');
+  tuft(c, -11, 1, '#4f7c30', '#8dc14c');
+  tuft(c, 5, 1, '#4f7c30', '#8dc14c');
+  rect(c, -7, -2, 3, 2, '#9a9c8e');
+  rect(c, -6, -2, 2, 1, '#c9cabd');
+  rect(c, 5, -1, 3, 2, '#8b8d80');
+
+  // 2. 结实像素原木立柱（木纹明暗 + 顶帽倒角）
+  box(c, -4, -46 + lift, 8, 46 - lift, '#8d5736', '#382114');
+  rect(c, -3, -45 + lift, 2, 44 - lift, '#b87d4e');
+  rect(c, 1, -45 + lift, 2, 44 - lift, '#6e4126');
+  box(c, -5, -49 + lift, 10, 4, '#b87d4e', '#382114');
+  rect(c, -4, -48 + lift, 8, 1, '#e6b479');
+
+  // 3. 方向性雕花木板指示牌（左/右尖头木牌，或朝北顶冠木牌）
+  const boardFill = hovered ? '#dfa460' : '#c68a4c';
+  const boardLight = hovered ? '#f8d493' : '#e6b676';
+  const boardShade = hovered ? '#b17438' : '#9c6333';
+  const grainCol = '#8a552c';
+
+  c.save();
+  c.translate(0, lift);
+  if (dir === 'left') {
+    const outer = [[-52, -31], [-40, -43], [36, -43], [36, -19], [-40, -19]];
+    const inner = [[-50, -31], [-39, -42], [35, -42], [35, -20], [-39, -20]];
+    poly(c, outer, '#382114');
+    poly(c, inner, boardFill);
+    rect(c, -38, -41, 72, 2, boardLight);
+    rect(c, -38, -22, 72, 2, boardShade);
+    rect(c, -36, -34, 68, 1, grainCol);
+    rect(c, -34, -27, 64, 1, grainCol);
+    // 左向雕刻箭头色标 + 铁钉
+    poly(c, [[-47, -31], [-39, -37], [-39, -25]], color);
+    rect(c, -38, -32, 3, 2, '#fff8dc');
+    rect(c, 30, -39, 2, 2, '#3c4856'); rect(c, 30, -39, 1, 1, '#d3dfeb');
+    rect(c, 30, -24, 2, 2, '#3c4856'); rect(c, 30, -24, 1, 1, '#d3dfeb');
+    text(c, label, -1, -33, 10, '#2b180d');
+    if (sublabel) text(c, sublabel, -1, -24, 7.5, '#59341d');
+  } else if (dir === 'right') {
+    const outer = [[-36, -43], [40, -43], [52, -31], [40, -19], [-36, -19]];
+    const inner = [[-35, -42], [39, -42], [50, -31], [39, -20], [-35, -20]];
+    poly(c, outer, '#382114');
+    poly(c, inner, boardFill);
+    rect(c, -34, -41, 72, 2, boardLight);
+    rect(c, -34, -22, 72, 2, boardShade);
+    rect(c, -32, -34, 68, 1, grainCol);
+    rect(c, -30, -27, 64, 1, grainCol);
+    // 右向雕刻箭头色标 + 铁钉
+    poly(c, [[47, -31], [39, -37], [39, -25]], color);
+    rect(c, 36, -32, 3, 2, '#fff8dc');
+    rect(c, -32, -39, 2, 2, '#3c4856'); rect(c, -32, -39, 1, 1, '#d3dfeb');
+    rect(c, -32, -24, 2, 2, '#3c4856'); rect(c, -32, -24, 1, 1, '#d3dfeb');
+    text(c, label, 1, -33, 10, '#2b180d');
+    if (sublabel) text(c, sublabel, 1, -24, 7.5, '#59341d');
+  } else {
+    // 朝北路牌：木制立板 + 顶部朝北三角木箭冠
+    poly(c, [[0, -61], [13, -46], [-13, -46]], '#382114');
+    poly(c, [[0, -59], [11, -47], [-11, -47]], boardFill);
+    poly(c, [[0, -56], [6, -49], [-6, -49]], color);
+    rect(c, -1, -54, 2, 2, '#fff8dc');
+    box(c, -42, -46, 84, 26, boardFill, '#382114');
+    rect(c, -40, -44, 80, 2, boardLight);
+    rect(c, -40, -23, 80, 2, boardShade);
+    rect(c, -38, -36, 76, 1, grainCol);
+    rect(c, -36, -29, 72, 1, grainCol);
+    // 四角小铁钉
+    for (const [nx, ny] of [[-38, -42], [36, -42], [-38, -25], [36, -25]]) {
+      rect(c, nx, ny, 2, 2, '#3c4856');
+      rect(c, nx, ny, 1, 1, '#d3dfeb');
+    }
+    text(c, label, 0, -37, 10, '#2b180d');
+    if (sublabel) text(c, sublabel, 0, -27, 7.5, '#59341d');
+  }
+  if (hovered) {
+    sparkle(c, dir === 'left' ? -46 : dir === 'right' ? 46 : 0, dir === 'up' ? -63 : -45, time, GOLD);
+  }
+  c.restore();
+  c.restore();
+}
+
 export function drawCampTent(c, x, y) {
   atFeet(c, x, y, 45, 7);
   poly(c, [[-48,0],[-20,-49],[10,-57],[42,-10],[31,0]], '#54362f');
@@ -797,8 +882,9 @@ if (typeof Image !== 'undefined') {
 }
 
 function drawIdleLaptop(c, dir, time, idleSeconds) {
+  const isUpDir = dir === 'up' || dir === 'up-left' || dir === 'up-right';
   const side = dir === 'left' || dir === 'right';
-  const back = dir === 'up';
+  const back = isUpDir;
   const pop = Math.min(1, Math.max(0, (idleSeconds - 6) * 4));
   const drop = Math.round((1 - pop) * 5);
   const pulse = 0.72 + Math.sin(time * 5.5) * 0.28;
@@ -898,43 +984,70 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   const spawning = state === 'spawn';
   const typing = state === 'idle' && idleSeconds > 6;
   const side = dir === 'left' || dir === 'right';
-  const back = dir === 'up';
-  const flip = dir === 'left' ? -1 : 1;
+  const back = dir === 'up' || dir === 'up-left' || dir === 'up-right';
+  const isDiag = dir === 'down-right' || dir === 'down-left' || dir === 'up-right' || dir === 'up-left';
+  const facingLeft = dir === 'left' || dir === 'down-left' || dir === 'up-left';
+  const facingRight = dir === 'right' || dir === 'down-right' || dir === 'up-right';
+  // 20x7 精灵表行映射：0=down, 1=right(left水平翻转), 2=up, 3=down-right, 4=down-left, 5=up-right, 6=up-left
+  const rowIdx = dir === 'up' ? 2
+    : side ? 1
+    : dir === 'down-right' ? 3
+    : dir === 'down-left' ? 4
+    : dir === 'up-right' ? 5
+    : dir === 'up-left' ? 6
+    : 0;
+  const spriteFlip = dir === 'left' ? -1 : 1;
+  const laptopFlip = facingLeft ? -1 : 1;
   const phase = ((Math.floor(frame) % 8) + 8) % 8;
   const isUpPeak = moving && (phase === 3 || phase === 7);
   const isDownDip = moving && (phase === 1 || phase === 5);
   const lift = interacting ? 3 + Math.round(Math.abs(Math.sin(time * 14)) * 4)
     : spawning ? Math.round(Math.abs(Math.sin(time * 9)) * 4)
-      : running ? (isUpPeak ? 1 : 0) : 0;
+      : running ? (isUpPeak ? 2 : 0) : 0;
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
 
-  // 朝上待机敲代码时，电脑在角色正前方（北侧），先于角色绘制保持正确遮挡关系
+  // 朝北/斜北待机敲代码时，电脑摆在角色正前方（北侧），先于角色绘制保持正确前后遮挡
   if (typing && back) {
     drawIdleLaptop(c, dir, time, idleSeconds);
   }
 
-  // 动态脚步阴影：落地微扩、迈步起跳微收，强化走路节奏与接地感
-  const shadowRx = isDownDip ? 13 : isUpPeak ? 9 : moving ? 11 : 11;
+  // 动态脚步阴影：落地微扩、腾空微收，强化走路与冲刺接地感
+  const shadowRx = isDownDip ? 13 : isUpPeak ? (running ? 8 : 10) : 11;
   if (!noShadow) shadow(c, 0, 0, shadowRx, 3);
 
-  // 步伐着地瞬间脚后扬起像素微尘（疾跑更明显，步行柔和接地）
-  if (moving && side && (phase === 1 || phase === 5)) {
-    const dustX = -flip * (10 + (phase === 5 ? 2 : 0));
-    rect(c, dustX, -2, running ? 3 : 2, 2, running ? 'rgba(246,233,199,0.8)' : 'rgba(246,233,199,0.52)');
+  // 冲刺疾跑风切流线 + 着地微尘（侧向与斜向均可呈现）
+  if (running && (facingLeft || facingRight)) {
+    const dirSign = facingLeft ? -1 : 1;
+    const streakY = -28 + (phase % 3) * 7;
+    rect(c, -dirSign * (15 + (phase % 2) * 3), streakY, 6, 1, 'rgba(255,255,255,0.68)');
+    rect(c, -dirSign * (18 + ((phase + 1) % 2) * 3), streakY + 9, 5, 1, 'rgba(190,242,255,0.58)');
+  }
+  if (moving && (facingLeft || facingRight) && (phase === 1 || phase === 5)) {
+    const dirSign = facingLeft ? -1 : 1;
+    const dustX = -dirSign * (10 + (phase === 5 ? 2 : 0));
+    rect(c, dustX, -2, running ? 3 : 2, 2, running ? 'rgba(246,233,199,0.82)' : 'rgba(246,233,199,0.5)');
     if (running) {
-      rect(c, dustX - flip * 3, -4, 2, 2, 'rgba(255,248,225,0.6)');
+      rect(c, dustX - dirSign * 3, -4, 2, 2, 'rgba(255,248,225,0.62)');
     }
   }
 
   c.translate(0, -lift);
-  c.scale(flip, 1);
+  c.save();
+  c.scale(spriteFlip, 1);
 
-  const rowIdx = back ? 2 : side ? 1 : 0;
+  const sheet = getHeroAnimSheet(skin);
+  const hasSprintCols = sheet && sheet.naturalWidth >= 1280;
+  const hasDiagRows = sheet && sheet.naturalHeight >= 448;
+  const safeRow = (!hasDiagRows && isDiag) ? (back ? 2 : 1) : rowIdx;
+  if (!hasDiagRows && isDiag && facingLeft && !back) c.scale(-1, 1);
+
   let colIdx = 0;
-  if (moving) {
-    colIdx = 4 + phase;
+  if (running && hasSprintCols) {
+    colIdx = 12 + phase; // 专属冲刺跑步动作（含前倾、高抬腿与衣摆/披风/围巾/长发风吹变形！）
+  } else if (moving) {
+    colIdx = 4 + phase;  // 自然顺滑 8 帧步行动作
   } else if (!interacting && !spawning) {
     const beat = Math.floor(Math.max(0, time) * 3.2) % IDLE_FRAME_SEQ.length;
     colIdx = IDLE_FRAME_SEQ[beat];
@@ -942,10 +1055,8 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
 
   const prevSmooth = c.imageSmoothingEnabled;
   c.imageSmoothingEnabled = false;
-  const sheet = getHeroAnimSheet(skin);
   if (sheet && sheet.complete && sheet.naturalWidth > 0) {
-    // 768x192 动画精灵表（12 列 = 4 帧待机 + 8 帧自然步态，3 行 = 正/侧/背，每帧 64x64）
-    c.drawImage(sheet, colIdx * 64, rowIdx * 64, 64, 64, -32, -60, 64, 64);
+    c.drawImage(sheet, colIdx * 64, safeRow * 64, 64, 64, -32, -60, 64, 64);
   } else {
     const view = back ? 'back' : side ? 'right' : 'front';
     const img = getHeroSprite(skin, view);
@@ -954,14 +1065,17 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
     }
   }
   c.imageSmoothingEnabled = prevSmooth;
+  c.restore();
 
-  // 朝下、朝左、朝右待机时，电脑摆在角色正前方（已由 flip 自动处理左右镜像）
+  // 朝南/斜南/侧向待机时，电脑摆在角色正前方
   if (typing && !back) {
+    c.save();
+    if (side) c.scale(laptopFlip, 1);
     drawIdleLaptop(c, dir, time, idleSeconds);
+    c.restore();
   }
 
-  c.scale(flip, 1);
-  // 朝上敲代码时在头顶微弱漂浮一颗敲代码像素火花，提示正在专注编程
+  // 朝北敲代码时在头顶微弱漂浮一颗敲代码像素火花，提示正在专注编程
   if (typing && back) {
     const beat = Math.floor(time * 6) % 4;
     const sx = beat % 2 === 0 ? -9 : 8;
