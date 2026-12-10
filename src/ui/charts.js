@@ -5,46 +5,278 @@ import { drawHero, drawPet } from '../engine/pixelArt.js';
 
 const customImgCache = new Map();
 
-const PORTRAIT_BG = {
-  knight: { outer: '#d6e9ff', inner: '#edf6ff' },
-  iceblue: { outer: '#e3f1ff', inner: '#f7fbff' },
-  limebun: { outer: '#e7f7de', inner: '#f9fff4' },
-  scholar: { outer: '#ffefc2', inner: '#fffbeb' },
-  jufufu: { outer: '#ffe9c2', inner: '#fff9ec' }
-};
-
 function drawHeroPortraitGrid(ctx, size, skin) {
-  const bg = PORTRAIT_BG[skin] || PORTRAIT_BG.knight;
-  ctx.fillStyle = bg.outer;
-  ctx.fillRect(0, 0, size, size);
-  const pad = Math.max(2, Math.round(size * 0.07));
-  ctx.fillStyle = bg.inner;
-  ctx.fillRect(pad, pad, size - pad * 2, size - pad * 2);
+  const s = size / 22;
+  const px = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.ceil(w * s), Math.ceil(h * s));
+  };
 
-  ctx.save();
-  const scale = size / 24;
-  ctx.scale(scale, scale);
-  drawHero(ctx, 12, skin === 'iceblue' ? 35 : 33, {
-    dir: 'down',
-    state: 'idle',
-    frame: 0,
-    time: 0,
-    skin,
-    noShadow: true
-  });
-  ctx.restore();
+  if (skin === 'jufufu') {
+    // 橘福福像素头像（金橘长发 + 圆虎耳 + 翠绿大眼 + 藏蓝蝴蝶结虎尾 + 鹅黄外套木牌）
+    px(0, 0, 22, 22, '#fff1d0');
+    px(1, 1, 20, 20, '#fffaf0');
+
+    // 右上背景露出的蓬松虎尾与藏蓝蝴蝶结
+    px(17, 1, 4, 9, '#6b421c');
+    px(18, 2, 2, 7, '#f4b038');
+    px(19, 2, 2, 3, '#f7f2e8');
+    px(18, 6, 2, 1, '#6a3818');
+    px(16, 4, 5, 3, '#252d4a');
+    px(17, 5, 3, 1, '#43507d');
+
+    // 蓬松长发底摆（带乳白毛尖）
+    px(2, 13, 17, 7, '#6b421c');
+    px(3, 13, 15, 6, '#f4b038');
+    px(3, 16, 4, 3, '#f7f2e8');
+    px(14, 16, 4, 3, '#f7f2e8');
+
+    // 头顶标志性一对圆虎耳
+    px(3, 2, 5, 4, '#3a2d28');
+    px(4, 3, 3, 2, '#f7f2e8');
+    px(5, 3, 1, 2, '#eba8b0');
+    px(13, 2, 5, 4, '#3a2d28');
+    px(14, 3, 3, 2, '#f7f2e8');
+    px(15, 3, 1, 2, '#eba8b0');
+
+    // 头部金橘长发与高光
+    px(5, 4, 11, 2, '#6b421c');
+    px(3, 6, 15, 10, '#6b421c');
+    px(5, 5, 11, 10, '#f4b038');
+    px(4, 6, 13, 9, '#f4b038');
+    px(6, 5, 9, 3, '#ffe078');
+    // 两侧鬓角虎纹与白尖
+    px(4, 10, 2, 1, '#6a3818');
+    px(15, 10, 2, 1, '#6a3818');
+    px(4, 13, 2, 2, '#f7f2e8');
+    px(15, 13, 2, 2, '#f7f2e8');
+
+    // 脸庞与齐刘海
+    px(6, 9, 9, 6, '#fff0e6');
+    px(6, 8, 9, 2, '#f4b038');
+    px(7, 9, 2, 1, '#cf7b20');
+    px(12, 9, 2, 1, '#cf7b20');
+
+    // 明亮翠绿像素大眼 + 白色高光 + 腮红 + 开口笑
+    px(6, 10, 3, 1, '#2b3328');
+    px(6, 11, 3, 1, '#369c2c');
+    px(6, 12, 3, 1, '#79e038');
+    px(6, 13, 3, 1, '#d4ff7a');
+    px(6, 11, 1, 1, '#ffffff');
+    px(12, 10, 3, 1, '#2b3328');
+    px(12, 11, 3, 1, '#369c2c');
+    px(12, 12, 3, 1, '#79e038');
+    px(12, 13, 3, 1, '#d4ff7a');
+    px(12, 11, 1, 1, '#ffffff');
+    px(5, 13, 1, 1, '#f8b2c0');
+    px(15, 13, 1, 1, '#f8b2c0');
+    px(9, 13, 3, 2, '#c84b58');
+    px(10, 14, 1, 1, '#f79aa8');
+
+    // 炭灰内衫 + 鹅黄短外套 + 胸前木牌
+    px(6, 16, 9, 5, '#3a3d46');
+    px(8, 16, 5, 5, '#585c68');
+    px(6, 16, 2, 4, '#f2be3a');
+    px(13, 16, 2, 4, '#f2be3a');
+    px(9, 16, 3, 1, '#f2be3a');
+    px(9, 17, 3, 3, '#c8823c');
+    px(10, 18, 1, 1, '#6e3d1a');
+    return;
+  }
+
+  if (skin === 'iceblue') {
+    // 冰蓝星发少女像素头像（淡蓝长发 + 金色发卡 + 清澈青瞳）
+    px(0, 0, 22, 22, '#eef5ff');
+    px(1, 1, 20, 20, '#f7fbff');
+    // 轮廓与冰蓝长发
+    px(6, 2, 10, 1, '#586c8c');
+    px(4, 3, 14, 2, '#586c8c');
+    px(3, 5, 16, 11, '#586c8c');
+    px(4, 15, 14, 5, '#586c8c');
+    px(3, 18, 3, 2, '#586c8c');
+    px(16, 18, 3, 2, '#586c8c');
+
+    px(6, 3, 10, 13, '#bdd4f4');
+    px(4, 5, 14, 11, '#bdd4f4');
+    px(5, 4, 12, 3, '#dcebff');
+    px(5, 15, 3, 5, '#bdd4f4');
+    px(14, 15, 3, 5, '#bdd4f4');
+    px(5, 16, 2, 3, '#e5f1ff');
+    px(15, 16, 2, 3, '#e5f1ff');
+
+    // 金色双发卡 + 淡青刘海高光
+    px(12, 6, 4, 1, '#dfb050');
+    px(14, 7, 2, 1, '#dfb050');
+    px(11, 8, 4, 1, '#e8bc5e');
+    px(14, 9, 2, 1, '#dfb050');
+    px(12, 9, 2, 1, '#9be3d8');
+
+    // 脸庞
+    px(7, 10, 8, 6, '#fff1e7');
+    px(10, 9, 2, 4, '#bdd4f4');
+    px(11, 10, 1, 3, '#97b2dc');
+    // 清澈青蓝大眼 + 粉腮红
+    px(7, 11, 3, 1, '#2d3138');
+    px(7, 12, 3, 1, '#4dbad8');
+    px(7, 13, 3, 1, '#b5eefc');
+    px(12, 11, 3, 1, '#2d3138');
+    px(12, 12, 3, 1, '#4dbad8');
+    px(12, 13, 3, 1, '#b5eefc');
+    px(6, 13, 2, 2, '#fbc4d2');
+    px(14, 13, 2, 2, '#fbc4d2');
+
+    // 暖棕领口与奶油衣饰
+    px(7, 16, 8, 5, '#4b3826');
+    px(8, 16, 6, 3, '#f3e7c8');
+    px(9, 16, 4, 2, '#cfa563');
+    px(8, 19, 6, 2, '#4b3826');
+    return;
+  }
+
+  if (skin === 'limebun') {
+    // 柠绿双丸子像素头像（淡青双丸子 + 紫蝶金穗 + 蓝紫粉渐变大眼 + 红腰黑和服）
+    px(0, 0, 22, 22, '#f2faea');
+    px(1, 1, 20, 20, '#fbfff6');
+
+    // 两侧玫红飘带
+    px(1, 11, 2, 7, '#cc1b6d');
+    px(0, 16, 2, 2, '#9c1654');
+    px(19, 11, 2, 7, '#cc1b6d');
+    px(20, 16, 2, 2, '#9c1654');
+
+    // 蓬松散落长发底摆
+    px(3, 13, 16, 7, '#5e8264');
+    px(4, 13, 14, 6, '#dcf4b8');
+    px(4, 14, 3, 4, '#eefcd4');
+    px(15, 14, 3, 4, '#eefcd4');
+
+    // 玫红缠带双丸子
+    px(2, 4, 5, 6, '#5e8264');
+    px(3, 5, 4, 4, '#dcf4b8');
+    px(2, 4, 3, 2, '#cc1b6d');
+    px(2, 6, 1, 2, '#ed4290');
+    px(15, 4, 5, 6, '#5e8264');
+    px(15, 5, 4, 4, '#dcf4b8');
+    px(17, 4, 3, 2, '#cc1b6d');
+    px(19, 6, 1, 2, '#ed4290');
+
+    // 头部淡青薄荷发丝
+    px(6, 2, 10, 2, '#5e8264');
+    px(4, 4, 14, 12, '#5e8264');
+    px(6, 3, 10, 11, '#dcf4b8');
+    px(5, 5, 12, 10, '#dcf4b8');
+    px(6, 4, 9, 3, '#eefcd4');
+    px(5, 10, 2, 5, '#a6d29a');
+    px(15, 10, 2, 5, '#a6d29a');
+
+    // 标志性紫蝶发簪 + 垂坠金珠流苏（带紫粉尾珠）
+    px(13, 5, 4, 3, '#cc1b6d');
+    px(14, 6, 2, 1, '#7c2ea8');
+    px(15, 8, 2, 5, '#ffe066');
+    px(15, 10, 2, 1, '#f2b830');
+    px(15, 13, 2, 1, '#7c2ea8');
+    px(15, 14, 2, 1, '#cc1b6d');
+
+    // 脸颊与层次刘海
+    px(7, 9, 8, 6, '#fff0ea');
+    px(7, 8, 8, 2, '#dcf4b8');
+    px(8, 9, 2, 1, '#a6d29a');
+    px(11, 9, 2, 1, '#a6d29a');
+
+    // 蓝紫→玫粉渐变大眼 + 白色高光 + 粉腮红
+    px(7, 10, 3, 1, '#5a3428');
+    px(7, 11, 3, 1, '#442b96');
+    px(7, 12, 3, 1, '#c92478');
+    px(7, 13, 3, 1, '#f77bb5');
+    px(7, 12, 1, 1, '#ffffff');
+    px(12, 10, 3, 1, '#5a3428');
+    px(12, 11, 3, 1, '#442b96');
+    px(12, 12, 3, 1, '#c92478');
+    px(12, 13, 3, 1, '#f77bb5');
+    px(12, 12, 1, 1, '#ffffff');
+    px(6, 13, 1, 1, '#f8b2c0');
+    px(15, 13, 1, 1, '#f8b2c0');
+    px(10, 14, 2, 1, '#f295a8');
+
+    // 黑羽织和服 + 白领 + 绯红腰带
+    px(7, 16, 8, 5, '#2e2730');
+    px(8, 16, 6, 2, '#ffffff');
+    px(10, 16, 2, 1, '#2e2730');
+    px(8, 18, 6, 2, '#cf2b3a');
+    px(10, 18, 2, 1, '#f0a83a');
+    px(8, 20, 6, 1, '#463b4a');
+    return;
+  }
+
+  if (skin === 'scholar') {
+    // 银杏极客学霸头像（圆框眼镜 + 金黄银杏围巾）
+    px(0, 0, 22, 22, '#fff5d6');
+    px(2, 2, 18, 18, '#fffbec');
+
+    // 深蓝卫衣与银杏围巾
+    px(4, 15, 14, 6, '#1b2232');
+    px(5, 16, 12, 5, '#2b4772');
+    px(5, 14, 12, 3, '#f2b830');
+    px(6, 15, 10, 1, '#ffe382');
+    px(12, 17, 3, 4, '#f2b830');
+
+    // 头部与黑发
+    px(5, 4, 12, 11, '#1b2232');
+    px(6, 5, 10, 4, '#2e2b36');
+    px(5, 6, 2, 5, '#2e2b36');
+    px(15, 6, 2, 5, '#2e2b36');
+    // 银杏发卡
+    px(13, 4, 3, 2, '#f2b830');
+    px(14, 3, 2, 1, '#ffe382');
+
+    // 脸庞与圆框眼镜
+    px(7, 9, 8, 5, '#ffe0bd');
+    px(7, 10, 4, 3, '#1b2232');
+    px(8, 11, 2, 1, '#c5f6fa');
+    px(11, 11, 1, 1, '#1b2232');
+    px(12, 10, 4, 3, '#1b2232');
+    px(13, 11, 2, 1, '#c5f6fa');
+    px(10, 13, 2, 1, '#b56c50');
+    return;
+  }
+
+  // 默认：交大像素骑士头像
+  px(0, 0, 22, 22, '#dceeff');
+  px(2, 2, 18, 18, '#eef7ff');
+
+  px(4, 15, 14, 6, '#1b2232');
+  px(5, 16, 12, 5, '#b8243a');
+  px(7, 16, 8, 5, '#d6334a');
+  px(8, 15, 6, 2, '#fff5d6');
+  px(10, 17, 2, 2, '#ffd43b');
+
+  px(5, 4, 12, 11, '#1b2232');
+  px(6, 5, 10, 4, '#2f3648');
+  px(5, 6, 2, 4, '#2f3648');
+  px(15, 6, 2, 4, '#2f3648');
+  px(6, 6, 10, 2, '#22b8cf');
+  px(7, 6, 3, 1, '#99e9f2');
+  px(12, 6, 3, 1, '#99e9f2');
+
+  px(7, 9, 8, 5, '#ffe0bd');
+  px(8, 10, 2, 2, '#1b2232');
+  px(12, 10, 2, 2, '#1b2232');
+  px(8, 10, 1, 1, '#ffffff');
+  px(12, 10, 1, 1, '#ffffff');
+  px(7, 12, 1, 1, '#ff9a9e');
+  px(14, 12, 1, 1, '#ff9a9e');
+  px(10, 13, 2, 1, '#b56c50');
 }
 
 function drawPetAvatarCanvas(ctx, size, petSkin) {
-  ctx.fillStyle = '#f3ecd4';
+  ctx.fillStyle = '#f5f0db';
   ctx.fillRect(0, 0, size, size);
-  const pad = Math.max(2, Math.round(size * 0.07));
-  ctx.fillStyle = '#fffdf4';
-  ctx.fillRect(pad, pad, size - pad * 2, size - pad * 2);
+  ctx.fillStyle = '#fffdf2';
+  ctx.fillRect(Math.round(size * 0.08), Math.round(size * 0.08), Math.round(size * 0.84), Math.round(size * 0.84));
   ctx.save();
-  const scale = size / 28;
+  const scale = size / 34;
   ctx.scale(scale, scale);
-  drawPet(ctx, 14, 23, { dir: 'right', moving: false, time: 0, skin: petSkin, noShadow: true });
+  drawPet(ctx, 17, 29, { dir: 'right', moving: false, time: 0, skin: petSkin });
   ctx.restore();
 }
 
@@ -104,23 +336,18 @@ export function drawHeroPreview(canvas, skin = 'knight') {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const bg = PORTRAIT_BG[skin] || PORTRAIT_BG.knight;
-  ctx.fillStyle = bg.inner;
+  ctx.fillStyle = '#e7f2d6';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#d9ecc0';
-  ctx.fillRect(0, canvas.height - 16, canvas.width, 4);
   ctx.fillStyle = '#c89655';
-  ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
-  ctx.fillStyle = '#b48345';
-  ctx.fillRect(0, canvas.height - 12, canvas.width, 2);
+  ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
   ctx.save();
-  const scale = Math.min(canvas.width, canvas.height) / 42;
+  const scale = Math.min(canvas.width, canvas.height) / 50;
   ctx.scale(scale, scale);
-  drawHero(ctx, canvas.width / (2 * scale), (canvas.height - 6) / scale, {
+  drawHero(ctx, canvas.width / (2 * scale), (canvas.height - 7) / scale, {
     dir: 'down',
     state: 'idle',
     frame: 0,
-    time: 0,
+    time: 0.2,
     skin
   });
   ctx.restore();
@@ -134,19 +361,17 @@ export function drawPetPreview(canvas, skin = 'tabby') {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#faf5e4';
+  ctx.fillStyle = '#f5f1de';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#85bc44';
   ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
-  ctx.fillStyle = '#6ea334';
-  ctx.fillRect(0, canvas.height - 12, canvas.width, 2);
   ctx.save();
-  const scale = Math.min(canvas.width, canvas.height) / 30;
+  const scale = Math.min(canvas.width, canvas.height) / 36;
   ctx.scale(scale, scale);
   drawPet(ctx, canvas.width / (2 * scale), (canvas.height - 6) / scale, {
     dir: 'right',
     moving: false,
-    time: 0,
+    time: 0.1,
     skin
   });
   ctx.restore();
