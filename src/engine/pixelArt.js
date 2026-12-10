@@ -558,7 +558,7 @@ export function drawNpc(c, x, y, { variant = 'mentor', time = 0, hovered = false
 export const HERO_SKINS = [
   { id: 'knight', name: '交大像素骑士', tag: '经典红披风', desc: '蓝光护目镜 · 交大红披风 · 像素光剑' },
   { id: 'iceblue', name: '冰蓝星发少女', tag: '淡蓝长发', desc: '冰蓝长发 · 金色发卡 · 清澈青瞳' },
-  { id: 'limebun', name: '柠绿双丸子', tag: '粉蝶飘带', desc: '淡柠绿双丸子 · 玫粉蝴蝶结飘带 · 紫莓洋装' },
+  { id: 'limebun', name: '柠绿双丸子', tag: '蝶簪太刀', desc: '淡青双丸子 · 紫蝶金穗 · 红腰和服太刀' },
   { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' }
 ];
 
@@ -682,100 +682,158 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
       star(c, handX + 7, handY - 3, 2, GOLD);
     }
   } else if (skin === 'limebun') {
-    const hairInk = '#4e6e48';
-    const hairBase = '#d9f09c';
-    const hairLight = '#f4fccb';
-    const hairShade = '#8fb86d';
-    const ribbon = '#d9487d';
-    const ribbonDark = '#6b2c5c';
-    const dress = '#553c5b';
-    const dressLight = '#7b5882';
-    const skinTone = '#fff0e6';
+    const hairInk = '#5e8264';
+    const hairBase = '#dcf4b8';
+    const hairLight = '#eefcd4';
+    const hairShade = '#a6d29a';
+    const ribbon = '#cc1b6d';
+    const ribbonBright = '#ed4290';
+    const butterfly = '#7c2ea8';
+    const kimono = '#2e2730';
+    const kimonoMid = '#463b4a';
+    const obiRed = '#cf2b3a';
+    const obiGold = '#f0a83a';
+    const skinTone = '#fff0ea';
 
-    // 两侧飘动玫粉丝带
+    // 两侧双层玫红飘带
     const ribOff = Math.round(Math.sin(time * (running ? 16 : 4.5)) * 2);
     if (!side) {
-      line(c, -11, -24, -14 + ribOff, -11, ribbon, 2);
-      line(c, 11, -24, 14 - ribOff, -11, ribbon, 2);
+      line(c, -11, -24, -15 + ribOff, -12, ribbon, 1);
+      line(c, -10, -22, -13 + ribOff, -9, ribbonBright, 1);
+      line(c, 11, -24, 15 - ribOff, -12, ribbon, 1);
+      line(c, 10, -22, 13 - ribOff, -9, ribbonBright, 1);
+      // 蓬松淡青色散落长发后摆（向两侧微卷散开）
+      poly(c, [[-10,-22],[-13,-13],[-12,-5],[-6,-5],[6,-5],[12,-5],[13,-13],[10,-22]], hairInk);
+      poly(c, [[-9,-21],[-12,-13],[-11,-6],[-6,-6],[6,-6],[11,-6],[12,-13],[9,-21]], hairBase);
+      rect(c, -11, -13, 3, 6, hairLight);
+      rect(c, 8, -13, 3, 6, hairLight);
+      rect(c, -9, -9, 3, 3, hairShade);
+      rect(c, 6, -9, 3, 3, hairShade);
     } else {
-      line(c, -7, -23, -13 - Math.min(4, tail / 2), -10, ribbon, 2);
-      line(c, -5, -21, -10 - Math.min(4, tail / 2), -8, ribbonDark, 2);
+      line(c, -7, -24, -14 - Math.min(5, tail / 2), -11, ribbon, 1);
+      line(c, -6, -21, -12 - Math.min(5, tail / 2), -8, ribbonBright, 1);
+      poly(c, [[-5,-23],[-12-Math.min(4,tail/2),-13],[-10-Math.min(4,tail/2),-5],[-2,-6],[2,-17]], hairInk);
+      poly(c, [[-5,-22],[-11-Math.min(4,tail/2),-13],[-9-Math.min(4,tail/2),-6],[-2,-7],[1,-17]], hairBase);
+      rect(c, -9, -14, 3, 6, hairShade);
     }
 
-    // 鞋子
+    // 菱格绑带小短靴
     for (const leg of [-1, 1]) {
-      const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
+      const footX = (side ? leg * 2 : leg * 3.5) + (side ? leg * stride : 0);
       const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
-      box(c, footX - 3, footY, 6, 5, '#3b2842');
-      rect(c, footX - 2, footY + 2, 4, 1, ribbon);
+      box(c, footX - 3, footY, 6, 5, '#4c3631', INK);
+      rect(c, footX - 1, footY + 1, 2, 1, '#fffaf5');
+      rect(c, footX - 1, footY + 3, 2, 1, '#fffaf5');
     }
 
-    // 紫莓色连衣裙与浅粉领口
-    poly(c, [[-7+lean,-17],[7+lean,-17],[10+lean,-6],[-10+lean,-6]], INK);
-    poly(c, [[-6+lean,-16],[6+lean,-16],[9+lean,-7],[-9+lean,-7]], dress);
-    rect(c, -4 + lean, -16, 8, 3, '#fce4ec');
-    rect(c, -2 + lean, -14, 4, 2, ribbon);
-    rect(c, -6 + lean, -10, 12, 2, dressLight);
+    // 黑羽织和服 + 白领 + 绯红腰带与金红内衬
+    poly(c, [[-7+lean,-17],[7+lean,-17],[9+lean,-5],[-9+lean,-5]], INK);
+    poly(c, [[-6+lean,-16],[6+lean,-16],[8+lean,-6],[-8+lean,-6]], kimono);
+    // 绯红下摆衬里
+    rect(c, -7 + lean, -9, 2, 3, obiRed);
+    rect(c, 5 + lean, -9, 2, 3, obiRed);
+    rect(c, -5 + lean, -7, 10, 1, obiGold);
+    // 白衣领与红腰带
+    rect(c, -4 + lean, -16, 8, 3, '#ffffff');
+    rect(c, -2 + lean, -16, 4, 2, kimono);
+    rect(c, -6 + lean, -12, 12, 3, obiRed);
+    rect(c, -2 + lean, -12, 4, 2, obiGold);
+    if (back) {
+      box(c, -4, -13, 8, 5, obiRed, INK);
+      rect(c, -1, -12, 2, 3, obiGold);
+    }
 
-    // 双手
+    // 双袖与小手
     const handX = side ? 6 + lean - stride : 6;
     const handY = interacting ? -24 : -13 + (!side ? Math.round(stride / 2) : 0);
-    box(c, -10 + lean + (side ? stride : 0), -14 - (side ? 0 : Math.round(stride / 2)), 4, 6, dressLight, INK);
-    box(c, handX, handY, 4, 5, dressLight, INK);
+    box(c, -9 + lean + (side ? stride : 0), -14 - (side ? 0 : Math.round(stride / 2)), 4, 6, kimonoMid, INK);
+    box(c, handX, handY, 4, 5, kimonoMid, INK);
 
-    // 标志性双丸子发髻 + 蝴蝶结
+    // 标志性玫红缠带双丸子
     if (!side) {
       oval(c, -11 + lean, -29, 5, 5, hairInk);
       oval(c, -11 + lean, -29, 4, 4, hairBase);
+      // 左侧丸子缠绕玫红丝带
+      rect(c, -14 + lean, -33, 4, 2, ribbon);
+      rect(c, -15 + lean, -31, 2, 3, ribbonBright);
+      rect(c, -12 + lean, -31, 2, 2, ribbon);
+      rect(c, -13 + lean, -26, 2, 2, ribbon);
+
       oval(c, 11 + lean, -29, 5, 5, hairInk);
       oval(c, 11 + lean, -29, 4, 4, hairBase);
-      // 右侧玫粉蝴蝶结与金珠串
-      box(c, 4 + lean, -33, 8, 5, ribbon, ribbonDark);
-      rect(c, 7 + lean, -32, 2, 3, ribbonDark);
-      rect(c, 8 + lean, -28, 2, 7, '#f5c242');
-      // 左侧小粉结
-      rect(c, -13 + lean, -32, 4, 3, ribbon);
+      // 右侧丸子缠绕玫红丝带
+      rect(c, 10 + lean, -33, 4, 2, ribbon);
+      rect(c, 13 + lean, -31, 2, 3, ribbonBright);
+      rect(c, 10 + lean, -31, 2, 2, ribbon);
+      rect(c, 11 + lean, -26, 2, 2, ribbon);
     } else {
       oval(c, -9 + lean, -29, 5, 5, hairInk);
       oval(c, -9 + lean, -29, 4, 4, hairBase);
-      box(c, -10 + lean, -33, 6, 4, ribbon, ribbonDark);
+      rect(c, -12 + lean, -33, 4, 2, ribbon);
+      rect(c, -13 + lean, -30, 2, 3, ribbonBright);
     }
 
-    // 主头部与淡柠绿发丝
+    // 主头部与淡青薄荷刘海
     poly(c, [[-8+lean,-35],[8+lean,-35],[10+lean,-31],[10+lean,-19],
       [8+lean,-16],[-8+lean,-16],[-10+lean,-19],[-10+lean,-31]], hairInk);
     poly(c, [[-7+lean,-34],[7+lean,-34],[9+lean,-30],[9+lean,-19],
       [7+lean,-17],[-7+lean,-17],[-9+lean,-19],[-9+lean,-30]], hairBase);
     rect(c, -6 + lean, -33, 12, 3, hairLight);
-    rect(c, -9 + lean, -23, 3, 6, hairShade);
-    rect(c, 6 + lean, -23, 3, 6, hairShade);
+    rect(c, -8 + lean, -24, 2, 6, hairShade);
+    rect(c, 6 + lean, -24, 2, 6, hairShade);
 
     if (!back) {
       rect(c, (side ? -2 : -7) + lean, -27, side ? 11 : 14, 10, skinTone);
+      // 层次感碎刘海
       rect(c, -7 + lean, -30, 14, 3, hairBase);
-      rect(c, -3 + lean, -29, 3, 4, hairLight);
-      rect(c, 2 + lean, -29, 3, 4, hairShade);
-      // 玫红宝石像素眼
+      rect(c, -5 + lean, -28, 2, 2, hairShade);
+      rect(c, -1 + lean, -28, 2, 3, hairShade);
+      rect(c, 3 + lean, -28, 2, 2, hairShade);
+      // 紫蝶发簪 + 垂坠金珠流苏（带紫红尾珠）
+      const bx = (side ? 3 : 5) + lean;
+      rect(c, bx, -32, 6, 4, ribbon);
+      rect(c, bx + 1, -31, 4, 2, butterfly);
+      rect(c, bx + 2, -28, 2, 7, '#ffe066');
+      rect(c, bx + 2, -26, 2, 1, '#f2b830');
+      rect(c, bx + 2, -23, 2, 1, '#f2b830');
+      rect(c, bx + 2, -21, 2, 1, butterfly);
+      rect(c, bx + 2, -20, 2, 1, ribbon);
+      // 蓝紫→玫粉渐变像素大眼
       const ex1 = (side ? 0 : -5) + lean;
       const ex2 = (side ? 5 : 2) + lean;
-      rect(c, ex1, -24, 3, 2, '#401842');
-      rect(c, ex1, -22, 3, 2, '#d93878');
-      rect(c, ex1, -24, 1, 1, '#ffffff');
-      rect(c, ex2, -24, 3, 2, '#401842');
-      rect(c, ex2, -22, 3, 2, '#d93878');
-      rect(c, ex2, -24, 1, 1, '#ffffff');
-      rect(c, ex1 - 1, -20, 2, 1, '#f9a8c0');
-      rect(c, ex2 + 2, -20, 2, 1, '#f9a8c0');
+      rect(c, ex1, -25, 3, 1, '#5a3428');
+      rect(c, ex1, -24, 3, 1, '#442b96');
+      rect(c, ex1, -23, 3, 1, '#b8257a');
+      rect(c, ex1, -22, 3, 1, '#f774b0');
+      rect(c, ex1, -23, 1, 1, '#ffffff');
+      rect(c, ex2, -25, 3, 1, '#5a3428');
+      rect(c, ex2, -24, 3, 1, '#442b96');
+      rect(c, ex2, -23, 3, 1, '#b8257a');
+      rect(c, ex2, -22, 3, 1, '#f774b0');
+      rect(c, ex2, -23, 1, 1, '#ffffff');
+      // 柔和腮红与小粉嘴
+      rect(c, ex1 - 1, -20, 2, 1, '#f8b2c0');
+      rect(c, ex2 + 2, -20, 2, 1, '#f8b2c0');
+      rect(c, (side ? 3 : 0) + lean, -19, 1, 1, '#f295a8');
     } else {
       rect(c, -8, -32, 16, 15, hairBase);
       rect(c, -6, -24, 12, 6, hairShade);
-      rect(c, 5, -31, 5, 4, ribbon);
+      rect(c, 4, -31, 5, 4, butterfly);
+      rect(c, 6, -27, 2, 6, '#ffe066');
     }
 
     if (typing) {
       box(c, -7, -15, 14, 8, '#256381');
       rect(c, -5, -13, 10, 3, CYAN);
       box(c, -9, -8, 18, 4, '#879eb9');
+    } else if (!back && !interacting) {
+      // 招牌黑柄银刃小太刀
+      line(c, handX + 1, handY + 2, handX + 6, handY - 3, '#262430', 2);
+      rect(c, handX + 2, handY + 1, 1, 1, '#e6e8f2');
+      rect(c, handX + 4, handY - 1, 1, 1, '#e6e8f2');
+      rect(c, handX, handY + 2, 2, 2, '#e2b354');
+      line(c, handX - 1, handY + 4, handX - 8, handY + 9, '#6e6a80', 2);
+      line(c, handX - 1, handY + 3, handX - 7, handY + 8, '#e3e7f5', 1);
     }
   } else if (skin === 'scholar') {
     const hoodie = '#2b4772';
