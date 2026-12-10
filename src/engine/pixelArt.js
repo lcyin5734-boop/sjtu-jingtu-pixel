@@ -559,7 +559,8 @@ export const HERO_SKINS = [
   { id: 'knight', name: '交大像素骑士', tag: '经典红披风', desc: '蓝光护目镜 · 交大红披风 · 像素光剑' },
   { id: 'iceblue', name: '冰蓝星发少女', tag: '淡蓝长发', desc: '冰蓝长发 · 金色发卡 · 清澈青瞳' },
   { id: 'limebun', name: '柠绿双丸子', tag: '蝶簪太刀', desc: '淡青双丸子 · 紫蝶金穗 · 红腰和服太刀' },
-  { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' }
+  { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' },
+  { id: 'jufufu', name: '橘福福', tag: '橘猫希人', desc: '一只不知道从哪里来的橘猫' }
 ];
 
 export const PET_SKINS = [
@@ -570,6 +571,26 @@ export const PET_SKINS = [
   { id: 'silverfox', name: '蓝围巾小银狐', tag: '钴蓝围巾', lines: ['嗷呜~ 算法AC!', '敏锐锁定目标!', '去课程技能库看看!', '双击加速冲刺!'] },
   { id: 'samoyed', name: '绿围巾白柴', tag: '青绿围巾', lines: ['汪! 今天也要开心!', '贴贴~ 一起备赛!', '交大银杏真好看!', '双击加速冲刺!'] }
 ];
+
+export function drawOrangeCatHead(c, side = false, back = false) {
+  const ink = '#593429';
+  const fur = '#ffb253';
+  poly(c, [[-12,-21],[-12,-37],[-9,-37],[-4,-32],[5,-32],[10,-37],[13,-37],[13,-21],[9,-17],[-8,-17]], ink);
+  poly(c, [[-10,-22],[-10,-34],[-5,-30],[6,-30],[11,-34],[11,-22],[8,-19],[-7,-19]], fur);
+  rect(c, -9, -32, 2, 4, '#f08886');
+  rect(c, 9, -32, 2, 4, '#f08886');
+  rect(c, -1, -30, 3, 4, '#bd632c');
+  rect(c, -10, -26, 3, 2, '#bd632c');
+  rect(c, 8, -26, 3, 2, '#bd632c');
+  if (back) return;
+  rect(c, side ? -2 : -7, -24, 15 - Number(side) * 4, 5, '#fff1ce');
+  for (const eye of side ? [5] : [-6, 4]) {
+    rect(c, eye, -26, 3, 4, '#254b41');
+    rect(c, eye, -26, 1, 1, '#fff8eb');
+  }
+  rect(c, side ? 8 : 0, -22, 2, 1, '#a65959');
+  rect(c, side ? 7 : -1, -21, 2, 1, ink);
+}
 
 export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, time = 0, idleSeconds = 0, skin = 'knight' } = {}) {
   const running = state === 'run';
@@ -592,6 +613,23 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   atFeet(c, x, y, 10, 3);
   c.translate(0, -lift);
   c.scale(flip, 1);
+
+  if (skin === 'jufufu') {
+    const curl = -Math.round(tail / 3);
+    poly(c, [[-5,-8],[-13,-8],[-18,-13+curl],[-18,-22+curl],[-13,-22+curl],[-12,-16+curl],[-9,-13],[-5,-13]], '#593429');
+    poly(c, [[-6,-10],[-12,-10],[-16,-14+curl],[-16,-20+curl],[-14,-20+curl],[-14,-15+curl],[-9,-11]], '#ffb253');
+    rect(c, -16, -18 + curl, 3, 2, '#bd632c');
+    for (const leg of [-1, 1]) {
+      box(c, leg * 4 - 3 + (side ? leg * stride : 0), -5 + (side ? 0 : Math.round(leg * stride / 2)), 6, 5, '#fff1ce', '#593429');
+    }
+    box(c, -8, -19, 17, 14, '#287b74', '#264947');
+    box(c, -10, -15 + Math.round(stride / 2), 4, 5, '#ffb253', '#593429');
+    box(c, 7, interacting ? -22 : -15 - Math.round(stride / 2), 4, 5, '#ffb253', '#593429');
+    rect(c, -2, -15, 5, 4, '#ffcf63');
+    drawOrangeCatHead(c, side, back);
+    c.restore();
+    return;
+  }
 
   if (skin === 'iceblue') {
     const hairInk = '#556785';
