@@ -1785,6 +1785,7 @@ html, body {
 .tm-map-frame {
   position: relative;
   flex: 1 1 auto;
+  align-self: flex-start;
   min-width: 0;
   padding: 6px;
   background:
@@ -1801,7 +1802,7 @@ html, body {
 .tm-map-canvas {
   position: relative;
   width: 100%;
-  aspect-ratio: 48 / 30;
+  aspect-ratio: 40 / 26;
   container-type: inline-size;
   overflow: hidden;
   background: #e9d6a8;
