@@ -89,6 +89,7 @@ const modalTabs = document.getElementById('modalTabs');
 const modalBody = document.getElementById('modalBody');
 
 const subModalBackdrop = document.getElementById('subModalBackdrop');
+const subModalWindow = document.getElementById('subModalWindow');
 const subModalIcon = document.getElementById('subModalIcon');
 const subModalSubtitle = document.getElementById('subModalSubtitle');
 const subModalTitle = document.getElementById('subModalTitle');
@@ -255,11 +256,12 @@ const actions = {
     closeSubModal();
     openModal('dungeon', 'explore', `#contest/${contestId}`);
   },
-  openSubModal({ icon, subtitle, title, html, onMount }) {
+  openSubModal({ icon, subtitle, title, html, onMount, wide = false }) {
     lastFocusedBeforeSubModal = document.activeElement;
     subModalIcon.textContent = icon || '◈';
     subModalSubtitle.textContent = subtitle || 'DETAIL';
     subModalTitle.textContent = title || '详情';
+    subModalWindow.classList.toggle('sub-modal-wide', Boolean(wide));
     subModalBody.innerHTML = html;
     subModalBackdrop.classList.remove('hidden');
     syncDialogInertState();
@@ -429,6 +431,7 @@ function closeModal() {
 function closeSubModal() {
   if (subModalBackdrop.classList.contains('hidden')) return;
   subModalBackdrop.classList.add('hidden');
+  subModalWindow.classList.remove('sub-modal-wide');
   syncDialogInertState();
   sfx.playCloseModal();
   if (lastFocusedBeforeSubModal && typeof lastFocusedBeforeSubModal.focus === 'function') {
@@ -577,9 +580,10 @@ document.getElementById('hudSettingsBtn').addEventListener('click', () => openMo
 document.getElementById('hudMapBtn').addEventListener('click', () => {
   actions.openSubModal({
     icon: '🗺',
-    subtitle: 'SJTU CAMP MINIMAP · 点击前往',
-    title: '交大竞途营地导览小地图',
+    subtitle: 'SJTU CAMP TREASURE MAP · 点击地标前往',
+    title: '交大竞途营地藏宝图',
     html: renderMinimapHtml(HOTSPOTS),
+    wide: true,
     onMount: (body) => {
       body.querySelectorAll('[data-walk-hotspot]').forEach(btn => {
         btn.addEventListener('click', () => {
