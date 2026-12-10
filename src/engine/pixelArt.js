@@ -624,84 +624,146 @@ export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
 
 export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '', color = '#22b8cf', time = 0, hovered = false } = {}) {
   const lift = hovered ? -2 : 0;
-  atFeet(c, x, y, 13, 4);
+  const sway = Math.round(Math.sin(time * 2.2 + (dir === 'left' ? 1 : dir === 'right' ? 2.4 : 0)) * 0.6);
+  const lanternGlow = 0.68 + 0.32 * Math.sin(time * 4.5 + (dir === 'right' ? 2 : 0));
+  const postX = dir === 'left' ? 26 : dir === 'right' ? -33 : -36;
+  const postCx = postX + 3;
+  const bx = dir === 'left' ? -6 : dir === 'right' ? 6 : 4;
 
-  // 1. 泥土草丛底座与垫脚小石子，让木牌真正“插”在路边草地上
-  rect(c, -8, -1, 16, 2, '#4a6e2d');
-  tuft(c, -11, 1, '#4f7c30', '#8dc14c');
-  tuft(c, 5, 1, '#4f7c30', '#8dc14c');
-  rect(c, -7, -2, 3, 2, '#9a9c8e');
-  rect(c, -6, -2, 2, 1, '#c9cabd');
-  rect(c, 5, -1, 3, 2, '#8b8d80');
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  // 地面投影：木桩根部实影 + 悬挂木牌下方柔影
+  shadow(c, bx, 1, 28, 4);
+  shadow(c, postCx, 0, 13, 4);
 
-  // 2. 结实像素原木立柱（木纹明暗 + 顶帽倒角）
-  box(c, -4, -46 + lift, 8, 46 - lift, '#8d5736', '#382114');
-  rect(c, -3, -45 + lift, 2, 44 - lift, '#b87d4e');
-  rect(c, 1, -45 + lift, 2, 44 - lift, '#6e4126');
-  box(c, -5, -49 + lift, 10, 4, '#b87d4e', '#382114');
-  rect(c, -4, -48 + lift, 8, 1, '#e6b479');
-
-  // 3. 方向性雕花木板指示牌（左/右尖头木牌，或朝北顶冠木牌）
-  const boardFill = hovered ? '#dfa460' : '#c68a4c';
-  const boardLight = hovered ? '#f8d493' : '#e6b676';
-  const boardShade = hovered ? '#b17438' : '#9c6333';
-  const grainCol = '#8a552c';
+  // 1. 路边青苔草丛、卵石与野花底座（紧贴主木桩脚底，自然扎根泥土）
+  rect(c, postCx - 10, -1, 20, 2, '#4a6e2d');
+  tuft(c, postCx - 13, 1, '#4f7c30', '#8dc14c');
+  tuft(c, postCx + 6, 1, '#4f7c30', '#8dc14c');
+  rect(c, postCx - 8, -2, 4, 2, '#9a9c8e');
+  rect(c, postCx - 7, -2, 2, 1, '#d2d4c8');
+  rect(c, postCx + 5, -2, 3, 2, '#8b8d80');
+  flower(c, postCx + 11, -2, dir === 'left' ? '#dcd2ff' : dir === 'right' ? '#ffdc78' : '#fff4c5');
 
   c.save();
   c.translate(0, lift);
+
+  const woodOutline = '#361f12';
+  const woodDark = '#6e4126';
+  const woodMid = '#945b38';
+  const woodLight = '#c48653';
+  const woodSun = '#ebba7e';
+  const boardFill = hovered ? '#dfa460' : '#c98c4d';
+  const boardLight = hovered ? '#fae0a2' : '#ebc082';
+  const boardShade = hovered ? '#ad7135' : '#965e30';
+  const grainCol = '#845028';
+
+  // 2. 特色弯臂悬挂木架（非死板直棍：主木桩 + 斜撑木托 + 横梁挂环 + 缠绕小绿藤）
+  const armLeft = dir === 'left' ? -46 : dir === 'right' ? -35 : -38;
+  const armRight = dir === 'left' ? 35 : dir === 'right' ? 46 : 44;
+
+  // 主木桩
+  box(c, postX, -57, 7, 57, woodMid, woodOutline);
+  rect(c, postX + 1, -56, 2, 55, woodLight);
+  rect(c, postX + 4, -56, 2, 55, woodDark);
+  // 桩顶雕花木帽
+  box(c, postX - 1, -60, 9, 4, woodLight, woodOutline);
+  rect(c, postX, -59, 7, 1, woodSun);
+  // 缠绕在木桩上的像素青苔藤蔓
+  rect(c, postX + 1, -18, 5, 2, '#4f8233');
+  rect(c, postX + 2, -20, 3, 2, '#78b042');
+  rect(c, postX + 4, -15, 3, 2, '#629839');
+
+  // 顶横木梁（两端倒角微翘）
+  box(c, armLeft, -54, armRight - armLeft, 6, woodMid, woodOutline);
+  rect(c, armLeft + 1, -53, armRight - armLeft - 2, 2, woodLight);
+  rect(c, armLeft + 2, -50, armRight - armLeft - 4, 1, woodDark);
+  // 斜撑木托（强化稳固手作木工结构感）
   if (dir === 'left') {
-    const outer = [[-52, -31], [-40, -43], [36, -43], [36, -19], [-40, -19]];
-    const inner = [[-50, -31], [-39, -42], [35, -42], [35, -20], [-39, -20]];
-    poly(c, outer, '#382114');
-    poly(c, inner, boardFill);
-    rect(c, -38, -41, 72, 2, boardLight);
-    rect(c, -38, -22, 72, 2, boardShade);
-    rect(c, -36, -34, 68, 1, grainCol);
-    rect(c, -34, -27, 64, 1, grainCol);
-    // 左向雕刻箭头色标 + 铁钉
-    poly(c, [[-47, -31], [-39, -37], [-39, -25]], color);
-    rect(c, -38, -32, 3, 2, '#fff8dc');
-    rect(c, 30, -39, 2, 2, '#3c4856'); rect(c, 30, -39, 1, 1, '#d3dfeb');
-    rect(c, 30, -24, 2, 2, '#3c4856'); rect(c, 30, -24, 1, 1, '#d3dfeb');
-    text(c, label, -1, -33, 10, '#2b180d');
-    if (sublabel) text(c, sublabel, -1, -24, 7.5, '#59341d');
-  } else if (dir === 'right') {
-    const outer = [[-36, -43], [40, -43], [52, -31], [40, -19], [-36, -19]];
-    const inner = [[-35, -42], [39, -42], [50, -31], [39, -20], [-35, -20]];
-    poly(c, outer, '#382114');
-    poly(c, inner, boardFill);
-    rect(c, -34, -41, 72, 2, boardLight);
-    rect(c, -34, -22, 72, 2, boardShade);
-    rect(c, -32, -34, 68, 1, grainCol);
-    rect(c, -30, -27, 64, 1, grainCol);
-    // 右向雕刻箭头色标 + 铁钉
-    poly(c, [[47, -31], [39, -37], [39, -25]], color);
-    rect(c, 36, -32, 3, 2, '#fff8dc');
-    rect(c, -32, -39, 2, 2, '#3c4856'); rect(c, -32, -39, 1, 1, '#d3dfeb');
-    rect(c, -32, -24, 2, 2, '#3c4856'); rect(c, -32, -24, 1, 1, '#d3dfeb');
-    text(c, label, 1, -33, 10, '#2b180d');
-    if (sublabel) text(c, sublabel, 1, -24, 7.5, '#59341d');
+    line(c, postX, -42, postX - 10, -49, woodOutline, 3);
+    line(c, postX, -42, postX - 9, -49, woodLight, 1);
   } else {
-    // 朝北路牌：木制立板 + 顶部朝北三角木箭冠
-    poly(c, [[0, -61], [13, -46], [-13, -46]], '#382114');
-    poly(c, [[0, -59], [11, -47], [-11, -47]], boardFill);
-    poly(c, [[0, -56], [6, -49], [-6, -49]], color);
-    rect(c, -1, -54, 2, 2, '#fff8dc');
-    box(c, -42, -46, 84, 26, boardFill, '#382114');
-    rect(c, -40, -44, 80, 2, boardLight);
-    rect(c, -40, -23, 80, 2, boardShade);
-    rect(c, -38, -36, 76, 1, grainCol);
-    rect(c, -36, -29, 72, 1, grainCol);
-    // 四角小铁钉
-    for (const [nx, ny] of [[-38, -42], [36, -42], [-38, -25], [36, -25]]) {
-      rect(c, nx, ny, 2, 2, '#3c4856');
-      rect(c, nx, ny, 1, 1, '#d3dfeb');
-    }
-    text(c, label, 0, -37, 10, '#2b180d');
-    if (sublabel) text(c, sublabel, 0, -27, 7.5, '#59341d');
+    line(c, postX + 6, -42, postX + 16, -49, woodOutline, 3);
+    line(c, postX + 6, -42, postX + 15, -49, woodLight, 1);
   }
+
+  // 3. 雕花卷轴/拱顶盾形悬挂木牌（切角曲线造型，绝非四四方方，也无任何箭头！）
+  // 两条锻铁悬挂链环
+  for (const chainX of [bx - 22, bx + 22]) {
+    rect(c, chainX, -49, 2, 6, '#333e4c');
+    rect(c, chainX, -47, 1, 2, '#cfdbe8');
+  }
+
+  c.save();
+  c.translate(sway, 0);
+  // 切角波浪盾形木牌轮廓（顶部微拱 + 四角阶梯内切 + 底部浅弧收尖）
+  const plaqueOuter = [
+    [bx - 34, -44], [bx - 16, -47], [bx + 16, -47], [bx + 34, -44],
+    [bx + 41, -38], [bx + 41, -24], [bx + 35, -18],
+    [bx + 14, -16], [bx, -14], [bx - 14, -16],
+    [bx - 35, -18], [bx - 41, -24], [bx - 41, -38]
+  ];
+  const plaqueInner = [
+    [bx - 33, -43], [bx - 15, -46], [bx + 15, -46], [bx + 33, -43],
+    [bx + 39, -37], [bx + 39, -25], [bx + 34, -19],
+    [bx + 13, -17], [bx, -15], [bx - 13, -17],
+    [bx - 34, -19], [bx - 39, -25], [bx - 39, -37]
+  ];
+  poly(c, plaqueOuter, woodOutline);
+  poly(c, plaqueInner, boardFill);
+  // 木牌内嵌高光拱沿 + 木纹细线 + 底部暗沿
+  rect(c, bx - 31, -44, 62, 2, boardLight);
+  rect(c, bx - 36, -36, 72, 1, grainCol);
+  rect(c, bx - 37, -29, 74, 1, grainCol);
+  rect(c, bx - 32, -20, 64, 2, boardShade);
+  // 四角复古黄铜铆钉
+  for (const [rx, ry] of [[bx - 35, -39], [bx + 33, -39], [bx - 34, -23], [bx + 32, -23]]) {
+    rect(c, rx, ry, 2, 2, '#69441d');
+    rect(c, rx, ry, 1, 1, GOLD);
+  }
+
+  // 4. 顶部专属区域像素徽饰（取代箭头，辨识度拉满！）
+  if (dir === 'up') {
+    // 北岭副本区：拱顶镶嵌青色符文晶石徽章 + 小木檐帽
+    poly(c, [[bx - 13, -47], [bx, -53], [bx + 13, -47]], woodOutline);
+    poly(c, [[bx - 11, -47], [bx, -51], [bx + 11, -47]], '#3b4e68');
+    poly(c, [[bx, -52], [bx + 4, -48], [bx, -44], [bx - 4, -48]], woodOutline);
+    poly(c, [[bx, -51], [bx + 3, -48], [bx, -45], [bx - 3, -48]], color);
+    rect(c, bx - 1, -50, 2, 2, '#e8ffff');
+  } else if (dir === 'left') {
+    // 西林技能库：紫星魔法书徽章 + 金色小流苏
+    box(c, bx - 8, -52, 16, 7, '#6f3396', woodOutline);
+    rect(c, bx - 6, -51, 5, 5, '#f6ebd0');
+    rect(c, bx + 1, -51, 5, 5, '#fff7e0');
+    rect(c, bx - 1, -52, 2, 7, GOLD);
+    star(c, bx, -54, 1, '#ffe066');
+  } else {
+    // 东岗交大参考区：交大绯红飞檐小徽标 + 金星顶饰
+    poly(c, [[bx - 12, -47], [bx - 8, -52], [bx + 8, -52], [bx + 12, -47]], woodOutline);
+    poly(c, [[bx - 10, -47], [bx - 7, -51], [bx + 7, -51], [bx + 10, -47]], CRIMSON);
+    rect(c, bx - 5, -50, 10, 1, GOLD);
+    star(c, bx, -54, 1, GOLD);
+  }
+
+  // 牌面雕刻文字（清晰高对比深褐木刻字 + 副标题）
+  text(c, label, bx, -34, 10, '#2b160a');
+  if (sublabel) text(c, sublabel, bx, -24, 7.5, '#66381c');
+  c.restore();
+
+  // 5. 横梁末梢垂挂的迷你发光像素小提灯（随时间柔和呼吸闪烁）
+  const lanX = dir === 'left' ? armLeft + 3 : armRight - 4;
+  rect(c, lanX, -49, 1, 5, '#333e4c');
+  c.save();
+  c.globalAlpha *= (hovered ? 0.36 : 0.2) * lanternGlow;
+  oval(c, lanX, -41, 7, 6, dir === 'up' ? CYAN : dir === 'left' ? '#d094ff' : GOLD);
+  c.restore();
+  box(c, lanX - 3, -44, 7, 7, '#2a3442', woodOutline);
+  rect(c, lanX - 2, -43, 5, 5, dir === 'up' ? CYAN : dir === 'left' ? '#d8a6ff' : '#ffd866');
+  rect(c, lanX - 1, -42, 2, 2, '#ffffff');
+
   if (hovered) {
-    sparkle(c, dir === 'left' ? -46 : dir === 'right' ? 46 : 0, dir === 'up' ? -63 : -45, time, GOLD);
+    sparkle(c, bx + 36, -45, time, GOLD);
+    sparkle(c, bx - 36, -42, time + 1.1, color);
   }
   c.restore();
   c.restore();
