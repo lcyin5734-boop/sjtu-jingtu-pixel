@@ -1420,21 +1420,23 @@ html, body {
 }
 
 .score-info-btn {
-  width: 18px;
-  height: 18px;
-  border-radius: 2px;
-  border: 1.5px solid #354739;
-  background: #fffdf4;
-  font-size: 10.5px;
-  font-weight: 900;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   cursor: pointer;
-  color: #26332a;
-  padding: 0;
+  color: #5b6d5b;
+  padding: 0 2px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: color 0.12s ease, transform 0.12s ease;
 }
-.score-info-btn:hover { background: #f2cf66; }
+.score-info-btn:hover {
+  color: #b85d00;
+  transform: scale(1.14);
+}
 
 .info-quad-grid {
   display: grid;
@@ -1529,58 +1531,70 @@ html, body {
   font-weight: 900;
 }
 
-/* 课程圆形词云（无独立卡片框，同心圆螺旋排布） */
+/* 课程紧凑穿插词云（无环形虚线、无卡片框，螺旋碰撞紧密排布） */
 .course-cloud-circle-stage {
   position: relative;
   width: 100%;
-  height: 460px;
+  height: 310px;
   overflow: hidden;
   background: radial-gradient(circle at center, #fffdf4 0%, #f1ecda 68%, #e5e0ca 100%);
   border: 2.5px solid #354739;
   border-radius: 2px;
 }
 
-.cloud-orbit-ring {
+.course-cloud-inner {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 1.5px dashed rgba(53, 71, 57, 0.16);
-  pointer-events: none;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
-.cloud-orbit-ring.ring-1 { width: 34%; height: 36%; }
-.cloud-orbit-ring.ring-2 { width: 64%; height: 64%; }
-.cloud-orbit-ring.ring-3 { width: 90%; height: 90%; }
 
 .cloud-word-bare {
   position: absolute;
   transform: translate(-50%, -50%);
   background: none;
   border: none;
-  padding: 2px 4px;
+  padding: 1px 3px;
   margin: 0;
   font-family: var(--font-ui);
   font-weight: 900;
+  line-height: 1.08;
   cursor: pointer;
   white-space: nowrap;
   text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.85);
   transition: transform 0.12s ease, text-shadow 0.12s ease;
 }
 
+.cloud-word-bare.cloud-word-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  line-height: 1.04;
+  padding: 3px 1px;
+}
+
 .cloud-word-bare:hover {
-  transform: translate(-50%, -50%) scale(1.16);
+  transform: translate(-50%, -50%) scale(1.14);
   text-decoration: underline;
   text-underline-offset: 3px;
-  z-index: 4;
+  z-index: 6;
 }
 
 .cloud-word-sup {
-  margin-left: 2px;
+  margin-left: 1.5px;
   font-family: var(--font-mono);
-  font-size: 0.62em;
+  font-size: 0.6em;
   font-weight: 800;
   opacity: 0.78;
+}
+
+.cloud-word-bare.cloud-word-vertical .cloud-word-sup {
+  writing-mode: horizontal-tb;
+  margin-left: 0;
+  margin-top: 2px;
+  vertical-align: baseline;
+  font-size: 0.62em;
 }
 
 .bar-row {

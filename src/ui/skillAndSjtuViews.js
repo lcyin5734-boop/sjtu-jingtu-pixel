@@ -304,48 +304,140 @@ export function renderAnalysisView(container, state, actions) {
       actions.openContestDetail(node.dataset.contestId);
     });
   });
+
+  const cloudStage = container.querySelector('.course-cloud-circle-stage');
+  if (cloudStage) {
+    layoutCompactWordCloud(cloudStage);
+  }
 }
 
 function renderCircularCourseCloud(stats, maxCount) {
-  // 圆形同心螺旋布局（无独立卡片框，纯像素风彩色文字词云）
+  // 紧凑穿插词云（无环形虚线、无独立卡片框，横竖词条螺旋碰撞紧密排布）
   const palette = ['#8f2027', '#254b82', '#2b7a4b', '#b85d00', '#6b2c91', '#157a8c', '#4a5568'];
-  const rings = [
-    { count: 1, rx: 0, ry: 0, startAngle: 0 },
-    { count: 6, rx: 128, ry: 78, startAngle: -Math.PI / 6 },
-    { count: 11, rx: 238, ry: 144, startAngle: 0.14 },
-    { count: 13, rx: 334, ry: 202, startAngle: -0.22 }
-  ];
+  let verticalCount = 0;
+  let eligibleSeen = 0;
 
-  const items = [];
-  let cursor = 0;
-  rings.forEach((ring, rIdx) => {
-    const slice = stats.slice(cursor, cursor + ring.count);
-    cursor += slice.length;
-    slice.forEach((s, i) => {
-      const angle = ring.count === 1 ? 0 : ring.startAngle + (i / slice.length) * Math.PI * 2;
-      const xPct = 50 + (ring.rx / 860) * 100 * Math.cos(angle);
-      const yPct = 50 + (ring.ry / 480) * 100 * Math.sin(angle);
-      const weight = s.count / Math.max(1, maxCount);
-      const fontSize = Math.round(11.5 + weight * 15.5);
-      const color = s.count === 0 ? '#8c9487' : palette[(rIdx * 2 + i) % palette.length];
-      items.push(`
-        <button type="button" class="cloud-word-bare" data-drill-course="${escapeHtml(s.name)}"
-          style="left:${xPct.toFixed(1)}%;top:${yPct.toFixed(1)}%;font-size:${fontSize}px;color:${color};opacity:${s.count ? 1 : 0.62};"
-          title="${escapeHtml(s.name)}：关联 ${s.count} 项赛事（点击查看径向脑图）">
-          ${escapeHtml(s.name)}<sup class="cloud-word-sup">${s.count}</sup>
-        </button>
-      `);
-    });
+  const items = stats.map((s, idx) => {
+    const weight = s.count / Math.max(1, maxCount);
+    const fontSize = Math.round(12 + Math.pow(weight, 0.78) * 18);
+    const color = s.count === 0 ? '#8c9487' : palette[idx % palette.length];
+    const isShortZh = /^[\u4e00-\u9fa5]{2,4}$/.test(s.name);
+    let isVertical = false;
+    if (idx >= 3 && isShortZh && verticalCount < 6) {
+      if (eligibleSeen % 3 === 1) {
+        isVertical = true;
+        verticalCount += 1;
+      }
+      eligibleSeen += 1;
+    }
+    return `
+      <button type="button" class="cloud-word-bare${isVertical ? ' cloud-word-vertical' : ''}" data-drill-course="${escapeHtml(s.name)}"
+        style="left:0px;top:0px;font-size:${fontSize}px;color:${color};opacity:${s.count ? 1 : 0.62};"
+        title="${escapeHtml(s.name)}：关联 ${s.count} 项赛事（点击查看径向脑图）">
+        ${escapeHtml(s.name)}<sup class="cloud-word-sup">${s.count}</sup>
+      </button>
+    `;
   });
 
   return `
     <div class="course-cloud-circle-stage" role="group" aria-label="31门课程圆形词云">
-      <div class="cloud-orbit-ring ring-1" aria-hidden="true"></div>
-      <div class="cloud-orbit-ring ring-2" aria-hidden="true"></div>
-      <div class="cloud-orbit-ring ring-3" aria-hidden="true"></div>
-      ${items.join('')}
+      <div class="course-cloud-inner">
+        ${items.join('')}
+      </div>
     </div>
   `;
+}
+
+function layoutCompactWordCloud(stage) {
+  const inner = stage.querySelector('.course-cloud-inner');
+  const words = Array.from(stage.querySelectorAll('.cloud-word-bare'));
+  if (!inner || !words.length) return;
+
+  const run = () => {
+    const stageW = stage.clientWidth;
+    if (!stageW) {
+      requestAnimationFrame(run);
+      return;
+    }
+
+    const padX = 4;
+    const padY = 2;
+    const aspect = Math.max(1.35, Math.min(2.0, stageW / 320));
+    const goldenAngle = 2.399963229728653;
+    const placed = [];
+
+    const overlaps = (x, y, hw, hh) => {
+      for (let i = 0; i < placed.length; i += 1) {
+        const b = placed[i];
+        if (Math.abs(x - b.x) < hw + b.hw && Math.abs(y - b.y) < hh + b.hh) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    words.forEach((el, idx) => {
+      const w = el.offsetWidth || 64;
+      const h = el.offsetHeight || 20;
+      const hw = w / 2 + padX;
+      const hh = h / 2 + padY;
+
+      let px = 0;
+      let py = 0;
+      if (idx > 0) {
+        const theta0 = idx * goldenAngle;
+        let found = false;
+        // 每个词条都从圆心 r=0 开始沿阿基米德螺线寻找最近空隙，使大小词与横竖词自然互相穿插
+        for (let step = 0; step < 2400; step += 1) {
+          const t = step * 0.24;
+          const r = 1.9 * t;
+          const cx = Math.cos(theta0 + t) * r * aspect;
+          const cy = Math.sin(theta0 + t) * r;
+          if (!overlaps(cx, cy, hw, hh)) {
+            px = cx;
+            py = cy;
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          px = Math.cos(theta0) * 260;
+          py = Math.sin(theta0) * 120;
+        }
+      }
+
+      placed.push({ el, x: px, y: py, hw, hh, w, h });
+    });
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    placed.forEach(b => {
+      minX = Math.min(minX, b.x - b.w / 2);
+      maxX = Math.max(maxX, b.x + b.w / 2);
+      minY = Math.min(minY, b.y - b.h / 2);
+      maxY = Math.max(maxY, b.y + b.h / 2);
+    });
+
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const cloudW = Math.max(1, maxX - minX);
+    const cloudH = Math.max(1, maxY - minY);
+
+    placed.forEach(b => {
+      b.el.style.left = `${(b.x - centerX).toFixed(1)}px`;
+      b.el.style.top = `${(b.y - centerY).toFixed(1)}px`;
+    });
+
+    const availW = Math.max(240, stageW - 28);
+    const scale = Math.min(1.06, availW / cloudW);
+    inner.style.transform = `scale(${scale.toFixed(3)})`;
+    const targetH = Math.max(220, Math.min(340, Math.ceil(cloudH * scale + 28)));
+    stage.style.height = `${targetH}px`;
+  };
+
+  run();
 }
 
 // ==================== 3. 课程技能库：Tab 3 年级备赛路线 (#gradeRoutes) ====================
