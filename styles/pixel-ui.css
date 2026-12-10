@@ -1531,15 +1531,22 @@ html, body {
   font-weight: 900;
 }
 
-/* 课程紧凑穿插词云（无环形虚线、无卡片框，螺旋碰撞紧密排布） */
+/* 参考 sjtu-jingtu-contests/#analysis 的交互式动态课程云图（全横向、鱼眼排斥、自然呼吸浮动、拖放缩放） */
 .course-cloud-circle-stage {
   position: relative;
   width: 100%;
-  height: 310px;
+  height: 440px;
   overflow: hidden;
-  background: radial-gradient(circle at center, #fffdf4 0%, #f1ecda 68%, #e5e0ca 100%);
+  cursor: grab;
+  user-select: none;
+  background:
+    radial-gradient(circle at 50% 48%, #fffaf6 0%, #f8f1e6 62%, #efe5d5 100%);
   border: 2.5px solid #354739;
   border-radius: 2px;
+  box-shadow: inset 0 0 28px rgba(158, 27, 50, 0.05);
+}
+.course-cloud-circle-stage.is-dragging {
+  cursor: grabbing;
 }
 
 .course-cloud-inner {
@@ -1549,79 +1556,243 @@ html, body {
   width: 0;
   height: 0;
   transform-origin: 0 0;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.course-cloud-circle-stage.is-dragging .course-cloud-inner {
+  transition: none;
 }
 
 .cloud-word-bare {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform:
+    translate(-50%, -50%)
+    translate(var(--lens-tx, 0px), var(--lens-ty, 0px))
+    scale(var(--lens-scale, 1));
   background: none;
   border: none;
-  padding: 1px 3px;
+  padding: 3px 6px;
   margin: 0;
   font-family: var(--font-ui);
-  font-weight: 900;
-  line-height: 1.08;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
   cursor: pointer;
   white-space: nowrap;
-  text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.85);
-  transition: transform 0.12s ease, text-shadow 0.12s ease;
+  opacity: 0;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 calc(var(--lens-focus, 0) * 18px) rgba(200, 22, 46, calc(var(--lens-focus, 0) * 0.42));
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease,
+    text-shadow 0.2s ease,
+    filter 0.18s ease;
 }
 
-.cloud-word-bare.cloud-word-vertical {
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  line-height: 1.04;
-  padding: 3px 1px;
+.course-cloud-circle-stage.is-ready .cloud-word-bare {
+  animation: cloudWordPop 0.56s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--w-idx, 0) * 20ms) both;
+}
+
+.cloud-word-float {
+  display: inline-flex;
+  align-items: flex-start;
+  animation: cloudFloat var(--float-dur, 4.6s) ease-in-out var(--float-delay, 0s) infinite alternate;
 }
 
 .cloud-word-bare:hover {
-  transform: translate(-50%, -50%) scale(1.14);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  z-index: 6;
+  color: #c8162e !important;
+  z-index: 12;
+  filter: drop-shadow(0 3px 8px rgba(158, 27, 50, 0.24));
+}
+
+.cloud-word-bare:hover .cloud-word-float {
+  animation-play-state: paused;
 }
 
 .cloud-word-sup {
-  margin-left: 1.5px;
+  margin-left: 2px;
   font-family: var(--font-mono);
-  font-size: 0.6em;
-  font-weight: 800;
-  opacity: 0.78;
+  font-size: 0.52em;
+  font-weight: 700;
+  color: #9e8d83;
+  opacity: 0.85;
+  line-height: 1;
 }
 
-.cloud-word-bare.cloud-word-vertical .cloud-word-sup {
-  writing-mode: horizontal-tb;
-  margin-left: 0;
-  margin-top: 2px;
-  vertical-align: baseline;
-  font-size: 0.62em;
+.cloud-word-bare:hover .cloud-word-sup {
+  color: #c8162e;
+  opacity: 1;
+}
+
+.cloud-stage-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b5349;
+  background: rgba(255, 250, 242, 0.88);
+  border: 1.5px solid rgba(158, 27, 50, 0.22);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+@keyframes cloudWordPop {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  70% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform:
+      translate(-50%, -50%)
+      translate(var(--lens-tx, 0px), var(--lens-ty, 0px))
+      scale(var(--lens-scale, 1));
+  }
+}
+
+@keyframes cloudFloat {
+  0% { transform: translateY(calc(var(--float-amp, 2px) * -1)); }
+  100% { transform: translateY(var(--float-amp, 2px)); }
+}
+
+/* 动态课程关联柱状图（阶梯弹射伸长 + 流光扫掠 + 悬停聚光） */
+.bar-chart-list:hover .bar-row:not(:hover) {
+  opacity: 0.62;
 }
 
 .bar-row {
   display: grid;
-  grid-template-columns: 140px 1fr 48px;
+  grid-template-columns: 146px 1fr 56px;
   align-items: center;
   gap: 10px;
-  padding: 6px 8px;
+  padding: 6px 9px;
   border-radius: 2px;
   cursor: pointer;
-  border: none;
+  border: 1.5px solid transparent;
   background: transparent;
   width: 100%;
   text-align: left;
   font-family: var(--font-ui);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, opacity 0.18s ease, border-color 0.16s ease;
 }
-.bar-row:hover { background: #e8f0de; }
+
+.bar-row:hover {
+  background: #fff4ec;
+  border-color: rgba(158, 27, 50, 0.32);
+  transform: translateX(5px);
+  opacity: 1 !important;
+}
+
+.bar-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #2b2623;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-row.is-top .bar-label {
+  color: #8f182c;
+}
+
 .bar-track {
-  height: 16px;
-  background: #dfe5d5;
-  border: 2px solid #354739;
+  position: relative;
+  height: 17px;
+  background: #efe7da;
+  border: 2px solid #483a34;
   border-radius: 2px;
   overflow: hidden;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.06);
 }
+
 .bar-fill {
+  position: relative;
+  width: var(--bar-w, 0%);
   height: 100%;
-  background: repeating-linear-gradient(90deg, #4e8f55 0 10px, #5ea565 10px 12px);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #9e1b32 0%, #c83244 55%, #e86b58 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28);
+  animation: barGrowIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bar-idx, 0) * 26ms) both;
+  overflow: hidden;
+}
+
+.bar-row.is-mid .bar-fill {
+  background: linear-gradient(90deg, #b24148 0%, #d46552 60%, #ee9564 100%);
+}
+
+.bar-row.is-low .bar-fill {
+  background: linear-gradient(90deg, #5d8a64 0%, #78a879 65%, #9cc48e 100%);
+}
+
+.bar-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.42) 48%, transparent 74%);
+  transform: translateX(-120%);
+  animation: barShimmer 2.8s ease-in-out calc(var(--bar-idx, 0) * 90ms) infinite;
+}
+
+.bar-row:hover .bar-fill {
+  filter: brightness(1.1);
+}
+
+.bar-count {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 900;
+  text-align: right;
+  color: #9e1b32;
+  transition: transform 0.16s ease;
+}
+
+.bar-row:hover .bar-count {
+  transform: scale(1.12);
+}
+
+@keyframes barGrowIn {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes barShimmer {
+  0%, 18% { transform: translateX(-120%); }
+  62%, 100% { transform: translateX(160%); }
+}
+
+.mindmap-link {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: mindmapDraw 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mindmap-node {
+  opacity: 0;
+  animation: mindmapNodeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mindmap-node:hover rect {
+  fill: #fff3eb;
+  stroke: #9e1b32;
+  stroke-width: 2.4;
+}
+
+@keyframes mindmapDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mindmapNodeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ==================== 报名与赛程日历 (#calendar) 像素贡献格风 ==================== */
@@ -1674,25 +1845,103 @@ html, body {
   border-bottom: 1.5px dashed #d7cfb5;
 }
 
+.gantt-day-header {
+  position: relative;
+  height: 16px;
+}
+
+.gantt-day-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #4a5568;
+  white-space: nowrap;
+}
+
 .gantt-track {
   position: relative;
-  height: 20px;
-  background: repeating-linear-gradient(
-    90deg,
-    rgba(38, 51, 42, 0.03) 0,
-    rgba(38, 51, 42, 0.03) calc(100% / 12 - 1px),
-    rgba(38, 51, 42, 0.14) calc(100% / 12 - 1px),
-    rgba(38, 51, 42, 0.14) calc(100% / 12)
-  );
+  height: 22px;
   border: 1.5px solid #b5bfa8;
+  background-color: #faf6e8;
+}
+
+.gantt-track-year {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(100% / 36 - 1px),
+      rgba(38, 51, 42, 0.05) calc(100% / 36 - 1px),
+      rgba(38, 51, 42, 0.05) calc(100% / 36)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(100% / 12 - 1px),
+      rgba(38, 51, 42, 0.18) calc(100% / 12 - 1px),
+      rgba(38, 51, 42, 0.18) calc(100% / 12)
+    );
+}
+
+.gantt-track-month {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(100% / var(--days, 30) - 1px),
+      rgba(38, 51, 42, 0.09) calc(100% / var(--days, 30) - 1px),
+      rgba(38, 51, 42, 0.09) calc(100% / var(--days, 30))
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(500% / var(--days, 30) - 1px),
+      rgba(38, 51, 42, 0.22) calc(500% / var(--days, 30) - 1px),
+      rgba(38, 51, 42, 0.22) calc(500% / var(--days, 30))
+    );
 }
 
 .gantt-bar {
   position: absolute;
-  top: 2px;
-  height: 14px;
+  top: 4px;
+  height: 12px;
   border: 1.5px solid #26332a;
-  min-width: 10px;
+  border-radius: 1px;
+  min-width: 4px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.26);
+  z-index: 2;
+}
+
+.gantt-pin {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  background: var(--pin-c, #c92a2a);
+  border: 1.5px solid #26332a;
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 1px 1px 0 rgba(38, 51, 42, 0.35);
+  z-index: 2;
+}
+
+.gantt-date-tag {
+  position: absolute;
+  top: 50%;
+  transform: translate(6px, -50%);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  background: rgba(250, 246, 232, 0.86);
+  padding: 0 3px;
+  z-index: 2;
+}
+
+.gantt-date-tag.is-left {
+  transform: translate(calc(-100% - 6px), -50%);
 }
 
 .gantt-today-line {
@@ -1771,22 +2020,44 @@ html, body {
 
 /* ==================== 营地藏宝图 / Treasure Map ==================== */
 .sub-modal-window.sub-modal-wide {
-  width: min(1280px, 96vw);
+  width: min(1320px, 96vw);
+  height: min(88vh, 760px);
+  max-height: 90vh;
 }
 
-.tm-layout {
+.sub-modal-window.sub-modal-wide .modal-body {
+  overflow: hidden;
   display: flex;
-  align-items: stretch;
-  gap: 12px;
+  flex-direction: column;
+  padding: 12px 14px;
   min-height: 0;
 }
 
-/* ---- 地图木框与羊皮纸画布 ---- */
+.tm-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+}
+
+.tm-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/* ---- 地图木框与羊皮纸画布（固定在左侧并恰好占满可用区域） ---- */
 .tm-map-frame {
   position: relative;
   flex: 1 1 auto;
-  align-self: flex-start;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
   padding: 6px;
   background:
     repeating-linear-gradient(90deg, rgba(255, 228, 180, 0.06) 0 3px, transparent 3px 7px),
@@ -1802,7 +2073,7 @@ html, body {
 .tm-map-canvas {
   position: relative;
   width: 100%;
-  aspect-ratio: 40 / 26;
+  height: 100%;
   container-type: inline-size;
   overflow: hidden;
   background: #e9d6a8;
@@ -2130,15 +2401,17 @@ html, body {
   50% { transform: scale(1.2); opacity: 0.35; }
 }
 
-/* ---- 右侧藏宝图索引（对称卡片排版，零文字截断） ---- */
+/* ---- 右侧藏宝图索引（独立纵向滚动，不影响左侧固定地图） ---- */
 .tm-index {
-  flex: 0 0 clamp(306px, 27.5vw, 352px);
-  width: clamp(306px, 27.5vw, 352px);
+  flex: 0 0 clamp(306px, 27.5vw, 344px);
+  width: clamp(306px, 27.5vw, 344px);
+  height: 100%;
   min-height: 0;
   max-height: 100%;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 11px 9px;
   background:
     radial-gradient(circle at 22% 8%, rgba(255, 255, 255, 0.55), transparent 38%),
@@ -2646,12 +2919,31 @@ html, body {
 
 /* ==================== 藏宝图响应式 ==================== */
 @media (max-width: 1020px) {
+  .sub-modal-window.sub-modal-wide {
+    height: auto;
+    max-height: 90vh;
+  }
+  .sub-modal-window.sub-modal-wide .modal-body {
+    overflow-y: auto;
+  }
+  .tm-shell,
+  .tm-layout {
+    height: auto;
+  }
   .tm-layout {
     flex-direction: column;
+  }
+  .tm-map-frame {
+    height: auto;
+  }
+  .tm-map-canvas {
+    height: auto;
+    aspect-ratio: 40 / 26;
   }
   .tm-index {
     flex: 0 0 auto;
     width: 100%;
+    height: auto;
     max-height: none;
   }
   .tm-index-items-single {
