@@ -45,7 +45,7 @@ export function renderCustomizeView(container, state, actions) {
     <div class="section-card">
       <div class="section-card-title">
         <span>🧑 更改主角形象（实时切换营地探索小人）</span>
-        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">${HERO_SKINS.length} 款像素角色 · 含四向行走与冲刺动画</span>
+        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">${HERO_SKINS.length} 款像素角色 · 含八方向步行与专属衣摆冲刺动画</span>
       </div>
       <div class="skin-card-grid">
         ${HERO_SKINS.map(h => {

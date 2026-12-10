@@ -297,27 +297,36 @@ export function renderCourseMindmapSvg(courseName, contests) {
     const ny = cy + Math.sin(angle) * ry;
     const shortName = c.name.length > 13 ? c.name.slice(0, 12) + '…' : c.name;
 
-    lines.push(`<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#9ec5fe" stroke-width="1.8" stroke-dasharray="4 3" />`);
+    const ctrlX = (cx + nx) / 2;
+    const ctrlY = cy + (ny - cy) * 0.28;
+    lines.push(`<path class="mindmap-link" d="M ${cx} ${cy} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="#d5a3a8" stroke-width="1.8" style="animation-delay:${(i * 28)}ms;" />`);
+    lines.push(`<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.2" fill="#c89a66" />`);
     nodes.push(`
-      <g class="mindmap-node" data-contest-id="${c.id}" style="cursor:pointer;" role="button" tabindex="0" aria-label="查看${c.name}详情">
-        <rect x="${(nx - 78).toFixed(1)}" y="${(ny - 17).toFixed(1)}" width="156" height="34" rx="17"
-          fill="#ffffff" stroke="#2d7ff9" stroke-width="2" />
+      <g class="mindmap-node" data-contest-id="${c.id}" style="cursor:pointer;animation-delay:${(60 + i * 32)}ms;" role="button" tabindex="0" aria-label="查看${c.name}详情">
+        <rect x="${(nx - 78).toFixed(1)}" y="${(ny - 17).toFixed(1)}" width="156" height="34" rx="10"
+          fill="#fffdf8" stroke="#c28e92" stroke-width="1.8" />
         <text x="${nx.toFixed(1)}" y="${(ny - 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
-          font-size="11" font-weight="700" fill="#1e2430">${shortName}</text>
+          font-size="11" font-weight="800" fill="#2b2121">${shortName}</text>
         <text x="${nx.toFixed(1)}" y="${(ny + 10).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
-          font-size="9.5" fill="#4a5568">${c.dir} · 推荐 ${c.scores.recommend}★</text>
+          font-size="9.5" fill="#7a5a58">${c.dir} · 推荐 ${c.scores.recommend}★</text>
       </g>
     `);
   });
 
   return `
-    <svg viewBox="0 0 ${w} ${h}" style="width:100%;max-height:500px;background:radial-gradient(circle,#f8fbff,#eef3fb);border:2px solid #d0dfef;border-radius:12px;">
+    <svg class="course-mindmap-svg" viewBox="0 0 ${w} ${h}" style="width:100%;max-height:500px;background:radial-gradient(circle,#fffaf6,#f5ece1);border:2px solid #d5bfa9;border-radius:4px;">
+      <defs>
+        <radialGradient id="mindmapCoreGrad" cx="38%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#c92a42" />
+          <stop offset="100%" stop-color="#871426" />
+        </radialGradient>
+      </defs>
       ${lines.join('')}
       ${nodes.join('')}
-      <g>
-        <circle cx="${cx}" cy="${cy}" r="56" fill="#2d7ff9" stroke="#182338" stroke-width="3.5" />
-        <text x="${cx}" y="${cy - 7}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="800" fill="#fff">${courseName}</text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="700" fill="#ffd43b">关联 ${count} 项竞赛</text>
+      <g class="mindmap-core">
+        <circle cx="${cx}" cy="${cy}" r="58" fill="url(#mindmapCoreGrad)" stroke="#4f121d" stroke-width="3" />
+        <text x="${cx}" y="${cy - 7}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="900" fill="#fffdf8">${courseName}</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#ffe082">关联 ${count} 项竞赛</text>
       </g>
     </svg>
   `;

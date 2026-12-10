@@ -250,9 +250,10 @@ export function renderAnalysisView(container, state, actions) {
         </div>
       `;
     })() : mode === 'cloud' ? `
-      <div class="section-card">
+      <div class="section-card course-cloud-card">
         <div class="section-card-title">
-          <span>☁ 31 门课程圆形词云（点击任意课程下钻径向脑图）</span>
+          <span>☁ 从课程走向赛场 · 31 门课程交互词云（点击课程下钻脑图）</span>
+          <button id="cloudResetViewBtn" class="px-btn px-btn-ghost px-btn-sm" type="button">↺ 重置视角</button>
         </div>
         ${renderCircularCourseCloud(stats, maxCount)}
       </div>
@@ -261,14 +262,22 @@ export function renderAnalysisView(container, state, actions) {
         <div class="section-card-title">
           <span>📊 课程关联赛事频次排行（点击任意条柱自动展开径向脑图）</span>
         </div>
-        <div>
-          ${stats.map(s => `
-            <button type="button" class="bar-row" data-bar-course="${escapeHtml(s.name)}" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
-              <span style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.name)}</span>
-              <div class="bar-track"><div class="bar-fill" style="width:${(s.count / maxCount) * 100}%"></div></div>
-              <strong style="font-size:12.5px;text-align:right;color:#1b56b8;">${s.count} 项</strong>
-            </button>
-          `).join('')}
+        <div class="bar-chart-list">
+          ${stats.map((s, idx) => {
+            const pct = (s.count / maxCount) * 100;
+            const tier = pct >= 65 ? 'is-top' : pct >= 35 ? 'is-mid' : 'is-low';
+            return `
+              <button type="button" class="bar-row ${tier}" data-bar-course="${escapeHtml(s.name)}" style="--bar-idx:${idx};" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
+                <span class="bar-label">${escapeHtml(s.name)}</span>
+                <div class="bar-track">
+                  <div class="bar-fill" style="--bar-w:${pct.toFixed(1)}%;">
+                    <span class="bar-shimmer"></span>
+                  </div>
+                </div>
+                <strong class="bar-count" data-count-target="${s.count}">0 项</strong>
+              </button>
+            `;
+          }).join('')}
         </div>
       </div>
     `}
@@ -307,51 +316,75 @@ export function renderAnalysisView(container, state, actions) {
 
   const cloudStage = container.querySelector('.course-cloud-circle-stage');
   if (cloudStage) {
-    layoutCompactWordCloud(cloudStage);
+    layoutCompactWordCloud(cloudStage, container.querySelector('#cloudResetViewBtn'));
+  }
+
+  // 柱状图数字动态递增滚动动效
+  const barCounts = container.querySelectorAll('.bar-count[data-count-target]');
+  if (barCounts.length) {
+    const startTs = performance.now();
+    const animDur = 540;
+    const stepCount = (now) => {
+      const t = Math.min(1, (now - startTs) / animDur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      barCounts.forEach(el => {
+        const target = Number(el.dataset.countTarget || 0);
+        const cur = t >= 1 ? target : Math.max(0, Math.round(target * eased));
+        el.textContent = `${cur} 项`;
+      });
+      if (t < 1 && container.isConnected) requestAnimationFrame(stepCount);
+    };
+    requestAnimationFrame(stepCount);
   }
 }
 
 function renderCircularCourseCloud(stats, maxCount) {
-  // 紧凑穿插词云（无环形虚线、无独立卡片框，横竖词条螺旋碰撞紧密排布）
-  const palette = ['#8f2027', '#254b82', '#2b7a4b', '#b85d00', '#6b2c91', '#157a8c', '#4a5568'];
-  let verticalCount = 0;
-  let eligibleSeen = 0;
-
+  // 参考 sjtu-jingtu-contests/#analysis：全横向优雅排版 + 权重驱动的交大绯红至暖褐灰色彩梯度 + 上标频次 + 实时鱼眼排斥透镜与拖放缩放
   const items = stats.map((s, idx) => {
     const weight = s.count / Math.max(1, maxCount);
-    const fontSize = Math.round(12 + Math.pow(weight, 0.78) * 18);
-    const color = s.count === 0 ? '#8c9487' : palette[idx % palette.length];
-    const isShortZh = /^[\u4e00-\u9fa5]{2,4}$/.test(s.name);
-    let isVertical = false;
-    if (idx >= 3 && isShortZh && verticalCount < 6) {
-      if (eligibleSeen % 3 === 1) {
-        isVertical = true;
-        verticalCount += 1;
-      }
-      eligibleSeen += 1;
-    }
+    const fontSize = Math.round(14 + Math.pow(weight, 0.88) * 24); // 14px ~ 38px
+    let color = '#8e7e75';
+    if (weight >= 0.68) color = '#9e1b32';
+    else if (weight >= 0.42) color = '#a33747';
+    else if (weight >= 0.24) color = '#945256';
+    else if (s.count > 0) color = '#8a726c';
+    const floatDur = (3.8 + (idx % 7) * 0.42).toFixed(2);
+    const floatDelay = (-((idx * 0.61) % 4.5)).toFixed(2);
+    const floatAmp = (1.6 + (idx % 3) * 0.8).toFixed(1);
     return `
-      <button type="button" class="cloud-word-bare${isVertical ? ' cloud-word-vertical' : ''}" data-drill-course="${escapeHtml(s.name)}"
-        style="left:0px;top:0px;font-size:${fontSize}px;color:${color};opacity:${s.count ? 1 : 0.62};"
-        title="${escapeHtml(s.name)}：关联 ${s.count} 项赛事（点击查看径向脑图）">
-        ${escapeHtml(s.name)}<sup class="cloud-word-sup">${s.count}</sup>
+      <button type="button" class="cloud-word-bare" data-drill-course="${escapeHtml(s.name)}"
+        style="left:0px;top:0px;font-size:${fontSize}px;color:${color};--w-idx:${idx};--w-weight:${weight.toFixed(3)};--float-dur:${floatDur}s;--float-delay:${floatDelay}s;--float-amp:${floatAmp}px;"
+        title="${escapeHtml(s.name)} · 关联 ${s.count} 项赛事（点击查看径向脑图）">
+        <span class="cloud-word-float"><span class="cloud-word-text">${escapeHtml(s.name)}</span><sup class="cloud-word-sup">${s.count}</sup></span>
       </button>
     `;
   });
 
   return `
-    <div class="course-cloud-circle-stage" role="group" aria-label="31门课程圆形词云">
+    <div class="course-cloud-circle-stage" role="region" aria-label="31门课程交互云图：悬停触发鱼眼聚焦，拖动平移，滚轮缩放，点击查看赛事关联">
       <div class="course-cloud-inner">
         ${items.join('')}
       </div>
+      <div class="cloud-stage-hint">🖱 悬停鱼眼放大 · 拖动平移 · 滚轮缩放 · 点击下钻脑图</div>
     </div>
   `;
 }
 
-function layoutCompactWordCloud(stage) {
+function layoutCompactWordCloud(stage, resetBtn) {
   const inner = stage.querySelector('.course-cloud-inner');
   const words = Array.from(stage.querySelectorAll('.cloud-word-bare'));
   if (!inner || !words.length) return;
+
+  let baseScale = 1;
+  let panX = 0;
+  let panY = 0;
+  let userZoom = 1;
+  let placed = [];
+
+  const applyTransform = () => {
+    const s = baseScale * userZoom;
+    inner.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${s.toFixed(3)})`;
+  };
 
   const run = () => {
     const stageW = stage.clientWidth;
@@ -360,11 +393,11 @@ function layoutCompactWordCloud(stage) {
       return;
     }
 
-    const padX = 4;
-    const padY = 2;
-    const aspect = Math.max(1.35, Math.min(2.0, stageW / 320));
+    const padX = 11;
+    const padY = 6;
+    const aspect = Math.max(1.22, Math.min(1.65, stageW / 540));
     const goldenAngle = 2.399963229728653;
-    const placed = [];
+    placed = [];
 
     const overlaps = (x, y, hw, hh) => {
       for (let i = 0; i < placed.length; i += 1) {
@@ -377,20 +410,19 @@ function layoutCompactWordCloud(stage) {
     };
 
     words.forEach((el, idx) => {
-      const w = el.offsetWidth || 64;
-      const h = el.offsetHeight || 20;
+      const w = el.offsetWidth || 72;
+      const h = el.offsetHeight || 24;
       const hw = w / 2 + padX;
       const hh = h / 2 + padY;
 
       let px = 0;
       let py = 0;
       if (idx > 0) {
-        const theta0 = idx * goldenAngle;
+        const theta0 = idx * goldenAngle + 0.35;
         let found = false;
-        // 每个词条都从圆心 r=0 开始沿阿基米德螺线寻找最近空隙，使大小词与横竖词自然互相穿插
-        for (let step = 0; step < 2400; step += 1) {
-          const t = step * 0.24;
-          const r = 1.9 * t;
+        for (let step = 0; step < 2600; step += 1) {
+          const t = step * 0.22;
+          const r = 2.35 * t;
           const cx = Math.cos(theta0 + t) * r * aspect;
           const cy = Math.sin(theta0 + t) * r;
           if (!overlaps(cx, cy, hw, hh)) {
@@ -401,18 +433,15 @@ function layoutCompactWordCloud(stage) {
           }
         }
         if (!found) {
-          px = Math.cos(theta0) * 260;
-          py = Math.sin(theta0) * 120;
+          px = Math.cos(theta0) * 280;
+          py = Math.sin(theta0) * 160;
         }
       }
 
       placed.push({ el, x: px, y: py, hw, hh, w, h });
     });
 
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     placed.forEach(b => {
       minX = Math.min(minX, b.x - b.w / 2);
       maxX = Math.max(maxX, b.x + b.w / 2);
@@ -426,16 +455,118 @@ function layoutCompactWordCloud(stage) {
     const cloudH = Math.max(1, maxY - minY);
 
     placed.forEach(b => {
-      b.el.style.left = `${(b.x - centerX).toFixed(1)}px`;
-      b.el.style.top = `${(b.y - centerY).toFixed(1)}px`;
+      b.cx = b.x - centerX;
+      b.cy = b.y - centerY;
+      b.el.style.left = `${b.cx.toFixed(1)}px`;
+      b.el.style.top = `${b.cy.toFixed(1)}px`;
     });
 
-    const availW = Math.max(240, stageW - 28);
-    const scale = Math.min(1.06, availW / cloudW);
-    inner.style.transform = `scale(${scale.toFixed(3)})`;
-    const targetH = Math.max(220, Math.min(340, Math.ceil(cloudH * scale + 28)));
-    stage.style.height = `${targetH}px`;
+    const stageH = stage.clientHeight || 430;
+    const availW = Math.max(280, stageW - 64);
+    const availH = Math.max(260, stageH - 58);
+    baseScale = Math.min(1.08, availW / cloudW, availH / cloudH);
+    panX = 0;
+    panY = 0;
+    userZoom = 1;
+    applyTransform();
+    requestAnimationFrame(() => stage.classList.add('is-ready'));
   };
+
+  // 实时鼠标鱼眼透镜 + 邻近词柔顺排斥动效（参考 sjtu-jingtu-contests/#analysis）
+  let lensRaf = null;
+  let ptrX = 0;
+  let ptrY = 0;
+  let ptrActive = false;
+
+  const updateLens = () => {
+    lensRaf = null;
+    if (!placed.length) return;
+    const rect = stage.getBoundingClientRect();
+    const s = baseScale * userZoom;
+    const localX = (ptrX - rect.left - rect.width / 2 - panX) / s;
+    const localY = (ptrY - rect.top - rect.height / 2 - panY) / s;
+    const radius = 155;
+
+    for (const b of placed) {
+      if (!ptrActive) {
+        b.el.style.setProperty('--lens-tx', '0px');
+        b.el.style.setProperty('--lens-ty', '0px');
+        b.el.style.setProperty('--lens-scale', '1');
+        b.el.style.setProperty('--lens-focus', '0');
+        continue;
+      }
+      const dx = b.cx - localX;
+      const dy = b.cy - localY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < radius) {
+        const proximity = 1 - dist / radius;
+        const focus = Math.pow(proximity, 2.2);
+        // 聚焦词居中放大发光，邻近词轻柔向外推开形成鱼眼空间
+        const isCore = dist < Math.max(b.w * 0.48, 34);
+        const push = isCore ? 0 : Math.sin(proximity * Math.PI) * 14;
+        const tx = dist > 0.5 ? (dx / dist) * push : 0;
+        const ty = dist > 0.5 ? (dy / dist) * push : 0;
+        const sc = isCore ? (1 + focus * 0.24) : (1 - proximity * 0.05);
+        b.el.style.setProperty('--lens-tx', `${tx.toFixed(1)}px`);
+        b.el.style.setProperty('--lens-ty', `${ty.toFixed(1)}px`);
+        b.el.style.setProperty('--lens-scale', sc.toFixed(3));
+        b.el.style.setProperty('--lens-focus', (isCore ? Math.min(1, focus * 1.45) : 0).toFixed(3));
+      } else {
+        b.el.style.setProperty('--lens-tx', '0px');
+        b.el.style.setProperty('--lens-ty', '0px');
+        b.el.style.setProperty('--lens-scale', '1');
+        b.el.style.setProperty('--lens-focus', '0');
+      }
+    }
+  };
+
+  stage.addEventListener('pointermove', e => {
+    ptrX = e.clientX;
+    ptrY = e.clientY;
+    ptrActive = true;
+    if (!lensRaf) lensRaf = requestAnimationFrame(updateLens);
+  });
+  stage.addEventListener('pointerleave', () => {
+    ptrActive = false;
+    if (!lensRaf) lensRaf = requestAnimationFrame(updateLens);
+  });
+
+  // 鼠标拖动平移 + 滚轮缩放
+  let dragging = false;
+  let dragStartX = 0, dragStartY = 0, origPanX = 0, origPanY = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('.cloud-word-bare')) return;
+    dragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    origPanX = panX;
+    origPanY = panY;
+    stage.classList.add('is-dragging');
+  });
+  window.addEventListener('pointermove', e => {
+    if (!dragging || !stage.isConnected) return;
+    panX = origPanX + (e.clientX - dragStartX);
+    panY = origPanY + (e.clientY - dragStartY);
+    applyTransform();
+  });
+  window.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove('is-dragging');
+  });
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.1 : 0.91;
+    userZoom = Math.max(0.7, Math.min(2.1, userZoom * factor));
+    applyTransform();
+  }, { passive: false });
+
+  resetBtn?.addEventListener('click', () => {
+    panX = 0;
+    panY = 0;
+    userZoom = 1;
+    applyTransform();
+  });
 
   run();
 }
@@ -585,10 +716,38 @@ export function renderCalendarView(container, state, actions) {
     : records.filter(r => selectedMonth >= r.startM && selectedMonth <= r.endM);
   visible.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
-  // 动态计算上海当前日期红线位置
+  // 动态计算精确到“日”的时间轴区间（全年按 365/366 天精准定位；选中单月时自动放大为该月 1 日～月末的逐日刻度！）
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInYear = isLeap ? 366 : 365;
+  const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const toUtcDayMs = (iso) => {
+    const [yy, mm, dd] = iso.split('-').map(Number);
+    return Date.UTC(yy, (mm || 1) - 1, dd || 1);
+  };
+  const fmtShortDate = (iso) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
+
+  const viewStartMs = selectedMonth === 0
+    ? Date.UTC(year, 0, 1)
+    : Date.UTC(year, selectedMonth - 1, 1);
+  const viewDays = selectedMonth === 0 ? daysInYear : daysInMonth(year, selectedMonth);
+  const viewEndMs = viewStartMs + viewDays * 86400000;
+
   const todayStr = getShanghaiTodayStr();
   const [todayY, todayM, todayD] = todayStr.split('-').map(Number);
-  const todayPercent = year === todayY ? (((todayM - 1) + todayD / 31) / 12) * 100 : null;
+  const todayMs = Date.UTC(todayY, todayM - 1, todayD);
+  const todayPercent = (todayMs >= viewStartMs && todayMs < viewEndMs)
+    ? ((todayMs - viewStartMs) / (viewEndMs - viewStartMs)) * 100
+    : null;
+
+  const monthTickLabels = selectedMonth === 0
+    ? Array.from({ length: 12 }, (_, i) => `<span>${i + 1}月</span>`).join('')
+    : (() => {
+        const ticks = [1, 5, 10, 15, 20, 25, viewDays];
+        return ticks.map(d => {
+          const pct = ((d - 0.5) / viewDays) * 100;
+          return `<span class="gantt-day-tick" style="left:${pct.toFixed(1)}%;">${d}日</span>`;
+        }).join('');
+      })();
 
   container.innerHTML = `
     <div class="filter-bar">
@@ -603,7 +762,7 @@ export function renderCalendarView(container, state, actions) {
       </span>
     </div>
 
-    <div style="font-size:12px;font-weight:700;color:#4a5568;margin-bottom:6px;">月份分布 · 颜色越深，当月赛事越多</div>
+    <div style="font-size:12px;font-weight:700;color:#4a5568;margin-bottom:6px;">月份分布 · 点击单月可自动放大至「逐日刻度视图」</div>
     <div class="month-heat-grid">
       <button type="button" class="heat-pill ${selectedMonth === 0 ? 'active' : ''}" data-cal-month="0">
         全年<br/><span style="color:#1b56b8;">${records.length}</span>
@@ -622,31 +781,47 @@ export function renderCalendarView(container, state, actions) {
     </div>
 
     <div class="gantt-wrap">
-      <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;display:flex;justify-content:space-between;">
-        <span>${year} 年全年${mode === 'reg' ? '报名' : '比赛'}甘特时间轴</span>
+      <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <span>${year} 年${selectedMonth === 0 ? '全年（精确到日）' : ` ${selectedMonth} 月逐日精细`}${mode === 'reg' ? '报名窗口' : '比赛节点'}时间轴</span>
         <span style="font-size:11.5px;color:#e03131;">${todayPercent !== null ? `| 垂直红线：今天 ${todayStr}` : `上海时间今天：${todayStr}`}</span>
       </div>
       <div class="gantt-grid">
         <div class="gantt-row" style="font-size:11px;font-weight:800;color:#4a5568;">
           <span>赛事名称（点击进详情）</span>
-          <div style="display:grid;grid-template-columns:repeat(12,1fr);text-align:center;">
-            ${Array.from({ length: 12 }, (_, i) => `<span>${i + 1}月</span>`).join('')}
-          </div>
+          ${selectedMonth === 0
+            ? `<div style="display:grid;grid-template-columns:repeat(12,1fr);text-align:center;">${monthTickLabels}</div>`
+            : `<div class="gantt-day-header">${monthTickLabels}</div>`}
         </div>
         ${visible.slice(0, 26).map(r => {
-          const left = ((r.startM - 1) / 12) * 100;
-          const width = Math.max(4, ((r.endM - r.startM + 1) / 12) * 100);
-          const color = r.kind === 'final' ? '#e03131' : (r.kind === 'reg' ? '#2d7ff9' : '#f08c00');
+          const sMs = Math.max(viewStartMs, toUtcDayMs(r.startDate));
+          const eMs = Math.min(viewEndMs, toUtcDayMs(r.endDate) + 86400000);
+          const leftPct = Math.max(0, Math.min(99, ((sMs - viewStartMs) / (viewEndMs - viewStartMs)) * 100));
+          const spanDays = Math.max(1, Math.round((eMs - sMs) / 86400000));
+          const widthPct = Math.max(selectedMonth === 0 ? 0.9 : 2.8, Math.min(100 - leftPct, (spanDays / viewDays) * 100));
+          const isSingleDay = r.startDate === r.endDate;
+          const color = r.kind === 'final' ? '#c92a2a' : (r.kind === 'reg' ? '#2b6cb0' : '#d97706');
+          const dateLabel = isSingleDay
+            ? fmtShortDate(r.startDate)
+            : `${fmtShortDate(r.startDate)}–${fmtShortDate(r.endDate)}`;
+          const labelRightSide = (leftPct + (isSingleDay ? 0 : widthPct)) < 78;
           return `
             <div class="gantt-row">
               <button type="button" data-open-detail="${r.contest.id}" style="background:none;border:none;padding:0;text-align:left;font-size:12px;font-weight:700;color:#1b56b8;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(r.contest.name)}">
                 ${escapeHtml(r.contest.name)}
               </button>
-              <div class="gantt-track">
-                ${todayPercent !== null ? `<div class="gantt-today-line" style="left:${todayPercent.toFixed(1)}%"></div>` : ''}
-                <div class="gantt-bar" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${color};"
-                  title="${escapeHtml(r.contest.name)} · ${escapeHtml(r.stage)} (${r.startDate} ~ ${r.endDate})"
-                  aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.startDate}"></div>
+              <div class="gantt-track ${selectedMonth === 0 ? 'gantt-track-year' : 'gantt-track-month'}" style="${selectedMonth > 0 ? `--days:${viewDays};` : ''}">
+                ${todayPercent !== null ? `<div class="gantt-today-line" style="left:${todayPercent.toFixed(2)}%"></div>` : ''}
+                ${isSingleDay ? `
+                  <span class="gantt-pin" style="left:${leftPct.toFixed(2)}%;--pin-c:${color};"
+                    title="${escapeHtml(r.contest.name)} · ${escapeHtml(r.stage)} (${r.startDate})"
+                    aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.startDate}"></span>
+                  <span class="gantt-date-tag ${labelRightSide ? '' : 'is-left'}" style="left:${leftPct.toFixed(2)}%;color:${color};">${dateLabel}</span>
+                ` : `
+                  <div class="gantt-bar" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${color};"
+                    title="${escapeHtml(r.contest.name)} · ${escapeHtml(r.stage)} (${r.startDate} ~ ${r.endDate}，共 ${spanDays} 天)"
+                    aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.startDate} 至 ${r.endDate}"></div>
+                  <span class="gantt-date-tag ${labelRightSide ? '' : 'is-left'}" style="left:${(labelRightSide ? (leftPct + widthPct) : leftPct).toFixed(2)}%;color:${color};">${dateLabel}</span>
+                `}
               </div>
             </div>
           `;
