@@ -560,7 +560,7 @@ export const HERO_SKINS = [
   { id: 'iceblue', name: '冰蓝星发少女', tag: '淡蓝长发', desc: '冰蓝长发 · 金色发卡 · 清澈青瞳' },
   { id: 'limebun', name: '柠绿双丸子', tag: '蝶簪太刀', desc: '淡青双丸子 · 紫蝶金穗 · 红腰和服太刀' },
   { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' },
-  { id: 'jufufu', name: '橘福福', tag: '橘猫希人', desc: '一只不知道从哪里来的橘猫' }
+  { id: 'jufufu', name: '橘福福', tag: '虎耳大尾', desc: '金橘长发 · 圆虎耳翠瞳 · 藏蓝蝴蝶结蓬松虎尾' }
 ];
 
 export const PET_SKINS = [
@@ -571,26 +571,6 @@ export const PET_SKINS = [
   { id: 'silverfox', name: '蓝围巾小银狐', tag: '钴蓝围巾', lines: ['嗷呜~ 算法AC!', '敏锐锁定目标!', '去课程技能库看看!', '双击加速冲刺!'] },
   { id: 'samoyed', name: '绿围巾白柴', tag: '青绿围巾', lines: ['汪! 今天也要开心!', '贴贴~ 一起备赛!', '交大银杏真好看!', '双击加速冲刺!'] }
 ];
-
-export function drawOrangeCatHead(c, side = false, back = false) {
-  const ink = '#593429';
-  const fur = '#ffb253';
-  poly(c, [[-12,-21],[-12,-37],[-9,-37],[-4,-32],[5,-32],[10,-37],[13,-37],[13,-21],[9,-17],[-8,-17]], ink);
-  poly(c, [[-10,-22],[-10,-34],[-5,-30],[6,-30],[11,-34],[11,-22],[8,-19],[-7,-19]], fur);
-  rect(c, -9, -32, 2, 4, '#f08886');
-  rect(c, 9, -32, 2, 4, '#f08886');
-  rect(c, -1, -30, 3, 4, '#bd632c');
-  rect(c, -10, -26, 3, 2, '#bd632c');
-  rect(c, 8, -26, 3, 2, '#bd632c');
-  if (back) return;
-  rect(c, side ? -2 : -7, -24, 15 - Number(side) * 4, 5, '#fff1ce');
-  for (const eye of side ? [5] : [-6, 4]) {
-    rect(c, eye, -26, 3, 4, '#254b41');
-    rect(c, eye, -26, 1, 1, '#fff8eb');
-  }
-  rect(c, side ? 8 : 0, -22, 2, 1, '#a65959');
-  rect(c, side ? 7 : -1, -21, 2, 1, ink);
-}
 
 export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, time = 0, idleSeconds = 0, skin = 'knight' } = {}) {
   const running = state === 'run';
@@ -615,23 +595,196 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   c.scale(flip, 1);
 
   if (skin === 'jufufu') {
-    const curl = -Math.round(tail / 3);
-    poly(c, [[-5,-8],[-13,-8],[-18,-13+curl],[-18,-22+curl],[-13,-22+curl],[-12,-16+curl],[-9,-13],[-5,-13]], '#593429');
-    poly(c, [[-6,-10],[-12,-10],[-16,-14+curl],[-16,-20+curl],[-14,-20+curl],[-14,-15+curl],[-9,-11]], '#ffb253');
-    rect(c, -16, -18 + curl, 3, 2, '#bd632c');
-    for (const leg of [-1, 1]) {
-      box(c, leg * 4 - 3 + (side ? leg * stride : 0), -5 + (side ? 0 : Math.round(leg * stride / 2)), 6, 5, '#fff1ce', '#593429');
-    }
-    box(c, -8, -19, 17, 14, '#287b74', '#264947');
-    box(c, -10, -15 + Math.round(stride / 2), 4, 5, '#ffb253', '#593429');
-    box(c, 7, interacting ? -22 : -15 - Math.round(stride / 2), 4, 5, '#ffb253', '#593429');
-    rect(c, -2, -15, 5, 4, '#ffcf63');
-    drawOrangeCatHead(c, side, back);
-    c.restore();
-    return;
-  }
+    const hairInk = '#6b421c';
+    const hairBase = '#f4b038';
+    const hairLight = '#ffe078';
+    const hairShade = '#cf7b20';
+    const hairTip = '#f7f2e8';
+    const stripe = '#6a3818';
+    const earDark = '#3a2d28';
+    const earPink = '#eba8b0';
+    const bowDark = '#252d4a';
+    const bowMid = '#43507d';
+    const bowLight = '#7282b5';
+    const skinTone = '#fff0e6';
+    const shirtDark = '#3a3d46';
+    const shirtMid = '#585c68';
+    const jacketGold = '#f2be3a';
+    const shortsDark = '#2d3038';
+    const shoeNavy = '#323d61';
+    const woodTag = '#c8823c';
+    const tailWag = Math.round(Math.sin(time * (running ? 16 : 4.2)) * (running ? 2 : 1));
 
-  if (skin === 'iceblue') {
+    // 招牌蓬松大虎尾 + 藏蓝蝴蝶结（正面/背面在右后侧上扬，侧面在身后摆动）
+    if (side) {
+      const tx = -Math.min(4, Math.round(tail / 3));
+      poly(c, [
+        [-4,-11],[-12+tx,-11],[-18+tx,-17],[-20+tx,-27+tailWag],[-16+tx,-36+tailWag],
+        [-11+tx,-34+tailWag],[-12+tx,-24+tailWag],[-10+tx,-16],[-4,-15]
+      ], hairInk);
+      poly(c, [
+        [-5,-12],[-11+tx,-12],[-17+tx,-18],[-19+tx,-27+tailWag],[-15+tx,-34+tailWag],
+        [-12+tx,-33+tailWag],[-13+tx,-24+tailWag],[-10+tx,-15],[-5,-14]
+      ], hairBase);
+      // 尾巴外侧乳白毛尖与深棕虎纹
+      poly(c, [[-16+tx,-34+tailWag],[-19+tx,-29+tailWag],[-18+tx,-24+tailWag],[-15+tx,-28+tailWag]], hairTip);
+      rect(c, -17 + tx, -22 + tailWag, 4, 2, stripe);
+      rect(c, -14 + tx, -16, 4, 2, stripe);
+      // 藏蓝蝴蝶结
+      box(c, -18 + tx, -30 + tailWag, 8, 5, bowMid, bowDark);
+      rect(c, -15 + tx, -29 + tailWag, 2, 3, bowLight);
+      rect(c, -19 + tx, -26 + tailWag, 2, 3, bowDark);
+    } else {
+      const tx = tailWag;
+      poly(c, [
+        [6,-10],[14+tx,-11],[20+tx,-18],[21+tx,-29],[18+tx,-39],
+        [13+tx,-36],[14+tx,-25],[11+tx,-16],[6,-14]
+      ], hairInk);
+      poly(c, [
+        [7,-11],[13+tx,-12],[19+tx,-18],[20+tx,-29],[17+tx,-37],
+        [14+tx,-35],[15+tx,-25],[11+tx,-15],[7,-13]
+      ], hairBase);
+      // 尾巴乳白蓬松毛尖 + 虎纹
+      poly(c, [[17+tx,-36],[20+tx,-31],[20+tx,-25],[16+tx,-30]], hairTip);
+      rect(c, 15 + tx, -23, 4, 2, stripe);
+      rect(c, 13 + tx, -17, 4, 2, stripe);
+      // 藏蓝蝴蝶结丝带
+      box(c, 12 + tx, -33, 8, 5, bowMid, bowDark);
+      rect(c, 15 + tx, -32, 2, 3, bowLight);
+      rect(c, 12 + tx, -29, 2, 3, bowDark);
+      rect(c, 18 + tx, -29, 2, 3, bowDark);
+    }
+
+    // 金橘长发蓬松后摆（带乳白色毛尖）
+    if (side) {
+      poly(c, [[-5,-23],[-12-Math.min(4,tail/2),-14],[-11-Math.min(4,tail/2),-7],[-3,-8],[2,-17]], hairInk);
+      poly(c, [[-5,-22],[-11-Math.min(4,tail/2),-14],[-10-Math.min(4,tail/2),-8],[-3,-9],[1,-17]], hairBase);
+      rect(c, -11 - Math.min(4, tail / 2), -11, 5, 3, hairTip);
+      rect(c, -9, -15, 3, 2, stripe);
+    } else {
+      poly(c, [[-10,-22],[-14,-13],[-13,-7],[-6,-7],[6,-7],[13,-7],[14,-13],[10,-22]], hairInk);
+      poly(c, [[-9,-21],[-13,-13],[-12,-8],[-6,-8],[6,-8],[12,-8],[13,-13],[9,-21]], hairBase);
+      rect(c, -12, -11 + Math.max(0, sway), 5, 3, hairTip);
+      rect(c, 7, -11 + Math.max(0, -sway), 5, 3, hairTip);
+      rect(c, -10, -15, 3, 2, hairShade);
+      rect(c, 7, -15, 3, 2, hairShade);
+    }
+
+    // 白袜、腿环与藏蓝黄带运动靴
+    for (const leg of [-1, 1]) {
+      const footX = (side ? leg * 2 : leg * 3.5) + (side ? leg * stride : 0);
+      const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
+      rect(c, footX - 2, footY - 2, 4, 3, skinTone);
+      if (leg === 1 && !back) rect(c, footX - 2, footY - 2, 4, 1, shortsDark);
+      rect(c, footX - 2, footY - 1, 4, 1, '#f5f4f0');
+      box(c, footX - 3, footY, 6, 5, shoeNavy, INK);
+      rect(c, footX - 1, footY + 1, 2, 2, jacketGold);
+      rect(c, footX - 2, footY + 3, 4, 1, '#edf0f5');
+    }
+
+    // 深灰短裤 + 炭灰内衫 + 鹅黄武道短外套 + 胸前木牌
+    box(c, -6 + lean, -10, 12, 5, shortsDark, INK);
+    rect(c, -5 + lean, -9, 10, 1, '#484d59');
+    rect(c, 3 + lean, -7, 2, 1, '#cc4b3c');
+    box(c, -7 + lean, -17, 14, 9, shirtDark, INK);
+    rect(c, -4 + lean, -16, 8, 7, shirtMid);
+    // 鹅黄短外套左右肩襟
+    rect(c, -6 + lean, -16, 3, 6, jacketGold);
+    rect(c, 3 + lean, -16, 3, 6, jacketGold);
+    rect(c, -6 + lean, -15, 2, 1, hairLight);
+    rect(c, 4 + lean, -15, 2, 1, hairLight);
+    // 胸前金色挂绳与木牌
+    if (!back) {
+      rect(c, -2 + lean, -16, 4, 1, jacketGold);
+      rect(c, -2 + lean, -15, 4, 4, woodTag);
+      rect(c, -1 + lean, -14, 2, 2, '#6e3d1a');
+      // 腰侧小葫芦挂饰
+      rect(c, 5 + lean, -11, 3, 3, '#e59a34');
+      rect(c, 6 + lean, -10, 1, 1, hairLight);
+    } else {
+      rect(c, -5, -16, 10, 5, jacketGold);
+      rect(c, -4, -12, 8, 2, shirtDark);
+    }
+
+    // 深灰露指手套与虎爪护腕
+    const handX = side ? 6 + lean - stride : 6;
+    const handY = interacting ? -24 : -13 + (!side ? Math.round(stride / 2) : 0);
+    box(c, -10 + lean + (side ? stride : 0), -14 - (side ? 0 : Math.round(stride / 2)), 4, 6, shirtDark, INK);
+    rect(c, -9 + lean + (side ? stride : 0), -10 - (side ? 0 : Math.round(stride / 2)), 2, 1, skinTone);
+    box(c, handX, handY, 4, 5, shirtDark, INK);
+    rect(c, handX + 1, handY + 3, 2, 1, skinTone);
+
+    // 头顶一对标志性圆虎耳（深棕外缘 + 乳白耳毛 + 浅粉内耳）
+    if (!side) {
+      oval(c, -7 + lean, -36, 4, 4, earDark);
+      oval(c, -7 + lean, -36, 3, 3, hairTip);
+      rect(c, -8 + lean, -37, 2, 2, earPink);
+      oval(c, 7 + lean, -36, 4, 4, earDark);
+      oval(c, 7 + lean, -36, 3, 3, hairTip);
+      rect(c, 6 + lean, -37, 2, 2, earPink);
+    } else {
+      oval(c, -3 + lean, -36, 4, 4, earDark);
+      oval(c, -3 + lean, -36, 3, 3, hairTip);
+      rect(c, -4 + lean, -37, 2, 2, earPink);
+      oval(c, 5 + lean, -36, 3, 4, earDark);
+      oval(c, 5 + lean, -36, 2, 3, hairTip);
+      rect(c, 4 + lean, -37, 2, 2, earPink);
+    }
+
+    // 头部与金橘色长发
+    poly(c, [[-8+lean,-35],[8+lean,-35],[11+lean,-31],[11+lean,-19],
+      [9+lean,-16],[-9+lean,-16],[-11+lean,-19],[-11+lean,-31]], hairInk);
+    poly(c, [[-7+lean,-34],[7+lean,-34],[10+lean,-30],[10+lean,-19],
+      [8+lean,-17],[-8+lean,-17],[-10+lean,-19],[-10+lean,-30]], hairBase);
+    rect(c, -6 + lean, -33, 12, 3, hairLight);
+    // 两侧鬓角虎纹与白色发梢
+    rect(c, -10 + lean, -25, 3, 1, stripe);
+    rect(c, 7 + lean, -25, 3, 1, stripe);
+    rect(c, -9 + lean, -19, 3, 2, hairTip);
+    rect(c, 6 + lean, -19, 3, 2, hairTip);
+
+    if (!back) {
+      // 脸颊与齐刘海
+      rect(c, (side ? -2 : -7) + lean, -27, side ? 11 : 14, 10, skinTone);
+      rect(c, -7 + lean, -30, 14, 3, hairBase);
+      rect(c, -6 + lean, -28, 2, 2, hairShade);
+      rect(c, -1 + lean, -28, 2, 2, hairBase);
+      rect(c, 4 + lean, -28, 2, 2, hairShade);
+      // 标志性明亮翠绿大眼 + 白色高光
+      const ex1 = (side ? 0 : -5) + lean;
+      const ex2 = (side ? 5 : 2) + lean;
+      rect(c, ex1, -25, 3, 1, '#2b3328');
+      rect(c, ex1, -24, 3, 1, '#369c2c');
+      rect(c, ex1, -23, 3, 1, '#79e038');
+      rect(c, ex1, -22, 3, 1, '#d4ff7a');
+      rect(c, ex1, -24, 1, 1, '#ffffff');
+      rect(c, ex2, -25, 3, 1, '#2b3328');
+      rect(c, ex2, -24, 3, 1, '#369c2c');
+      rect(c, ex2, -23, 3, 1, '#79e038');
+      rect(c, ex2, -22, 3, 1, '#d4ff7a');
+      rect(c, ex2, -24, 1, 1, '#ffffff');
+      // 粉色腮红与元气开口笑
+      rect(c, ex1 - 1, -20, 2, 1, '#f8b2c0');
+      rect(c, ex2 + 2, -20, 2, 1, '#f8b2c0');
+      rect(c, (side ? 3 : -1) + lean, -20, 2, 2, '#c84b58');
+    } else {
+      rect(c, -8, -32, 16, 15, hairBase);
+      rect(c, -6, -33, 12, 2, hairLight);
+      rect(c, -6, -24, 12, 2, hairShade);
+      rect(c, -7, -20, 14, 3, hairTip);
+    }
+
+    if (typing) {
+      box(c, -7, -15, 14, 8, '#256381');
+      rect(c, -5, -13, 10, 3, CYAN);
+      box(c, -9, -8, 18, 4, '#879eb9');
+    } else if (!back && !interacting) {
+      // 标志性虎爪铁拳套微光点缀
+      box(c, handX + 1, handY - 2, 5, 4, '#5a6070', INK);
+      rect(c, handX + 2, handY - 1, 3, 1, jacketGold);
+      rect(c, handX + 5, handY - 2, 1, 2, '#e8ecf5');
+    }
+  } else if (skin === 'iceblue') {
     const hairInk = '#556785';
     const hairBase = '#bfd5f5';
     const hairLight = '#e3efff';
