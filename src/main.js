@@ -530,6 +530,7 @@ function startMarioLoader() {
   if (loader) loader.destroy();
   loader = new MarioLoader(canvas, {
     sfx,
+    heroSkin: state.prefs.heroSkin,
     onComplete: () => enterCampScene()
   });
   loader.start();
