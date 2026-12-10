@@ -600,7 +600,18 @@ const HERO_SPRITE_FILES = {
   }
 };
 
+const HERO_ANIM_FILES = {
+  knight: '01-sjtu-knight-anim.png',
+  iceblue: '02-ice-blue-star-anim.png',
+  limebun: '03-lime-double-bun-anim.png',
+  scholar: '04-ginkgo-geek-anim.png',
+  jufufu: '05-ju-fufu-anim.png'
+};
+
+const IDLE_FRAME_SEQ = [0, 0, 1, 1, 0, 3, 0, 1, 2, 1, 0, 3];
+
 const heroSpriteCache = new Map();
+const heroAnimCache = new Map();
 const heroReadyListeners = new Set();
 
 export function onHeroSpriteReady(listener) {
@@ -628,12 +639,28 @@ export function getHeroSprite(skin = 'knight', view = 'front') {
   return img || null;
 }
 
-// 预热 5 个主角的正面与侧背面三视图贴图，确保切换角色与头像零闪烁
+export function getHeroAnimSheet(skin = 'knight') {
+  const file = HERO_ANIM_FILES[skin] || HERO_ANIM_FILES.knight;
+  let img = heroAnimCache.get(skin);
+  if (!img && typeof Image !== 'undefined') {
+    img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      heroReadyListeners.forEach(fn => {
+        try { fn(skin, 'anim', img); } catch {}
+      });
+    };
+    img.src = new URL(`./${file}`, import.meta.url).href;
+    heroAnimCache.set(skin, img);
+  }
+  return img || null;
+}
+
+// 预热 5 个主角的正面贴图与 8x3 待机/行走动画精灵表，确保零闪烁
 if (typeof Image !== 'undefined') {
   Object.keys(HERO_SPRITE_FILES).forEach(id => {
     getHeroSprite(id, 'front');
-    getHeroSprite(id, 'right');
-    getHeroSprite(id, 'back');
+    getHeroAnimSheet(id);
   });
 }
 
@@ -649,14 +676,11 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   const phase = Math.floor(frame) % 4;
   const lift = interacting ? 3 + Math.round(Math.abs(Math.sin(time * 14)) * 4)
     : spawning ? Math.round(Math.abs(Math.sin(time * 9)) * 4)
-      : moving ? (phase % 2 === 1 ? (running ? 3 : 2) : 0)
-        : Math.round(Math.sin(time * 3) * 0.5);
-  const stepX = moving && !side ? ([0, 1, 0, -1][phase] ?? 0) : 0;
-  const tilt = moving ? (([0, 1, 0, -1][phase] ?? 0) * (running ? 0.055 : 0.032)) : 0;
+      : running ? (phase % 2 === 1 ? 1 : 0) : 0;
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
-  if (!noShadow) shadow(c, 0, 0, 11, 3);
+  if (!noShadow) shadow(c, 0, 0, moving ? 12 : 11, 3);
 
   // 冲刺时脚后扬起像素烟尘
   if (running && side && phase % 2 === 1) {
@@ -665,19 +689,32 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
     rect(c, dustX - flip * 3, -5, 2, 2, 'rgba(255,248,225,0.55)');
   }
 
-  c.translate(stepX, -lift);
-  if (tilt) c.rotate(tilt * flip);
+  c.translate(0, -lift);
   c.scale(flip, 1);
 
-  const view = back ? 'back' : side ? 'right' : 'front';
-  const img = getHeroSprite(skin, view);
-  if (img && img.complete && img.naturalWidth > 0) {
-    const prevSmooth = c.imageSmoothingEnabled;
-    c.imageSmoothingEnabled = false;
-    // 64x64 单个贴图脚底统一对齐 y=59，水平中心 x=32
-    c.drawImage(img, -32, -60, 64, 64);
-    c.imageSmoothingEnabled = prevSmooth;
+  const rowIdx = back ? 2 : side ? 1 : 0;
+  let colIdx = 0;
+  if (moving) {
+    colIdx = 4 + phase;
+  } else if (!interacting && !spawning) {
+    const beat = Math.floor(Math.max(0, time) * 3.2) % IDLE_FRAME_SEQ.length;
+    colIdx = IDLE_FRAME_SEQ[beat];
   }
+
+  const prevSmooth = c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled = false;
+  const sheet = getHeroAnimSheet(skin);
+  if (sheet && sheet.complete && sheet.naturalWidth > 0) {
+    // 512x192 动画精灵表（8 列 x 3 行，每帧 64x64，脚底统一对齐 y=59）
+    c.drawImage(sheet, colIdx * 64, rowIdx * 64, 64, 64, -32, -60, 64, 64);
+  } else {
+    const view = back ? 'back' : side ? 'right' : 'front';
+    const img = getHeroSprite(skin, view);
+    if (img && img.complete && img.naturalWidth > 0) {
+      c.drawImage(img, -32, -60, 64, 64);
+    }
+  }
+  c.imageSmoothingEnabled = prevSmooth;
 
   // 待机超过 6 秒出现像素笔记本敲代码彩蛋
   if (typing) {
@@ -688,7 +725,6 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   }
 
   c.scale(flip, 1);
-  if (tilt) c.rotate(-tilt * flip);
   if (interacting) {
     const bubbleY = -66 + Math.round(Math.sin(time * 9));
     box(c, -6, bubbleY, 13, 13, GOLD);
