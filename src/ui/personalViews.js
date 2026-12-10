@@ -634,6 +634,12 @@ function treasureLandmarkIcon(kind) {
   </svg>`;
 }
 
+const TREASURE_PIN_POS = {
+  'skill-match': { left: 19.0, top: 45.5 },
+  'skill-analysis': { left: 19.0, top: 62.5 },
+  'skill-routes': { left: 23.5, top: 79.0 }
+};
+
 export function renderMinimapHtml(hotspots) {
   let serial = 0;
   const numbered = new Map();
@@ -645,12 +651,20 @@ export function renderMinimapHtml(hotspots) {
   }
 
   const pins = hotspots.map(h => {
-    const left = ((h.tileX + 0.5) / 48 * 100).toFixed(2);
-    const top = ((h.tileY + 0.5) / 30 * 100).toFixed(2);
+    const customPos = TREASURE_PIN_POS[h.id];
+    const leftNum = customPos ? customPos.left : (h.tileX + 0.5) / 48 * 100;
+    const topNum = customPos ? customPos.top : (h.tileY + 0.5) / 30 * 100;
+    const left = leftNum.toFixed(2);
+    const top = topNum.toFixed(2);
     const num = numbered.get(h.id) || '--';
     const short = TREASURE_PIN_SHORT[h.id] || h.label;
+    const posCls = [
+      h.id === 'portal-all' ? 'tm-pin-main' : '',
+      topNum >= 62 ? 'tm-pin-low' : '',
+      leftNum <= 24 ? 'tm-pin-edge-l' : leftNum >= 76 ? 'tm-pin-edge-r' : ''
+    ].filter(Boolean).join(' ');
     return `
-      <button type="button" class="tm-pin ${h.id === 'portal-all' ? 'tm-pin-main' : ''} ${h.tileY >= 20 ? 'tm-pin-low' : ''}"
+      <button type="button" class="tm-pin ${posCls}"
         style="left:${left}%;top:${top}%;--pin:${h.color || '#2d7ff9'};"
         data-walk-hotspot="${h.id}"
         aria-label="${escapeHtml(h.label)}：${escapeHtml(h.sublabel || '')}，点击让小人前往">
@@ -667,15 +681,16 @@ export function renderMinimapHtml(hotspots) {
 
   const indexGroups = TREASURE_GROUPS.map(group => {
     const items = hotspots.filter(group.filter);
+    const singleCol = group.id !== 'dungeon';
     return `
       <div class="tm-index-group" style="--gc:${group.color};">
         <div class="tm-index-group-head">
           <span>${group.title}</span>
           <em>${group.subtitle}</em>
         </div>
-        <div class="tm-index-items">
+        <div class="tm-index-items ${singleCol ? 'tm-index-items-single' : ''}">
           ${items.map(h => `
-            <button type="button" class="tm-index-item" data-walk-hotspot="${h.id}" style="--c:${h.color || '#2d7ff9'};"
+            <button type="button" class="tm-index-item ${h.id === 'portal-all' ? 'tm-index-item-main' : ''}" data-walk-hotspot="${h.id}" style="--c:${h.color || '#2d7ff9'};"
               aria-label="${escapeHtml(h.label)}，点击让小人前往">
               <span class="tm-index-num">${numbered.get(h.id)}</span>
               <span class="tm-index-copy">
@@ -764,7 +779,7 @@ export function renderMinimapHtml(hotspots) {
                 <text x="29.3" y="13.3" font-size="0.95" letter-spacing="0.22">北岭 · 副本回廊</text>
                 <text x="4.9" y="17.4" font-size="0.85" letter-spacing="0.16" transform="rotate(-90 4.9 17.4)">西林 · 技能库</text>
                 <text x="43.4" y="20.4" font-size="0.85" letter-spacing="0.16" transform="rotate(90 43.4 20.4)">东岗 · 参考区</text>
-                <text x="24.5" y="24.3" font-size="0.78" text-anchor="middle" letter-spacing="0.14">思源广场</text>
+                <text x="29.6" y="21.2" font-size="0.78" letter-spacing="0.14">思源广场</text>
               </g>
 
               <!-- 指南针 -->
@@ -797,18 +812,18 @@ export function renderMinimapHtml(hotspots) {
                   <rect x="0.25" y="0.35" width="1.5" height="1.25" fill="#c9a63c"/>
                   <rect x="0.55" y="0.05" width="0.9" height="1.55" fill="#e0bf52"/>
                 </g>
-                <g transform="translate(9.0,24.1)">
+                <g transform="translate(4.3,21.8)">
                   <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
                   <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
                 </g>
-                <g transform="translate(38.2,4.1)">
+                <g transform="translate(40.8,10.6)">
                   <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
                   <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
                 </g>
               </g>
             </svg>
 
-            <div class="tm-you" style="left:50.00%;top:61.67%;">
+            <div class="tm-you" style="left:50.00%;top:60.50%;">
               <span class="tm-you-ring"></span>
               <span class="tm-you-x">✕</span>
               <span class="tm-you-label">你在这里</span>
@@ -816,11 +831,11 @@ export function renderMinimapHtml(hotspots) {
 
             ${pins}
 
-            <div class="tm-landmark" style="left:50.00%;top:85.00%;">
+            <div class="tm-landmark" style="left:50.00%;top:85.80%;">
               <span class="tm-landmark-icon">${treasureLandmarkIcon('gate')}</span>
               <span class="tm-landmark-label">思源门</span>
             </div>
-            <div class="tm-landmark" style="left:68.75%;top:85.00%;">
+            <div class="tm-landmark" style="left:66.50%;top:81.80%;">
               <span class="tm-landmark-icon">${treasureLandmarkIcon('tent')}</span>
               <span class="tm-landmark-label">营地帐篷</span>
             </div>
