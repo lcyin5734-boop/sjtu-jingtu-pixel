@@ -33,8 +33,10 @@ import {
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
 
-const WALK_SPEED = 215;
-const RUN_SPEED = 375;
+const WALK_SPEED = 112; // 自然步行速度（约 2.8 格/秒），严格匹配 8 帧步幅告别滑行感
+const RUN_SPEED = 205;  // 双击 / 冲刺疾跑速度（约 5.1 格/秒）
+const WALK_CYCLE_PX = 62; // 步行完整 8 帧（左右两步）对应位移 62px（31px/步，约 3.6 步/秒）
+const RUN_CYCLE_PX = 84;  // 疾跑完整 8 帧（左右两步）对应位移 84px（42px/步，约 4.9 步/秒）
 const INTERACT_DURATION = 0.28; // 到达后播放约 280ms 互动跳跃动画再弹弹窗
 const PLAYER_RADIUS = 13; // 角色脚底碰撞半径（确保与任何贴图绝不穿模）
 
@@ -807,33 +809,52 @@ export class CampScene {
         const len = Math.hypot(mx, my);
         const vx = (mx / len) * speed * dt;
         const vy = (my / len) * speed * dt;
-        // 分轴碰撞滑动，绝不穿模
-        let moved = false;
-        if (this._canStandAt(p.x + vx, p.y)) { p.x += vx; moved = true; }
-        if (this._canStandAt(p.x, p.y + vy)) { p.y += vy; moved = true; }
+        // 分轴碰撞滑动，绝不穿模；步频严格按真实地面位移推进
+        const prevX = p.x;
+        const prevY = p.y;
+        if (this._canStandAt(p.x + vx, p.y)) p.x += vx;
+        if (this._canStandAt(p.x, p.y + vy)) p.y += vy;
+        const movedDist = Math.hypot(p.x - prevX, p.y - prevY);
         this._faceDelta(mx, my);
-        p.state = moved ? (isFast ? 'run' : 'walk') : 'idle';
-        if (moved) this._onPlayerStepping(dt, isFast);
+        if (movedDist > 0.05) {
+          p.state = isFast ? 'run' : 'walk';
+          this._onPlayerStepping(movedDist, isFast);
+        } else {
+          p.state = 'idle';
+          p.walkCycle = 0;
+          p.frame = 0;
+        }
       } else if (this.path.length > 0 && this.pathIndex < this.path.length) {
         const wp = this.path[this.pathIndex];
         const dx = wp.x - p.x;
         const dy = wp.y - p.y;
         const dist = Math.hypot(dx, dy);
         const step = speed * dt;
+        const prevX = p.x;
+        const prevY = p.y;
 
         if (dist <= step) {
           p.x = wp.x;
           p.y = wp.y;
+          const movedDist = Math.hypot(p.x - prevX, p.y - prevY);
+          if (movedDist > 0.05) {
+            this._faceDelta(dx, dy);
+            this._onPlayerStepping(movedDist, isFast);
+          }
           this.pathIndex++;
           if (this.pathIndex >= this.path.length) {
             this.path = [];
             this.pathIndex = 0;
+            p.walkCycle = 0;
+            p.frame = 0;
             if (this.targetHotspot) {
               this._beginInteract(this.targetHotspot);
             } else {
               this.tempSprint = false;
               p.state = 'idle';
             }
+          } else {
+            p.state = isFast ? 'run' : 'walk';
           }
         } else {
           const nx = p.x + (dx / dist) * step;
@@ -850,16 +871,21 @@ export class CampScene {
               this.path = [];
               this.pathIndex = 0;
               this.targetHotspot = null;
+              p.walkCycle = 0;
+              p.frame = 0;
               p.state = 'idle';
               return;
             }
           }
+          const movedDist = Math.hypot(p.x - prevX, p.y - prevY);
           this._faceDelta(dx, dy);
-          p.state = isFast ? 'run' : 'walk';
-          this._onPlayerStepping(dt, isFast);
+          p.state = movedDist > 0.05 ? (isFast ? 'run' : 'walk') : 'idle';
+          if (movedDist > 0.05) this._onPlayerStepping(movedDist, isFast);
         }
       } else {
         p.state = 'idle';
+        p.walkCycle = 0;
+        p.frame = 0;
         p.idleSeconds += dt;
       }
     }
@@ -939,27 +965,38 @@ export class CampScene {
     }
   }
 
-  _onPlayerStepping(dt, isFast) {
+  _onPlayerStepping(movedDist, isFast) {
     const p = this.player;
     p.idleSeconds = 0;
-    p.walkCycle += dt * (isFast ? 18 : 11);
-    p.frame = Math.floor(p.walkCycle) % 8;
-    p.stepSfxTimer -= dt;
-    if (p.stepSfxTimer <= 0) {
-      p.stepSfxTimer = isFast ? 0.17 : 0.27;
+    if (movedDist <= 0.01) return;
+    const prevPhase = p.frame;
+    const cyclePx = isFast ? RUN_CYCLE_PX : WALK_CYCLE_PX;
+    p.walkCycle += (movedDist / cyclePx) * 8;
+    const nextPhase = Math.floor(p.walkCycle) % 8;
+    p.frame = nextPhase;
+
+    // 严格在真实落脚着地帧（phase 1 左脚 / phase 5 右脚）触发脚步声、地面扬尘与残影，彻底消除滑行感
+    const crossedPlant =
+      (prevPhase !== nextPhase) &&
+      (nextPhase === 1 || nextPhase === 5 || (prevPhase === 0 && nextPhase === 2) || (prevPhase === 4 && nextPhase === 6));
+    if (crossedPlant) {
       this.sfx?.playStep();
-      this.particles.push({
-        x: p.x + (Math.random() - 0.5) * 8,
-        y: p.y + 1,
-        vx: (Math.random() - 0.5) * 18,
-        vy: -12 - Math.random() * 14,
-        life: 0.32,
-        maxLife: 0.32,
-        color: '#efe5ce',
-        size: isFast ? 5 : 4
-      });
+      const dustOffsetX = p.dir === 'right' ? -6 : p.dir === 'left' ? 6 : (nextPhase === 1 ? -4 : 4);
+      const dustCount = isFast ? 2 : 1;
+      for (let i = 0; i < dustCount; i++) {
+        this.particles.push({
+          x: p.x + dustOffsetX + (Math.random() - 0.5) * 4,
+          y: p.y + 1,
+          vx: p.dir === 'right' ? -18 : p.dir === 'left' ? 18 : (Math.random() - 0.5) * 14,
+          vy: -10 - Math.random() * 10,
+          life: isFast ? 0.3 : 0.24,
+          maxLife: isFast ? 0.3 : 0.24,
+          color: '#efe5ce',
+          size: isFast ? 4 : 3
+        });
+      }
       if (isFast) {
-        this.afterimages.push({ x: p.x, y: p.y, dir: p.dir, frame: p.frame, life: 0.18, maxLife: 0.18 });
+        this.afterimages.push({ x: p.x, y: p.y, dir: p.dir, frame: p.frame, life: 0.16, maxLife: 0.16 });
       }
     }
   }

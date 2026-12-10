@@ -690,7 +690,7 @@ export function drawNpc(c, x, y, { variant = 'mentor', time = 0, hovered = false
 export const HERO_SKINS = [
   { id: 'knight', name: '交大像素骑士', tag: '经典红披风', desc: '蓝光护目镜 · 交大红披风 · 像素光剑' },
   { id: 'iceblue', name: '冰蓝星发少女', tag: '蕾丝卷发', desc: '白蕾丝发饰 · 冰蓝长卷发 · 蓝白围裙洋装' },
-  { id: 'limebun', name: '柠绿双丸子', tag: '蝶簪太刀', desc: '淡青双丸子 · 紫蝶金穗 · 红腰和服太刀' },
+  { id: 'limebun', name: '青丝绯影', tag: '绯带蝶簪', desc: '浅青长发 · 绯红发带紫蝶簪 · 暗紫绯尾洋装' },
   { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' },
   { id: 'jufufu', name: '橘福福', tag: '虎耳大尾', desc: '金橘长发 · 圆虎耳翠瞳 · 藏蓝蝴蝶结蓬松虎尾' }
 ];
@@ -905,7 +905,7 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   const isDownDip = moving && (phase === 1 || phase === 5);
   const lift = interacting ? 3 + Math.round(Math.abs(Math.sin(time * 14)) * 4)
     : spawning ? Math.round(Math.abs(Math.sin(time * 9)) * 4)
-      : running ? (isUpPeak ? 2 : 0) : 0;
+      : running ? (isUpPeak ? 1 : 0) : 0;
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
@@ -919,11 +919,13 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   const shadowRx = isDownDip ? 13 : isUpPeak ? 9 : moving ? 11 : 11;
   if (!noShadow) shadow(c, 0, 0, shadowRx, 3);
 
-  // 冲刺时脚后扬起像素烟尘
-  if (running && side && (phase === 1 || phase === 5)) {
-    const dustX = -flip * (11 + (phase === 5 ? 3 : 0));
-    rect(c, dustX, -3, 3, 2, 'rgba(246,233,199,0.78)');
-    rect(c, dustX - flip * 3, -5, 2, 2, 'rgba(255,248,225,0.58)');
+  // 步伐着地瞬间脚后扬起像素微尘（疾跑更明显，步行柔和接地）
+  if (moving && side && (phase === 1 || phase === 5)) {
+    const dustX = -flip * (10 + (phase === 5 ? 2 : 0));
+    rect(c, dustX, -2, running ? 3 : 2, 2, running ? 'rgba(246,233,199,0.8)' : 'rgba(246,233,199,0.52)');
+    if (running) {
+      rect(c, dustX - flip * 3, -4, 2, 2, 'rgba(255,248,225,0.6)');
+    }
   }
 
   c.translate(0, -lift);
