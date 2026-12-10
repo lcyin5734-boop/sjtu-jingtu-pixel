@@ -664,6 +664,101 @@ if (typeof Image !== 'undefined') {
   });
 }
 
+function drawIdleLaptop(c, dir, time, idleSeconds) {
+  const side = dir === 'left' || dir === 'right';
+  const back = dir === 'up';
+  const pop = Math.min(1, Math.max(0, (idleSeconds - 6) * 4));
+  const drop = Math.round((1 - pop) * 5);
+  const pulse = 0.72 + Math.sin(time * 5.5) * 0.28;
+  const keyBeat = Math.floor(time * 9) % 4;
+  const codeShift = Math.floor(time * 4) % 3;
+
+  c.save();
+  c.globalAlpha *= pop;
+  c.translate(0, drop);
+
+  if (back) {
+    // 朝上（北）待机：电脑桌与亮屏笔记本摆在角色正前方（北侧），先于角色绘制体现真实前后遮挡
+    shadow(c, 0, -10, 18, 4);
+    // 紧凑像素木质折叠桌（左右两侧从角色身旁露出）
+    wood(c, -16, -24, 4, 15, '#8c573a');
+    wood(c, 12, -24, 4, 15, '#8c573a');
+    wood(c, -19, -27, 38, 5, '#b67a4e');
+    // 面向角色（同时面向镜头）的宽屏发光编程电脑（屏幕左右边缘与滚动代码清晰露出）
+    box(c, -15, -42, 30, 15, '#2b3f57', INK);
+    rect(c, -14, -41, 28, 13, '#173e5c');
+    // 滚动像素代码行（左右两侧从角色肩侧清晰可见）
+    rect(c, -13, -39 + codeShift, 7, 1, CYAN);
+    rect(c, -13, -36 + ((codeShift + 1) % 3), 5, 1, '#b8f7ff');
+    rect(c, -13, -33, 6, 1, GOLD);
+    rect(c, 7, -39 + ((codeShift + 2) % 3), 6, 1, CYAN);
+    rect(c, 8, -36 + codeShift, 5, 1, '#98f5e1');
+    rect(c, 6, -33, 7, 1, '#c8f8ff');
+    // 柔和青色屏幕溢光
+    c.save();
+    c.globalAlpha *= 0.22 * pulse;
+    oval(c, 0, -35, 19, 10, CYAN);
+    c.restore();
+    // 键盘底座
+    box(c, -16, -29, 32, 4, '#8fa6bf', INK);
+    rect(c, -14, -28, 28, 1, '#cfe0f0');
+  } else if (side) {
+    // 朝左/朝右待机：在角色正前方（左侧或右侧，已由 flip 自动镜像）放置侧视折叠桌与斜屏笔记本
+    shadow(c, 22, 1, 12, 3);
+    // 侧视像素折叠木桌
+    wood(c, 13, -17, 4, 17, '#8c573a');
+    wood(c, 27, -17, 4, 17, '#8c573a');
+    wood(c, 11, -20, 22, 5, '#b67a4e');
+    // 柔和屏幕光锥投向角色脸部（证明屏幕正对着角色）
+    c.save();
+    c.globalAlpha *= 0.18 * pulse;
+    poly(c, [[26, -33], [24, -21], [8, -24], [8, -37]], CYAN);
+    c.restore();
+    // 金属笔记本键盘底座
+    box(c, 13, -22, 15, 4, '#92aac4', INK);
+    rect(c, 14, -21, 13, 1, '#d3e4f4');
+    // 敲击按键高光跳动
+    rect(c, 15 + keyBeat * 2, -21, 2, 1, GOLD);
+    // 朝向角色左侧倾斜打开的发光屏幕（右侧为金属背壳，左侧为亮青屏幕与代码行）
+    poly(c, [[25, -21], [28, -21], [32, -33], [29, -34]], INK);
+    poly(c, [[26, -21], [27, -21], [31, -33], [29, -33]], '#6d84a0');
+    line(c, 25, -22, 28, -33, '#184463', 2);
+    line(c, 24, -23, 27, -32, CYAN, 1);
+    rect(c, 25, -30 + codeShift * 2, 2, 1, '#e8ffff');
+    rect(c, 24, -26 - codeShift, 2, 1, GOLD);
+    // 键盘上方微小的代码火星点缀
+    const sparkY = -27 - ((keyBeat % 2) * 2);
+    rect(c, 18 + (keyBeat % 3), sparkY, 2, 1, keyBeat % 2 ? CYAN : GOLD);
+  } else {
+    // 朝下（南）待机：电脑桌与笔记本摆在角色正前方（脚前偏下，不遮挡角色可爱脸庞），镜头看到笔记本精美背盖与上溢屏幕光
+    shadow(c, 0, 9, 15, 3);
+    // 紧凑木质折叠桌（位于角色前方脚侧）
+    wood(c, -13, -9, 4, 17, '#8c573a');
+    wood(c, 9, -9, 4, 17, '#8c573a');
+    wood(c, -16, -12, 32, 5, '#b67a4e');
+    // 屏幕朝向角色向上溢出的青色微光（照亮胸口与下巴）
+    c.save();
+    c.globalAlpha *= 0.24 * pulse;
+    poly(c, [[-10, -23], [10, -23], [13, -29], [-13, -29]], CYAN);
+    c.restore();
+    // 笔记本金属底座与转轴
+    box(c, -11, -13, 22, 3, '#536782', INK);
+    // 笔记本背盖（面向镜头：银灰金属壳 + 顶部高光 + 中央发光交大星标）
+    box(c, -10, -24, 20, 12, '#8da4bf', INK);
+    rect(c, -9, -23, 18, 2, '#c8dced');
+    rect(c, -9, -14, 18, 1, '#617794');
+    // 背盖中央发光星标徽章
+    rect(c, -1, -20, 2, 4, CYAN);
+    rect(c, -2, -19, 4, 2, CYAN);
+    rect(c, -1, -19, 2, 2, '#ecffff');
+    // 屏幕后方跳动的打字微光点（左右交替提示正在敲代码）
+    const fx = keyBeat % 2 === 0 ? -7 : 5;
+    rect(c, fx, -26 - (keyBeat > 1 ? 1 : 0), 2, 1, keyBeat % 2 === 0 ? CYAN : GOLD);
+  }
+
+  c.restore();
+}
+
 export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, time = 0, idleSeconds = 0, skin = 'knight', noShadow = false } = {}) {
   const running = state === 'run';
   const moving = running || state === 'walk';
@@ -680,6 +775,12 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
+
+  // 朝上待机敲代码时，电脑在角色正前方（北侧），先于角色绘制保持正确遮挡关系
+  if (typing && back) {
+    drawIdleLaptop(c, dir, time, idleSeconds);
+  }
+
   if (!noShadow) shadow(c, 0, 0, moving ? 12 : 11, 3);
 
   // 冲刺时脚后扬起像素烟尘
@@ -716,15 +817,19 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   }
   c.imageSmoothingEnabled = prevSmooth;
 
-  // 待机超过 6 秒出现像素笔记本敲代码彩蛋
-  if (typing) {
-    box(c, -7, -23, 14, 8, '#256381');
-    rect(c, -5, -21, 10, 3, CYAN);
-    box(c, -9, -16, 18, 4, '#879eb9');
-    rect(c, Math.sin(time * 25) > 0 ? -6 : 3, -16, 3, 2, '#fff0d0');
+  // 朝下、朝左、朝右待机时，电脑摆在角色正前方（已由 flip 自动处理左右镜像）
+  if (typing && !back) {
+    drawIdleLaptop(c, dir, time, idleSeconds);
   }
 
   c.scale(flip, 1);
+  // 朝上敲代码时在头顶微弱漂浮一颗敲代码像素火花，提示正在专注编程
+  if (typing && back) {
+    const beat = Math.floor(time * 6) % 4;
+    const sx = beat % 2 === 0 ? -9 : 8;
+    const sy = -56 - (beat > 1 ? 2 : 0);
+    rect(c, sx, sy, 2, 2, beat % 2 === 0 ? CYAN : GOLD);
+  }
   if (interacting) {
     const bubbleY = -66 + Math.round(Math.sin(time * 9));
     box(c, -6, bubbleY, 13, 13, GOLD);
