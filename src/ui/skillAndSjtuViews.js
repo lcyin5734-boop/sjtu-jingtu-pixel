@@ -339,21 +339,18 @@ export function renderAnalysisView(container, state, actions) {
 }
 
 function renderCircularCourseCloud(stats, maxCount) {
-  // 参考 sjtu-jingtu-contests/#analysis：全横向优雅排版 + 权重驱动的交大绯红至暖褐灰色彩梯度 + 上标频次 + 实时鱼眼排斥透镜与拖放缩放
+  // 3D 球面交互词云（斐波那契球面分布 + 经纬球体光影 + 拖动 3D 旋转 + 悬停聚焦 + 严格边框内防溢出）
   const items = stats.map((s, idx) => {
     const weight = s.count / Math.max(1, maxCount);
-    const fontSize = Math.round(14 + Math.pow(weight, 0.88) * 24); // 14px ~ 38px
+    const fontSize = Math.round(13 + Math.pow(weight, 0.85) * 17); // 13px ~ 30px，球面立体层次清晰且永不拥挤
     let color = '#8e7e75';
     if (weight >= 0.68) color = '#9e1b32';
     else if (weight >= 0.42) color = '#a33747';
     else if (weight >= 0.24) color = '#945256';
     else if (s.count > 0) color = '#8a726c';
-    const floatDur = (3.8 + (idx % 7) * 0.42).toFixed(2);
-    const floatDelay = (-((idx * 0.61) % 4.5)).toFixed(2);
-    const floatAmp = (1.6 + (idx % 3) * 0.8).toFixed(1);
     return `
       <button type="button" class="cloud-word-bare" data-drill-course="${escapeHtml(s.name)}"
-        style="left:0px;top:0px;font-size:${fontSize}px;color:${color};--w-idx:${idx};--w-weight:${weight.toFixed(3)};--float-dur:${floatDur}s;--float-delay:${floatDelay}s;--float-amp:${floatAmp}px;"
+        style="left:0px;top:0px;font-size:${fontSize}px;color:${color};--w-idx:${idx};--w-weight:${weight.toFixed(3)};"
         title="${escapeHtml(s.name)} · 关联 ${s.count} 项赛事（点击查看径向脑图）">
         <span class="cloud-word-float"><span class="cloud-word-text">${escapeHtml(s.name)}</span><sup class="cloud-word-sup">${s.count}</sup></span>
       </button>
@@ -361,214 +358,256 @@ function renderCircularCourseCloud(stats, maxCount) {
   });
 
   return `
-    <div class="course-cloud-circle-stage" role="region" aria-label="31门课程交互云图：悬停触发鱼眼聚焦，拖动平移，滚轮缩放，点击查看赛事关联">
+    <div class="course-cloud-circle-stage" role="region" aria-label="31门课程 3D 球面交互云图：拖动旋转球面，悬停聚焦放大，滚轮缩放，点击查看赛事关联">
+      <svg class="cloud-sphere-backdrop" viewBox="0 0 400 400" aria-hidden="true">
+        <defs>
+          <radialGradient id="cloudGlobeGrad" cx="36%" cy="30%" r="68%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+            <stop offset="56%" stop-color="#fcf4ea" stop-opacity="0.62" />
+            <stop offset="88%" stop-color="#eadbc8" stop-opacity="0.46" />
+            <stop offset="100%" stop-color="#c9a896" stop-opacity="0.32" />
+          </radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="186" fill="url(#cloudGlobeGrad)" stroke="rgba(158, 27, 50, 0.18)" stroke-width="1.6" />
+        <ellipse cx="200" cy="200" rx="186" ry="64" fill="none" stroke="rgba(158, 27, 50, 0.11)" stroke-width="1.1" stroke-dasharray="4 5" />
+        <ellipse cx="200" cy="200" rx="186" ry="126" fill="none" stroke="rgba(158, 27, 50, 0.08)" stroke-width="1" stroke-dasharray="3 6" />
+        <ellipse cx="200" cy="200" rx="68" ry="186" fill="none" stroke="rgba(158, 27, 50, 0.11)" stroke-width="1.1" stroke-dasharray="4 5" />
+        <ellipse cx="200" cy="200" rx="132" ry="186" fill="none" stroke="rgba(158, 27, 50, 0.08)" stroke-width="1" stroke-dasharray="3 6" />
+      </svg>
       <div class="course-cloud-inner">
         ${items.join('')}
       </div>
-      <div class="cloud-stage-hint">🖱 悬停鱼眼放大 · 拖动平移 · 滚轮缩放 · 点击下钻脑图</div>
+      <div class="cloud-stage-hint">🌐 拖动 3D 旋转球面 · 悬停聚焦 · 滚轮缩放 · 点击下钻脑图</div>
     </div>
   `;
 }
 
 function layoutCompactWordCloud(stage, resetBtn) {
   const inner = stage.querySelector('.course-cloud-inner');
+  const globeSvg = stage.querySelector('.cloud-sphere-backdrop');
   const words = Array.from(stage.querySelectorAll('.cloud-word-bare'));
   if (!inner || !words.length) return;
 
-  let baseScale = 1;
-  let panX = 0;
-  let panY = 0;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  let nodes = [];
+  let stageW = 0;
+  let stageH = 0;
+  let sphereRx = 160;
+  let sphereRy = 148;
+  let rotX = 0.08;
+  let rotY = 0;
+  let velX = 0;
+  let velY = 0.0028; // 舒缓优雅的 3D 球面自转
   let userZoom = 1;
-  let placed = [];
+  let dragging = false;
+  let dragMoved = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let hoveredNode = null;
+  let rafId = null;
 
-  const applyTransform = () => {
-    const s = baseScale * userZoom;
-    inner.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${s.toFixed(3)})`;
-  };
-
-  const run = () => {
-    const stageW = stage.clientWidth;
+  const measureAndInit = () => {
+    stageW = stage.clientWidth;
+    stageH = stage.clientHeight || 440;
     if (!stageW) {
-      requestAnimationFrame(run);
+      requestAnimationFrame(measureAndInit);
       return;
     }
 
-    const padX = 11;
-    const padY = 6;
-    const aspect = Math.max(1.22, Math.min(1.65, stageW / 540));
-    const goldenAngle = 2.399963229728653;
-    placed = [];
-
-    const overlaps = (x, y, hw, hh) => {
-      for (let i = 0; i < placed.length; i += 1) {
-        const b = placed[i];
-        if (Math.abs(x - b.x) < hw + b.hw && Math.abs(y - b.y) < hh + b.hh) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    words.forEach((el, idx) => {
-      const w = el.offsetWidth || 72;
+    const n = words.length;
+    let maxHalfW = 46;
+    let maxHalfH = 16;
+    nodes = words.map((el, i) => {
+      const w = el.offsetWidth || 76;
       const h = el.offsetHeight || 24;
-      const hw = w / 2 + padX;
-      const hh = h / 2 + padY;
-
-      let px = 0;
-      let py = 0;
-      if (idx > 0) {
-        const theta0 = idx * goldenAngle + 0.35;
-        let found = false;
-        for (let step = 0; step < 2600; step += 1) {
-          const t = step * 0.22;
-          const r = 2.35 * t;
-          const cx = Math.cos(theta0 + t) * r * aspect;
-          const cy = Math.sin(theta0 + t) * r;
-          if (!overlaps(cx, cy, hw, hh)) {
-            px = cx;
-            py = cy;
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          px = Math.cos(theta0) * 280;
-          py = Math.sin(theta0) * 160;
-        }
-      }
-
-      placed.push({ el, x: px, y: py, hw, hh, w, h });
+      if (w / 2 > maxHalfW) maxHalfW = w / 2;
+      if (h / 2 > maxHalfH) maxHalfH = h / 2;
+      // 斐波那契球面以 +Z 为北极，让权重最高的交大核心课程天然位于正对用户的球面中央！
+      const z = 1 - ((i + 0.5) * 2) / n;
+      const ringR = Math.sqrt(Math.max(0, 1 - z * z));
+      const theta = i * goldenAngle;
+      return {
+        el,
+        w,
+        h,
+        x0: Math.cos(theta) * ringR,
+        y0: Math.sin(theta) * ringR,
+        z0: z
+      };
     });
 
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    placed.forEach(b => {
-      minX = Math.min(minX, b.x - b.w / 2);
-      maxX = Math.max(maxX, b.x + b.w / 2);
-      minY = Math.min(minY, b.y - b.h / 2);
-      maxY = Math.max(maxY, b.y + b.h / 2);
-    });
+    // 严格根据容器尺寸与最长词宽计算球体半径，确保旋转与悬停放大均 100% 不超出边框！
+    const padX = 18;
+    const padTop = 18;
+    const padBottom = 38; // 为底部提示条留出干净空间
+    const safeHalfW = Math.max(110, stageW / 2 - padX);
+    const safeHalfH = Math.max(110, (stageH - padTop - padBottom) / 2);
+    const maxRy = Math.max(88, safeHalfH - maxHalfH * 1.15);
+    const maxRx = Math.max(105, safeHalfW - maxHalfW * 1.05);
+    sphereRy = Math.min(168, maxRy);
+    sphereRx = Math.min(sphereRy * 1.28, maxRx);
 
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-    const cloudW = Math.max(1, maxX - minX);
-    const cloudH = Math.max(1, maxY - minY);
+    if (globeSvg) {
+      const gW = Math.round(sphereRx * 2 + 24);
+      const gH = Math.round(sphereRy * 2 + 24);
+      globeSvg.style.width = `${gW}px`;
+      globeSvg.style.height = `${gH}px`;
+    }
 
-    placed.forEach(b => {
-      b.cx = b.x - centerX;
-      b.cy = b.y - centerY;
-      b.el.style.left = `${b.cx.toFixed(1)}px`;
-      b.el.style.top = `${b.cy.toFixed(1)}px`;
-    });
-
-    const stageH = stage.clientHeight || 430;
-    const availW = Math.max(280, stageW - 64);
-    const availH = Math.max(260, stageH - 58);
-    baseScale = Math.min(1.08, availW / cloudW, availH / cloudH);
-    panX = 0;
-    panY = 0;
-    userZoom = 1;
-    applyTransform();
-    requestAnimationFrame(() => stage.classList.add('is-ready'));
+    stage.classList.add('is-ready');
+    if (!rafId) rafId = requestAnimationFrame(tick);
   };
 
-  // 实时鼠标鱼眼透镜 + 邻近词柔顺排斥动效（参考 sjtu-jingtu-contests/#analysis）
-  let lensRaf = null;
-  let ptrX = 0;
-  let ptrY = 0;
-  let ptrActive = false;
+  const renderSphere = () => {
+    const cosY = Math.cos(rotY);
+    const sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX);
+    const sinX = Math.sin(rotX);
+    const rx = sphereRx * userZoom;
+    const ry = sphereRy * userZoom;
+    const focal = 2.65; // 适度透视张力，强化近大远小的真实球面感
+    const centerOffsetY = -8; // 略微上移，避开底部操作提示条
 
-  const updateLens = () => {
-    lensRaf = null;
-    if (!placed.length) return;
-    const rect = stage.getBoundingClientRect();
-    const s = baseScale * userZoom;
-    const localX = (ptrX - rect.left - rect.width / 2 - panX) / s;
-    const localY = (ptrY - rect.top - rect.height / 2 - panY) / s;
-    const radius = 155;
+    const minBoundX = -stageW / 2 + 12;
+    const maxBoundX = stageW / 2 - 12;
+    const minBoundY = -stageH / 2 + 14;
+    const maxBoundY = stageH / 2 - 34;
 
-    for (const b of placed) {
-      if (!ptrActive) {
-        b.el.style.setProperty('--lens-tx', '0px');
-        b.el.style.setProperty('--lens-ty', '0px');
-        b.el.style.setProperty('--lens-scale', '1');
-        b.el.style.setProperty('--lens-focus', '0');
-        continue;
-      }
-      const dx = b.cx - localX;
-      const dy = b.cy - localY;
-      const dist = Math.hypot(dx, dy);
-      if (dist < radius) {
-        const proximity = 1 - dist / radius;
-        const focus = Math.pow(proximity, 2.2);
-        // 聚焦词居中放大发光，邻近词轻柔向外推开形成鱼眼空间
-        const isCore = dist < Math.max(b.w * 0.48, 34);
-        const push = isCore ? 0 : Math.sin(proximity * Math.PI) * 14;
-        const tx = dist > 0.5 ? (dx / dist) * push : 0;
-        const ty = dist > 0.5 ? (dy / dist) * push : 0;
-        const sc = isCore ? (1 + focus * 0.24) : (1 - proximity * 0.05);
-        b.el.style.setProperty('--lens-tx', `${tx.toFixed(1)}px`);
-        b.el.style.setProperty('--lens-ty', `${ty.toFixed(1)}px`);
-        b.el.style.setProperty('--lens-scale', sc.toFixed(3));
-        b.el.style.setProperty('--lens-focus', (isCore ? Math.min(1, focus * 1.45) : 0).toFixed(3));
+    for (let i = 0; i < nodes.length; i++) {
+      const nd = nodes[i];
+      // 先绕 Y 轴旋转，再绕 X 轴俯仰
+      const x1 = nd.x0 * cosY - nd.z0 * sinY;
+      const z1 = nd.x0 * sinY + nd.z0 * cosY;
+      const y2 = nd.y0 * cosX - z1 * sinX;
+      const z2 = nd.y0 * sinX + z1 * cosX;
+
+      const persp = focal / (focal - z2);
+      const depth = (z2 + 1) * 0.5; // 0（背面最远）.. 1（正面最近）
+      const isHovered = hoveredNode === nd;
+
+      // 正面放大清晰，背面微缩柔化，形成强立体球面纵深
+      const baseSc = 0.64 + depth * 0.44;
+      const sc = isHovered ? Math.min(1.24, Math.max(1.12, baseSc * 1.18)) : baseSc;
+      const opacity = isHovered ? 1 : (0.32 + Math.pow(depth, 1.35) * 0.68);
+      const zIdx = isHovered ? 80 : Math.round(10 + depth * 50);
+
+      let sx = x1 * rx * (0.86 + 0.14 * persp);
+      let sy = centerOffsetY + y2 * ry * (0.86 + 0.14 * persp);
+
+      // 逐词实时边框硬夹紧：无论旋转到何角度或悬停放大，文字边缘均 100% 落在容器边框内！
+      const effHalfW = (nd.w * sc) / 2;
+      const effHalfH = (nd.h * sc) / 2;
+      if (minBoundX + effHalfW < maxBoundX - effHalfW) {
+        sx = Math.max(minBoundX + effHalfW, Math.min(maxBoundX - effHalfW, sx));
       } else {
-        b.el.style.setProperty('--lens-tx', '0px');
-        b.el.style.setProperty('--lens-ty', '0px');
-        b.el.style.setProperty('--lens-scale', '1');
-        b.el.style.setProperty('--lens-focus', '0');
+        sx = 0;
       }
+      if (minBoundY + effHalfH < maxBoundY - effHalfH) {
+        sy = Math.max(minBoundY + effHalfH, Math.min(maxBoundY - effHalfH, sy));
+      } else {
+        sy = centerOffsetY;
+      }
+
+      nd.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sc.toFixed(3)})`;
+      nd.el.style.opacity = opacity.toFixed(3);
+      nd.el.style.zIndex = String(zIdx);
+      nd.el.style.filter = isHovered
+        ? 'drop-shadow(0 3px 8px rgba(158, 27, 50, 0.28))'
+        : (depth < 0.28 ? 'blur(0.45px)' : 'none');
+      nd.el.style.pointerEvents = depth > 0.18 || isHovered ? 'auto' : 'none';
     }
   };
 
-  stage.addEventListener('pointermove', e => {
-    ptrX = e.clientX;
-    ptrY = e.clientY;
-    ptrActive = true;
-    if (!lensRaf) lensRaf = requestAnimationFrame(updateLens);
-  });
-  stage.addEventListener('pointerleave', () => {
-    ptrActive = false;
-    if (!lensRaf) lensRaf = requestAnimationFrame(updateLens);
+  const tick = () => {
+    if (!stage.isConnected) {
+      rafId = null;
+      return;
+    }
+    if (!dragging) {
+      if (hoveredNode) {
+        // 悬停时阻尼平稳减速，方便精准点击
+        velX *= 0.82;
+        velY *= 0.82;
+      } else {
+        // 惯性衰减后维持柔和 3D 球面慢速自转
+        velX *= 0.94;
+        velY = velY * 0.94 + 0.0026 * 0.06;
+      }
+      rotY += velY;
+      rotX = Math.max(-0.95, Math.min(0.95, rotX + velX));
+    }
+    renderSphere();
+    rafId = requestAnimationFrame(tick);
+  };
+
+  words.forEach((el, idx) => {
+    el.addEventListener('pointerenter', () => {
+      hoveredNode = nodes[idx] || null;
+    });
+    el.addEventListener('pointerleave', () => {
+      if (hoveredNode === nodes[idx]) hoveredNode = null;
+    });
+    // 防止拖动旋转松手时误触点击下钻
+    el.addEventListener('click', e => {
+      if (dragMoved) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true);
   });
 
-  // 鼠标拖动平移 + 滚轮缩放
-  let dragging = false;
-  let dragStartX = 0, dragStartY = 0, origPanX = 0, origPanY = 0;
+  // 鼠标拖动 3D 自由旋转球面 + 滚轮柔和缩放（缩放受边框硬限制保护）
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('.cloud-word-bare')) return;
     dragging = true;
+    dragMoved = false;
     dragStartX = e.clientX;
     dragStartY = e.clientY;
-    origPanX = panX;
-    origPanY = panY;
+    velX = 0;
+    velY = 0;
     stage.classList.add('is-dragging');
   });
-  window.addEventListener('pointermove', e => {
+
+  const onMove = e => {
     if (!dragging || !stage.isConnected) return;
-    panX = origPanX + (e.clientX - dragStartX);
-    panY = origPanY + (e.clientY - dragStartY);
-    applyTransform();
-  });
-  window.addEventListener('pointerup', () => {
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 4) dragMoved = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    velY = dx * 0.0068;
+    velX = -dy * 0.0058;
+    rotY += velY;
+    rotX = Math.max(-1.05, Math.min(1.05, rotX + velX));
+  };
+
+  const onUp = () => {
     if (!dragging) return;
     dragging = false;
     stage.classList.remove('is-dragging');
-  });
+    if (dragMoved) {
+      setTimeout(() => { dragMoved = false; }, 60);
+    }
+  };
+
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+
   stage.addEventListener('wheel', e => {
     e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.1 : 0.91;
-    userZoom = Math.max(0.7, Math.min(2.1, userZoom * factor));
-    applyTransform();
+    const factor = e.deltaY < 0 ? 1.07 : 0.93;
+    userZoom = Math.max(0.78, Math.min(1.16, userZoom * factor));
   }, { passive: false });
 
   resetBtn?.addEventListener('click', () => {
-    panX = 0;
-    panY = 0;
+    rotX = 0.08;
+    rotY = 0;
+    velX = 0;
+    velY = 0.0028;
     userZoom = 1;
-    applyTransform();
+    hoveredNode = null;
   });
 
-  run();
+  measureAndInit();
 }
 
 // ==================== 3. 课程技能库：Tab 3 年级备赛路线 (#gradeRoutes) ====================

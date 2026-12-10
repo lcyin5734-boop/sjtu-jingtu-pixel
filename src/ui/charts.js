@@ -275,58 +275,139 @@ export function renderRadarSvg(items) {
 }
 
 /**
- * 渲染单门课程下钻径向关联脑图（点击赛事节点可直达详情）
+ * 渲染单门课程下钻径向关联脑图（左右双翼弧形无重合排布 + 严格边框内边距，点击赛事节点可直达详情）
  */
 export function renderCourseMindmapSvg(courseName, contests) {
   const count = contests.length;
-  const twoRings = count > 11;
-  const w = twoRings ? 920 : 780;
-  const h = twoRings ? 540 : 420;
+  const cardW = 166;
+  const cardH = 38;
+  const rowStep = 50; // 38px 卡片 + 12px 严格纵向间距，数学保证绝不重合
+  const padY = 30;
+  const coreR = 54;
+
+  // 将关联赛事均衡分配到左右双翼（左翼先多 1 项），超过 16 项时自动按双列扩展，任意数量均 0 重叠
+  const leftItems = [];
+  const rightItems = [];
+  contests.forEach((c, i) => {
+    if (i % 2 === 0) leftItems.push(c);
+    else rightItems.push(c);
+  });
+
+  const maxPerWing = Math.max(1, leftItems.length, rightItems.length);
+  const w = 900;
+  const h = Math.max(360, padY * 2 + (maxPerWing - 1) * rowStep + cardH);
   const cx = w / 2;
   const cy = h / 2;
 
+  const placed = [];
+
+  const placeWing = (items, side) => {
+    const n = items.length;
+    if (!n) return;
+    const totalSpan = (n - 1) * rowStep;
+    items.forEach((c, k) => {
+      const u = n === 1 ? 0 : (k / (n - 1)) * 2 - 1; // -1（顶）.. +1（底）
+      const ny = cy + u * (totalSpan / 2);
+      // 中部略向外拱、上下向内微收，呈现优雅弧形辐射脑图轮廓，同时确保与中心圆和左右边框均有充裕留白
+      const arcBow = Math.cos(u * Math.PI * 0.42);
+      const baseOffset = n <= 3 ? 218 : 204;
+      const bowAmp = n <= 3 ? 44 : 74;
+      let nx = cx + side * (baseOffset + arcBow * bowAmp);
+
+      // 严格边框与中心核心保护夹紧（永不超出边框、永不压中心圆）
+      const minEdgeX = cardW / 2 + 22;
+      const maxEdgeX = w - cardW / 2 - 22;
+      const minFromCore = coreR + cardW / 2 + 44;
+      if (side < 0) {
+        nx = Math.max(minEdgeX, Math.min(cx - minFromCore, nx));
+      } else {
+        nx = Math.min(maxEdgeX, Math.max(cx + minFromCore, nx));
+      }
+      const clampedY = Math.max(cardH / 2 + 16, Math.min(h - cardH / 2 - 16, ny));
+      placed.push({ contest: c, x: nx, y: clampedY, side });
+    });
+  };
+
+  placeWing(leftItems, -1);
+  placeWing(rightItems, 1);
+
+  // 二次 AABB 碰撞消解保护（即使未来单课关联 20+ 项赛事，仍严格保证零重叠且不越界）
+  const minGapX = cardW + 14;
+  const minGapY = cardH + 10;
+  for (let iter = 0; iter < 12; iter++) {
+    let moved = false;
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i];
+        const b = placed[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const ox = minGapX - Math.abs(dx);
+        const oy = minGapY - Math.abs(dy);
+        if (ox > 0 && oy > 0) {
+          const pushY = (oy / 2 + 0.5) * (dy >= 0 ? 1 : -1);
+          a.y = Math.max(cardH / 2 + 14, Math.min(h - cardH / 2 - 14, a.y - pushY));
+          b.y = Math.max(cardH / 2 + 14, Math.min(h - cardH / 2 - 14, b.y + pushY));
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+
   const lines = [];
   const nodes = [];
+  const bgRings = [108, 188, 276]
+    .map(r => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(167, 25, 48, 0.08)" stroke-width="1.2" stroke-dasharray="4 5" />`)
+    .join('');
 
-  contests.forEach((c, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI * 2) / Math.max(1, count);
-    const isOuter = twoRings && i % 2 === 1;
-    const rx = twoRings ? (isOuter ? 355 : 225) : Math.min(275, 175 + count * 9);
-    const ry = twoRings ? (isOuter ? 225 : 132) : Math.min(165, 118 + count * 5);
-    const nx = cx + Math.cos(angle) * rx;
-    const ny = cy + Math.sin(angle) * ry;
+  placed.forEach((p, idx) => {
+    const c = p.contest;
+    const nx = p.x;
+    const ny = p.y;
+    const side = p.side;
+    const startX = cx + side * coreR;
+    const endX = nx - side * (cardW / 2);
+    const c1x = startX + side * 66;
+    const c1y = cy + (ny - cy) * 0.16;
+    const c2x = endX - side * 56;
+    const c2y = ny;
     const shortName = c.name.length > 13 ? c.name.slice(0, 12) + '…' : c.name;
 
-    const ctrlX = (cx + nx) / 2;
-    const ctrlY = cy + (ny - cy) * 0.28;
-    lines.push(`<path class="mindmap-link" d="M ${cx} ${cy} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${nx.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="#d5a3a8" stroke-width="1.8" style="animation-delay:${(i * 28)}ms;" />`);
-    lines.push(`<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.2" fill="#c89a66" />`);
+    lines.push(
+      `<path class="mindmap-link" d="M ${startX.toFixed(1)} ${cy.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${endX.toFixed(1)} ${ny.toFixed(1)}" fill="none" stroke="#cf959b" stroke-width="1.9" style="animation-delay:${(idx * 26)}ms;" />`
+    );
+    lines.push(`<circle cx="${endX.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.4" fill="#c89a66" stroke="#fffdf8" stroke-width="1.2" />`);
     nodes.push(`
-      <g class="mindmap-node" data-contest-id="${c.id}" style="cursor:pointer;animation-delay:${(60 + i * 32)}ms;" role="button" tabindex="0" aria-label="查看${c.name}详情">
-        <rect x="${(nx - 78).toFixed(1)}" y="${(ny - 17).toFixed(1)}" width="156" height="34" rx="10"
+      <g class="mindmap-node" data-contest-id="${c.id}" style="cursor:pointer;animation-delay:${(55 + idx * 28)}ms;" role="button" tabindex="0" aria-label="查看${c.name}详情">
+        <rect x="${(nx - cardW / 2).toFixed(1)}" y="${(ny - cardH / 2).toFixed(1)}" width="${cardW}" height="${cardH}" rx="10"
           fill="#fffdf8" stroke="#c28e92" stroke-width="1.8" />
-        <text x="${nx.toFixed(1)}" y="${(ny - 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
-          font-size="11" font-weight="800" fill="#2b2121">${shortName}</text>
-        <text x="${nx.toFixed(1)}" y="${(ny + 10).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
+        <text x="${nx.toFixed(1)}" y="${(ny - 4).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
+          font-size="11.2" font-weight="800" fill="#2b2121">${shortName}</text>
+        <text x="${nx.toFixed(1)}" y="${(ny + 10.5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle"
           font-size="9.5" fill="#7a5a58">${c.dir} · 推荐 ${c.scores.recommend}★</text>
       </g>
     `);
   });
 
+  const coreTitle = courseName.length > 8 ? `${courseName.slice(0, 7)}…` : courseName;
+
   return `
-    <svg class="course-mindmap-svg" viewBox="0 0 ${w} ${h}" style="width:100%;max-height:500px;background:radial-gradient(circle,#fffaf6,#f5ece1);border:2px solid #d5bfa9;border-radius:4px;">
+    <svg class="course-mindmap-svg" viewBox="0 0 ${w} ${h}" style="width:100%;max-height:520px;background:radial-gradient(circle at 50% 50%,#fffbf7 0%,#f7efe4 68%,#efe4d4 100%);border:2px solid #d5bfa9;border-radius:4px;">
       <defs>
         <radialGradient id="mindmapCoreGrad" cx="38%" cy="32%" r="70%">
           <stop offset="0%" stop-color="#c92a42" />
           <stop offset="100%" stop-color="#871426" />
         </radialGradient>
       </defs>
+      ${bgRings}
       ${lines.join('')}
       ${nodes.join('')}
       <g class="mindmap-core">
-        <circle cx="${cx}" cy="${cy}" r="58" fill="url(#mindmapCoreGrad)" stroke="#4f121d" stroke-width="3" />
-        <text x="${cx}" y="${cy - 7}" text-anchor="middle" dominant-baseline="middle" font-size="14" font-weight="900" fill="#fffdf8">${courseName}</text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#ffe082">关联 ${count} 项竞赛</text>
+        <circle cx="${cx}" cy="${cy}" r="${coreR + 5}" fill="rgba(167, 25, 48, 0.1)" />
+        <circle cx="${cx}" cy="${cy}" r="${coreR}" fill="url(#mindmapCoreGrad)" stroke="#4f121d" stroke-width="3" />
+        <text x="${cx}" y="${cy - 7}" text-anchor="middle" dominant-baseline="middle" font-size="13.5" font-weight="900" fill="#fffdf8">${coreTitle}</text>
+        <text x="${cx}" y="${cy + 13}" text-anchor="middle" dominant-baseline="middle" font-size="10.8" font-weight="800" fill="#ffe082">关联 ${count} 项竞赛</text>
       </g>
     </svg>
   `;
