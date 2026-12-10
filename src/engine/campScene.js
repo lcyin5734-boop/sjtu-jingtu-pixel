@@ -33,10 +33,10 @@ import {
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
 
-const WALK_SPEED = 112; // 自然步行速度（约 2.8 格/秒），严格匹配 8 帧步幅告别滑行感
-const RUN_SPEED = 205;  // 双击 / 冲刺疾跑速度（约 5.1 格/秒）
-const WALK_CYCLE_PX = 62; // 步行完整 8 帧（左右两步）对应位移 62px（31px/步，约 3.6 步/秒）
-const RUN_CYCLE_PX = 84;  // 疾跑完整 8 帧（左右两步）对应位移 84px（42px/步，约 4.9 步/秒）
+const WALK_SPEED = 92;  // 舒缓自然步行速度（约 2.3 格/秒），脚步扎实落地不打滑
+const RUN_SPEED = 168;  // 双击 / 冲刺疾跑速度（约 4.2 格/秒）
+const WALK_CYCLE_PX = 44; // 步行完整 8 帧（左右两步）对应位移 44px（22px/步，约 4.2 步/秒）
+const RUN_CYCLE_PX = 60;  // 疾跑完整 8 帧（左右两步）对应位移 60px（30px/步，约 5.6 步/秒）
 const INTERACT_DURATION = 0.28; // 到达后播放约 280ms 互动跳跃动画再弹弹窗
 const PLAYER_RADIUS = 13; // 角色脚底碰撞半径（确保与任何贴图绝不穿模）
 

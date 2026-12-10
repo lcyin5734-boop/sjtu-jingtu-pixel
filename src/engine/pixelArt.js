@@ -692,7 +692,7 @@ export const HERO_SKINS = [
   { id: 'iceblue', name: '冰蓝星发少女', tag: '蕾丝卷发', desc: '白蕾丝发饰 · 冰蓝长卷发 · 蓝白围裙洋装' },
   { id: 'limebun', name: '青丝绯影', tag: '绯带蝶簪', desc: '浅青长发 · 绯红发带紫蝶簪 · 暗紫绯尾洋装' },
   { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' },
-  { id: 'jufufu', name: '橘福福', tag: '虎耳大尾', desc: '金橘长发 · 圆虎耳翠瞳 · 藏蓝蝴蝶结蓬松虎尾' }
+  { id: 'jufufu', name: '橘福福', tag: '橘猫希人', desc: '金橘长发 · 圆虎耳翠瞳 · 藏蓝蝴蝶结蓬松虎尾' }
 ];
 
 export const PET_SKINS = [
