@@ -1769,30 +1769,541 @@ html, body {
   width: 140px;
 }
 
-/* ==================== 小地图卡片网格 ==================== */
-.minimap-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+/* ==================== 营地藏宝图 / Treasure Map ==================== */
+.sub-modal-window.sub-modal-wide {
+  width: min(1280px, 96vw);
 }
 
-.minimap-loc-btn {
+.tm-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* ---- 地图木框与羊皮纸画布 ---- */
+.tm-map-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 228, 180, 0.06) 0 3px, transparent 3px 7px),
+    linear-gradient(180deg, #765334 0%, #5a3b22 48%, #432b18 100%);
+  border: 3px solid #2e1d10;
+  border-radius: 2px;
+  box-shadow:
+    4px 4px 0 rgba(31, 22, 12, 0.38),
+    inset 0 0 0 2px #a97b4c,
+    inset 0 0 0 4px #3b2614;
+}
+
+.tm-map-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 48 / 30;
+  overflow: hidden;
+  background: #e9d6a8;
+  border: 2px solid #5a3a1e;
+  image-rendering: pixelated;
+  isolation: isolate;
+}
+
+.tm-map-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 13% 17%, rgba(112, 75, 40, 0.12), transparent 31%),
+    radial-gradient(circle at 82% 68%, rgba(112, 75, 40, 0.14), transparent 37%),
+    radial-gradient(ellipse at 50% 48%, transparent 50%, rgba(73, 45, 23, 0.24) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 180px 180px;
+  mix-blend-mode: multiply;
+  opacity: 0.48;
+}
+
+.tm-map-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  shape-rendering: geometricPrecision;
+}
+
+.tm-svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.tm-svg-lg {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---- 地图上的地标图钉 ---- */
+.tm-pin {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, -100%);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 11px;
-  background: #fffdf4;
-  border: 2.5px solid #354739;
-  border-radius: 2px;
-  text-align: left;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  box-shadow: 2px 2px 0 #354739;
-  transition: transform 0.08s ease, background 0.1s ease;
+  font-family: var(--font-ui);
+  filter: drop-shadow(0 2px 0 rgba(46, 29, 16, 0.22));
+  transition: transform 0.08s steps(2, end);
 }
-.minimap-loc-btn:hover {
+
+.tm-pin-icon {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  background: #f6e9c7;
+  border: 2px solid #33210f;
+  box-shadow:
+    2px 2px 0 #33210f,
+    inset 0 0 0 1px #fff7df,
+    inset 0 -3px 0 rgba(122, 83, 42, 0.24);
+  transition: background 0.08s ease, transform 0.08s steps(2, end);
+}
+
+.tm-pin-main .tm-pin-icon {
+  width: 43px;
+  height: 43px;
+  background: #fff1c9;
+  border-width: 2.5px;
+  box-shadow:
+    3px 3px 0 #33210f,
+    inset 0 0 0 1px #fffdf1,
+    inset 0 -3px 0 rgba(122, 83, 42, 0.22);
+}
+
+.tm-pin-main .tm-svg {
+  width: 33px;
+  height: 33px;
+}
+
+.tm-pin-name {
+  margin-top: 2px;
+  padding: 1px 4px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: #33210f;
+  white-space: nowrap;
+  background: #f6e9c7;
+  border: 1.5px solid #33210f;
+  box-shadow: 1px 1px 0 #33210f;
+}
+
+.tm-pin-main .tm-pin-name {
+  font-size: 11.5px;
+  padding: 1px 6px;
+  background: #ffe9a8;
+}
+
+.tm-pin-num {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 2px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff8df;
+  background: var(--pin, #2d7ff9);
+  border: 1.5px solid #33210f;
+  box-shadow: 1px 1px 0 #33210f;
+}
+
+.tm-pin:hover,
+.tm-pin:focus-visible {
+  z-index: 40;
+  outline: none;
+  transform: translate(-50%, -100%) translateY(-2px);
+}
+
+.tm-pin:hover .tm-pin-icon,
+.tm-pin:focus-visible .tm-pin-icon {
+  background: #fffbdd;
+}
+
+.tm-pin-tip {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  z-index: 45;
+  width: 192px;
+  transform: translate(-50%, 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  text-align: left;
+  color: #33210f;
+  background: #fff8df;
+  border: 2px solid #33210f;
+  box-shadow: 3px 3px 0 rgba(51, 33, 15, 0.9);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.1s ease, transform 0.1s steps(2, end);
+}
+
+.tm-pin-low .tm-pin-tip {
+  top: auto;
+  bottom: calc(100% + 9px);
+  transform: translate(-50%, -4px);
+}
+
+.tm-pin:hover .tm-pin-tip,
+.tm-pin:focus-visible .tm-pin-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.tm-pin-tip strong {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.tm-pin-tip em {
+  font-style: normal;
+  font-size: 10px;
+  color: #7a5a3a;
+}
+
+.tm-pin-tip > span {
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px dashed #c8ae7c;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #a71930;
+}
+
+/* ---- 起点、思源门与帐篷 ---- */
+.tm-you {
+  position: absolute;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.tm-you-ring {
+  position: absolute;
+  inset: 3px;
+  border: 2px dashed #a71930;
+  border-radius: 50%;
+  animation: tmPulse 2.2s steps(10, end) infinite;
+}
+
+.tm-you-x {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  color: #c92a2a;
+  text-shadow: 2px 2px 0 #f2e3b9, -1px -1px 0 #f2e3b9;
+}
+
+.tm-you-label {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff8df;
+  white-space: nowrap;
+  background: #a71930;
+  border: 1.5px solid #33210f;
+  box-shadow: 1px 1px 0 #33210f;
+}
+
+.tm-landmark {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.tm-landmark-icon {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(2px 2px 0 rgba(51, 33, 15, 0.25));
+}
+
+.tm-landmark-label {
+  margin-top: 1px;
+  padding: 1px 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #5a3a1e;
+  white-space: nowrap;
+  background: rgba(246, 233, 199, 0.86);
+  border: 1.5px solid #8a6335;
+  box-shadow: 1px 1px 0 rgba(51, 33, 15, 0.45);
+}
+
+.tm-map-note {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 8;
+  padding: 3px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f8e7b7;
+  background: rgba(51, 33, 15, 0.82);
+  border: 1.5px solid #2e1d10;
+  box-shadow: 1px 1px 0 rgba(252, 238, 191, 0.24);
+}
+
+@keyframes tmPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.2); opacity: 0.35; }
+}
+
+/* ---- 右侧藏宝图索引 ---- */
+.tm-index {
+  flex: 0 0 292px;
+  width: 292px;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 8px 9px 7px;
+  background:
+    radial-gradient(circle at 22% 8%, rgba(255, 255, 255, 0.55), transparent 38%),
+    repeating-linear-gradient(0deg, rgba(120, 88, 46, 0.035) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #f8eed6 0%, #f1e3c2 100%);
+  border: 2.5px solid #4b321f;
+  border-radius: 2px;
+  box-shadow:
+    4px 4px 0 rgba(31, 22, 12, 0.3),
+    inset 0 0 0 2px rgba(255, 252, 235, 0.62),
+    inset 0 0 22px rgba(122, 83, 42, 0.15);
+  scrollbar-width: thin;
+  scrollbar-color: #9a7242 #e9d9b6;
+}
+
+.tm-index-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2.5px solid #4b321f;
+}
+
+.tm-index-compass {
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  color: #f5d36c;
+  background: #9e1b32;
+  border: 2px solid #3b2a18;
+  box-shadow: 2px 2px 0 #3b2a18, inset 0 0 0 1px rgba(255, 244, 190, 0.38);
+}
+
+.tm-index-head > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tm-index-head strong {
+  font-size: 14.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #33210f;
+  letter-spacing: 0.03em;
+}
+
+.tm-index-head em {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #8a6335;
+}
+
+.tm-index-tip {
+  margin: 5px 0 1px;
+  padding: 3px 5px;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: #5b3b1e;
+  background: #fff3c4;
+  border: 1.5px solid #c8a24a;
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 235, 0.65);
+}
+
+.tm-index-group {
+  margin-top: 4px;
+}
+
+.tm-index-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 2px;
+  padding: 1px 0 2px;
+  border-bottom: 2px dashed #c8ae7c;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #4b321f;
+}
+
+.tm-index-group-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tm-index-group-head > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: var(--gc, #9e1b32);
+  border: 1.5px solid #3b2a18;
+  transform: rotate(45deg);
+}
+
+.tm-index-group-head em {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 700;
+  color: #8a6335;
+  white-space: nowrap;
+}
+
+.tm-index-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px 4px;
+}
+
+.tm-index-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 3px;
+  text-align: left;
+  font-family: var(--font-ui);
+  color: #33210f;
+  background: rgba(255, 250, 232, 0.42);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: background 0.08s ease, transform 0.08s steps(2, end);
+}
+
+.tm-index-item:hover,
+.tm-index-item:focus-visible {
+  outline: none;
+  background: #fff8df;
+  border-color: #4b321f;
+  box-shadow: 2px 2px 0 rgba(75, 50, 31, 0.55);
   transform: translate(-1px, -1px);
-  background: #f5efd6;
-  box-shadow: 3px 3px 0 #354739;
+}
+
+.tm-index-num {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff8df;
+  background: var(--c, #2d7ff9);
+  border: 1.5px solid #3b2a18;
+  box-shadow: 1px 1px 0 #3b2a18;
+}
+
+.tm-index-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.22;
+}
+
+.tm-index-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.tm-index-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  line-height: 1.15;
+  color: #7a5a3a;
+}
+
+.tm-index-foot {
+  margin-top: auto;
+  padding-top: 5px;
+  border-top: 1.5px dashed #c8ae7c;
+  text-align: center;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #6b4a2d;
+}
+
+.tm-index-foot span {
+  font-size: 8px;
+  font-weight: 600;
+  color: #9a7b54;
+  letter-spacing: 0;
 }
 
 /* ==================== Toast 播报 ==================== */
@@ -2079,5 +2590,78 @@ html, body {
   .modal-window {
     width: 98vw;
     height: 92vh;
+  }
+}
+
+/* ==================== �ر�ͼ��Ӧʽ ==================== */
+@media (max-width: 980px) {
+  .tm-layout {
+    flex-direction: column;
+  }
+  .tm-index {
+    flex: 0 0 auto;
+    width: 100%;
+    max-height: none;
+  }
+}
+
+@media (max-width: 740px) {
+  .sub-modal-window.sub-modal-wide {
+    width: 98vw;
+  }
+  .tm-pin-icon {
+    width: 29px;
+    height: 29px;
+  }
+  .tm-pin-main .tm-pin-icon {
+    width: 35px;
+    height: 35px;
+  }
+  .tm-svg {
+    width: 21px;
+    height: 21px;
+  }
+  .tm-pin-main .tm-svg {
+    width: 27px;
+    height: 27px;
+  }
+  .tm-pin-name {
+    font-size: 9px;
+    padding: 1px 3px;
+  }
+  .tm-pin-num {
+    top: -6px;
+    right: -6px;
+    min-width: 15px;
+    height: 15px;
+    font-size: 8px;
+  }
+  .tm-map-note {
+    display: none;
+  }
+  .tm-you {
+    width: 34px;
+    height: 34px;
+  }
+  .tm-you-x {
+    font-size: 20px;
+  }
+  .tm-you-label {
+    font-size: 8.5px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tm-pin-name {
+    display: none;
+  }
+  .tm-pin {
+    transform: translate(-50%, -100%);
+  }
+  .tm-index-items {
+    grid-template-columns: 1fr;
+  }
+  .tm-index-group-head em {
+    display: none;
   }
 }
