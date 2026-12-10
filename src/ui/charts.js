@@ -1,11 +1,21 @@
 // 纯 SVG 交互图表组件：六维能力雷达图、课程-赛事径向脑图、交大获奖环形图、左上角像素骑士头像
 
 import { RADAR_AXES } from '../data/courses.js';
-import { drawHero, drawPet } from '../engine/pixelArt.js';
+import { drawHero, drawOrangeCatHead, drawPet } from '../engine/pixelArt.js';
 
 const customImgCache = new Map();
 
 function drawHeroPortraitGrid(ctx, size, skin) {
+  if (skin === 'jufufu') {
+    ctx.fillStyle = '#fff1d8';
+    ctx.fillRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size / 2, size * 1.38);
+    ctx.scale(size / 30, size / 30);
+    drawOrangeCatHead(ctx);
+    ctx.restore();
+    return;
+  }
   const s = size / 22;
   const px = (x, y, w, h, color) => {
     ctx.fillStyle = color;

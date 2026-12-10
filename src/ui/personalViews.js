@@ -45,7 +45,7 @@ export function renderCustomizeView(container, state, actions) {
     <div class="section-card">
       <div class="section-card-title">
         <span>🧑 更改主角形象（实时切换营地探索小人）</span>
-        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">4 款像素角色 · 含四向行走与冲刺动画</span>
+        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">${HERO_SKINS.length} 款像素角色 · 含四向行走与冲刺动画</span>
       </div>
       <div class="skin-card-grid">
         ${HERO_SKINS.map(h => {
@@ -98,7 +98,7 @@ export function renderCustomizeView(container, state, actions) {
         </div>
       </div>
       <div style="font-size:12px;color:#5b6d5b;margin-bottom:10px;">
-        默认随主角自动切换，也可下方任选 10 款像素角色/宠物作为独立头像，或上传自己的图片（仅存于本机浏览器）。
+        默认随主角自动切换，也可下方任选 ${HERO_SKINS.length + PET_SKINS.length} 款像素角色/宠物作为独立头像，或上传自己的图片（仅存于本机浏览器）。
       </div>
       <div class="avatar-preset-grid">
         ${avatarPresets.map(item => {
@@ -494,35 +494,354 @@ export function renderProgressAndSettingsView(container, state, actions) {
   });
 }
 
-export function renderMinimapHtml(hotspots) {
-  const groups = [
-    { title: '🌀 探索 · 北侧竞赛副本', filter: h => h.id.startsWith('portal-') },
-    { title: '📚 技能库 · 西侧课程与路线', filter: h => h.id.startsWith('skill-') },
-    { title: '📌 交大参考 · 东侧公告板与战绩', filter: h => h.id.startsWith('sjtu-') }
-  ];
+/* ==================== 营地藏宝图（小地图） ==================== */
+const TREASURE_GROUPS = [
+  {
+    id: 'dungeon',
+    title: '北岭 · 竞赛副本群',
+    subtitle: '7 座副本传送门',
+    color: '#22b8cf',
+    filter: h => h.id.startsWith('portal-')
+  },
+  {
+    id: 'skill',
+    title: '西林 · 技能库',
+    subtitle: '3 处课程与路线营地',
+    color: '#9c36b5',
+    filter: h => h.id.startsWith('skill-')
+  },
+  {
+    id: 'sjtu',
+    title: '东岗 · 交大参考',
+    subtitle: '公告板与荣誉奖杯柜',
+    color: '#d9480f',
+    filter: h => h.id.startsWith('sjtu-')
+  }
+];
 
-  return `
-    <div style="margin-bottom:12px;font-size:13px;color:#4a5568;background:#fff9db;border:1.5px solid #ffd43b;border-radius:8px;padding:10px 12px;">
-      💡 点击下方任意营地地标后，弹窗会收起并<strong>驱动小人沿土路走向该建筑</strong>，走到门口后再自动打开对应功能界面！
-    </div>
-    ${groups.map(g => `
-      <div class="section-card">
-        <div class="section-card-title"><span>${g.title}</span></div>
-        <div class="minimap-grid">
-          ${hotspots.filter(g.filter).map(h => `
-            <button type="button" class="minimap-loc-btn" data-walk-hotspot="${h.id}">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <strong style="font-size:14px;color:#182338;">${escapeHtml(h.label)}</strong>
-                <span style="width:10px;height:10px;border-radius:50%;background:${h.color || '#2d7ff9'};"></span>
-              </div>
-              <span style="font-size:12px;color:#4a5568;">${escapeHtml(h.sublabel || '')}</span>
+const TREASURE_PIN_SHORT = {
+  'portal-all': '主副本',
+  'portal-algo': '算法',
+  'portal-data': '数据',
+  'portal-hw': '硬件',
+  'portal-eng': '工程',
+  'portal-sec': '网安',
+  'portal-innov': '科创',
+  'skill-match': '书摊',
+  'skill-analysis': '星图',
+  'skill-routes': '导师',
+  'sjtu-board': '留言板',
+  'sjtu-results': '奖杯柜'
+};
+
+function treasurePinIcon(h) {
+  const c = h.color || '#2d7ff9';
+  const common = 'class="tm-svg" viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges"';
+  if (h.id === 'skill-match') {
+    return `<svg ${common}>
+      <rect x="1" y="15" width="18" height="3" fill="#3b2a18"/>
+      <polygon points="10,2 2,15 18,15" fill="#8f3fb0"/>
+      <polygon points="10,2 10,15 2,15" fill="#b25ac9"/>
+      <rect x="9" y="8" width="2" height="7" fill="#3d1d4f"/>
+      <rect x="9" y="1" width="2" height="4" fill="#f2cf66"/>
+      <rect x="2" y="14" width="16" height="2" fill="#3d1d4f"/>
+      <rect x="12" y="6" width="3" height="1" fill="#f6e6ff" opacity=".45"/>
+    </svg>`;
+  }
+  if (h.id === 'skill-analysis') {
+    return `<svg ${common}>
+      <rect x="2" y="13" width="2" height="5" fill="#4e3520"/>
+      <rect x="16" y="13" width="2" height="5" fill="#4e3520"/>
+      <rect x="1" y="9" width="18" height="4" fill="#6b4a2d"/>
+      <rect x="2" y="8" width="16" height="3" fill="#2d7ff9"/>
+      <rect x="3" y="9" width="14" height="1" fill="#74c0fc"/>
+      <circle cx="10" cy="9" r="3" fill="#1b56b8"/>
+      <polygon points="10,6.4 10.7,8.2 12.6,8.2 11.1,9.4 11.7,11.3 10,10.1 8.3,11.3 8.9,9.4 7.4,8.2 9.3,8.2" fill="#f5d36c"/>
+      <rect x="9" y="12" width="2" height="2" fill="#6b4a2d"/>
+    </svg>`;
+  }
+  if (h.id === 'skill-routes') {
+    return `<svg ${common}>
+      <rect x="3" y="15" width="14" height="4" fill="#3b5bdb"/>
+      <rect x="4" y="7" width="12" height="9" fill="#f1c27d"/>
+      <rect x="3" y="4" width="14" height="5" fill="#5c7cfa"/>
+      <rect x="5" y="2" width="10" height="3" fill="#3b5bdb"/>
+      <rect x="6" y="10" width="2" height="2" fill="#26332a"/>
+      <rect x="12" y="10" width="2" height="2" fill="#26332a"/>
+      <rect x="8" y="13" width="4" height="1" fill="#b5651d"/>
+      <rect x="9" y="16" width="2" height="3" fill="#f2cf66"/>
+    </svg>`;
+  }
+  if (h.id === 'sjtu-board') {
+    return `<svg ${common}>
+      <rect x="3" y="14" width="3" height="5" fill="#5b3b1e"/>
+      <rect x="14" y="14" width="3" height="5" fill="#5b3b1e"/>
+      <rect x="1" y="3" width="18" height="12" fill="#5b3b1e"/>
+      <rect x="2" y="4" width="16" height="10" fill="#c99a5b"/>
+      <rect x="4" y="6" width="5" height="4" fill="#fff9e6"/>
+      <rect x="11" y="5" width="5" height="5" fill="#ffe066"/>
+      <rect x="6" y="11" width="7" height="2" fill="#e8f5e9"/>
+      <rect x="6" y="6" width="1" height="1" fill="#e03131"/>
+      <rect x="13" y="5" width="1" height="1" fill="#2d7ff9"/>
+    </svg>`;
+  }
+  if (h.id === 'sjtu-results') {
+    return `<svg ${common}>
+      <rect x="3" y="16" width="14" height="3" fill="#5b3b1e"/>
+      <rect x="5" y="14" width="10" height="2" fill="#8a5a2b"/>
+      <rect x="7" y="11" width="6" height="3" fill="#f2cf66"/>
+      <path d="M5 4h10v4c0 3.2-2 5.5-5 5.5S5 11.2 5 8z" fill="#f5d36c" stroke="#8a5a2b" stroke-width="1"/>
+      <rect x="3" y="4" width="2" height="4" fill="#f5d36c" stroke="#8a5a2b" stroke-width="1"/>
+      <rect x="15" y="4" width="2" height="4" fill="#f5d36c" stroke="#8a5a2b" stroke-width="1"/>
+      <rect x="8" y="5" width="4" height="2" fill="#fff8d0"/>
+    </svg>`;
+  }
+  return `<svg ${common}>
+    <rect x="2" y="7" width="16" height="12" fill="#3b3a44"/>
+    <rect x="3" y="8" width="14" height="11" fill="#8a8798"/>
+    <rect x="4" y="9" width="12" height="10" fill="#6b6878"/>
+    <rect x="6" y="9" width="8" height="10" fill="${c}"/>
+    <rect x="8" y="10" width="4" height="9" fill="#fff" opacity=".28"/>
+    <rect x="6" y="12" width="8" height="2" fill="#fff" opacity=".2"/>
+    <rect x="1" y="5" width="18" height="2" fill="#2a2933"/>
+    <rect x="5" y="3" width="10" height="2" fill="#2a2933"/>
+    <rect x="7" y="1" width="6" height="2" fill="#2a2933"/>
+  </svg>`;
+}
+
+function treasureLandmarkIcon(kind) {
+  const common = 'class="tm-svg tm-svg-lg" viewBox="0 0 20 20" aria-hidden="true" shape-rendering="crispEdges"';
+  if (kind === 'gate') {
+    return `<svg ${common}>
+      <rect x="1" y="14" width="4" height="5" fill="#c9a065" stroke="#5b3b1e"/>
+      <rect x="15" y="14" width="4" height="5" fill="#c9a065" stroke="#5b3b1e"/>
+      <polygon points="1,8 19,8 16,5 4,5" fill="#d63b4a"/>
+      <rect x="1" y="8" width="18" height="3" fill="#a71930"/>
+      <rect x="7" y="11" width="6" height="8" fill="#5b1a26"/>
+      <rect x="9" y="9" width="2" height="3" fill="#f2cf66"/>
+      <rect x="2" y="6" width="16" height="1" fill="#f2cf66"/>
+      <rect x="3" y="12" width="3" height="2" fill="#f2cf66"/>
+      <rect x="14" y="12" width="3" height="2" fill="#f2cf66"/>
+    </svg>`;
+  }
+  return `<svg ${common}>
+    <rect x="1" y="16" width="18" height="3" fill="#3b2a18"/>
+    <polygon points="10,3 2,16 18,16" fill="#d9822b"/>
+    <polygon points="10,3 10,16 2,16" fill="#f0a04b"/>
+    <rect x="9" y="9" width="2" height="7" fill="#6b3a16"/>
+    <rect x="2" y="15" width="16" height="2" fill="#6b3a16"/>
+    <rect x="12" y="6" width="3" height="1" fill="#ffe8c9" opacity=".55"/>
+  </svg>`;
+}
+
+export function renderMinimapHtml(hotspots) {
+  let serial = 0;
+  const numbered = new Map();
+  for (const group of TREASURE_GROUPS) {
+    for (const h of hotspots.filter(group.filter)) {
+      serial += 1;
+      numbered.set(h.id, String(serial).padStart(2, '0'));
+    }
+  }
+
+  const pins = hotspots.map(h => {
+    const left = ((h.tileX + 0.5) / 48 * 100).toFixed(2);
+    const top = ((h.tileY + 0.5) / 30 * 100).toFixed(2);
+    const num = numbered.get(h.id) || '--';
+    const short = TREASURE_PIN_SHORT[h.id] || h.label;
+    return `
+      <button type="button" class="tm-pin ${h.id === 'portal-all' ? 'tm-pin-main' : ''} ${h.tileY >= 20 ? 'tm-pin-low' : ''}"
+        style="left:${left}%;top:${top}%;--pin:${h.color || '#2d7ff9'};"
+        data-walk-hotspot="${h.id}"
+        aria-label="${escapeHtml(h.label)}：${escapeHtml(h.sublabel || '')}，点击让小人前往">
+        <span class="tm-pin-icon">${treasurePinIcon(h)}</span>
+        <span class="tm-pin-name">${escapeHtml(short)}</span>
+        <span class="tm-pin-num">${num}</span>
+        <span class="tm-pin-tip" role="tooltip">
+          <strong>${escapeHtml(h.label)}</strong>
+          <em>${escapeHtml(h.sublabel || '')}</em>
+          <span>点击，小人沿土路前往 →</span>
+        </span>
+      </button>`;
+  }).join('');
+
+  const indexGroups = TREASURE_GROUPS.map(group => {
+    const items = hotspots.filter(group.filter);
+    return `
+      <div class="tm-index-group" style="--gc:${group.color};">
+        <div class="tm-index-group-head">
+          <span>${group.title}</span>
+          <em>${group.subtitle}</em>
+        </div>
+        <div class="tm-index-items">
+          ${items.map(h => `
+            <button type="button" class="tm-index-item" data-walk-hotspot="${h.id}" style="--c:${h.color || '#2d7ff9'};"
+              aria-label="${escapeHtml(h.label)}，点击让小人前往">
+              <span class="tm-index-num">${numbered.get(h.id)}</span>
+              <span class="tm-index-copy">
+                <strong>${escapeHtml(h.label)}</strong>
+                <small>${escapeHtml(h.sublabel || '')}</small>
+              </span>
             </button>
           `).join('')}
         </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="tm-shell">
+      <div class="tm-layout">
+        <div class="tm-map-frame">
+          <div class="tm-map-canvas">
+            <svg class="tm-map-art" viewBox="0 0 48 30" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <pattern id="tmRoadTex" width="1.5" height="1.5" patternUnits="userSpaceOnUse">
+                  <rect width="1.5" height="1.5" fill="#cba268"/>
+                  <rect x="0.25" y="0.35" width="0.22" height="0.22" fill="#b3864f"/>
+                  <rect x="1.02" y="0.98" width="0.22" height="0.22" fill="#ddba83"/>
+                  <rect x="0.72" y="0.62" width="0.14" height="0.14" fill="#a77a45"/>
+                </pattern>
+                <pattern id="tmPineTex" width="2" height="2" patternUnits="userSpaceOnUse">
+                  <rect width="2" height="2" fill="#8d9d66"/>
+                  <polygon points="1,0.1 0.3,1.45 1.7,1.45" fill="#4f6337"/>
+                  <polygon points="1,0.5 0.55,1.3 1.45,1.3" fill="#627a43"/>
+                  <rect x="0.86" y="1.4" width="0.28" height="0.4" fill="#5b3b1e"/>
+                </pattern>
+                <pattern id="tmGrassTex" width="3" height="3" patternUnits="userSpaceOnUse">
+                  <path d="M0.8 2.4l0.4-0.9M1.5 2.5l0.2-0.6M2.3 2.2l-0.3-0.7" stroke="#87975a" stroke-width="0.16" opacity="0.55"/>
+                </pattern>
+              </defs>
+
+              <rect width="48" height="30" fill="#e9d6a8"/>
+              <path d="M3 3h42v24H3z" fill="#dfc895" opacity="0.4"/>
+              <rect x="3" y="2" width="42" height="26" fill="url(#tmGrassTex)" opacity="0.42"/>
+
+              <!-- 林地边缘：像素松树林带 -->
+              <rect x="0" y="0" width="48" height="2.15" fill="url(#tmPineTex)"/>
+              <rect x="0" y="27.85" width="48" height="2.15" fill="url(#tmPineTex)"/>
+              <rect x="0" y="2" width="2.15" height="26" fill="url(#tmPineTex)"/>
+              <rect x="45.85" y="2" width="2.15" height="26" fill="url(#tmPineTex)"/>
+
+              <!-- 草地色块 -->
+              <path d="M3 4h15l-2 3 2 3-1 3H4z" fill="#b6c384" opacity="0.32"/>
+              <path d="M31 4h14v8h-6l-2 2-3-2h-3z" fill="#b6c384" opacity="0.32"/>
+              <path d="M3 13h8l2 2-1 4H3z" fill="#b6c384" opacity="0.26"/>
+              <path d="M24 20h21v7H24z" fill="#b6c384" opacity="0.26"/>
+
+              <!-- 暖沙土路网（与营地首页同布局） -->
+              <g stroke="#8a6335" stroke-width="0.26" shape-rendering="crispEdges">
+                <rect x="23" y="8" width="3" height="16" fill="url(#tmRoadTex)"/>
+                <rect x="10" y="9" width="29" height="2" fill="url(#tmRoadTex)"/>
+                <rect x="11" y="17" width="28" height="2" fill="url(#tmRoadTex)"/>
+                <rect x="10" y="15" width="4" height="9" fill="url(#tmRoadTex)"/>
+                <rect x="35" y="16" width="4" height="7" fill="url(#tmRoadTex)"/>
+                <rect x="21" y="16" width="7" height="5" fill="url(#tmRoadTex)"/>
+              </g>
+
+              <!-- 主干道上的碎石与路标 -->
+              <g fill="#9a7242" opacity="0.75">
+                <rect x="23.4" y="9.2" width="0.3" height="0.3"/>
+                <rect x="25.1" y="12.5" width="0.3" height="0.3"/>
+                <rect x="23.3" y="15.6" width="0.3" height="0.3"/>
+                <rect x="25.0" y="19.8" width="0.3" height="0.3"/>
+                <rect x="12.2" y="9.45" width="0.3" height="0.3"/>
+                <rect x="18.6" y="10.2" width="0.3" height="0.3"/>
+                <rect x="31.4" y="9.35" width="0.3" height="0.3"/>
+                <rect x="14.2" y="17.4" width="0.3" height="0.3"/>
+                <rect x="22.6" y="18.4" width="0.3" height="0.3"/>
+                <rect x="30.8" y="18.3" width="0.3" height="0.3"/>
+              </g>
+
+              <!-- 虚线引导路径 -->
+              <g fill="none" stroke="#8d3b2f" stroke-width="0.22" stroke-dasharray="0.6 0.5" opacity="0.66">
+                <path d="M24.5 18V10"/>
+                <path d="M24.5 18H12.5"/>
+                <path d="M24.5 18H37"/>
+              </g>
+
+              <!-- 区域名水印 -->
+              <g fill="#6b4a2d" opacity="0.42" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-weight="700">
+                <text x="29.3" y="13.3" font-size="0.95" letter-spacing="0.22">北岭 · 副本回廊</text>
+                <text x="4.9" y="17.4" font-size="0.85" letter-spacing="0.16" transform="rotate(-90 4.9 17.4)">西林 · 技能库</text>
+                <text x="43.4" y="20.4" font-size="0.85" letter-spacing="0.16" transform="rotate(90 43.4 20.4)">东岗 · 参考区</text>
+                <text x="24.5" y="24.3" font-size="0.78" text-anchor="middle" letter-spacing="0.14">思源广场</text>
+              </g>
+
+              <!-- 指南针 -->
+              <g transform="translate(43.6,5.2)" stroke="#6b4a2d" stroke-width="0.18">
+                <circle r="2.65" fill="#f2e3b9" opacity="0.95"/>
+                <circle r="2.0" fill="none" stroke-dasharray="0.35 0.28"/>
+                <polygon points="0,-3.45 0.62,-0.55 2.55,0 0.62,0.55 0,3.45 -0.62,0.55 -2.55,0 -0.62,-0.55" fill="#9e1b32"/>
+                <polygon points="0,-3.45 0.62,-0.55 0,0" fill="#f5d36c"/>
+                <polygon points="0,3.45 -0.62,0.55 0,0" fill="#c98a63"/>
+                <text x="0" y="-3.0" font-size="0.62" text-anchor="middle" fill="#6b4a2d" stroke="none" font-weight="900">N</text>
+              </g>
+
+              <!-- 地图铭牌 -->
+              <g transform="translate(2.2,25.15)">
+                <rect x="0" y="0" width="15.2" height="3.25" fill="#f2e3b9" fill-opacity="0.94" stroke="#6b4a2d" stroke-width="0.22"/>
+                <rect x="0.3" y="0.3" width="14.6" height="2.65" fill="none" stroke="#b08a55" stroke-width="0.12"/>
+                <text x="0.65" y="1.22" font-size="0.78" font-weight="800" fill="#5a3a1e" font-family="PingFang SC, Microsoft YaHei, sans-serif" letter-spacing="0.08">交大竞途 · 营地藏宝图</text>
+                <text x="0.65" y="2.52" font-size="0.42" fill="#7a5a3a" font-family="ui-monospace, Consolas, monospace" letter-spacing="0.12">CONTEST ATLAS · SJTU CAMP · 2026</text>
+              </g>
+
+              <!-- 手绘小树点缀（银杏/松树） -->
+              <g shape-rendering="crispEdges">
+                <g transform="translate(5.2,5.0)">
+                  <rect x="0.8" y="1.4" width="0.4" height="1.2" fill="#6b4a2d"/>
+                  <rect x="0.25" y="0.35" width="1.5" height="1.25" fill="#c9a63c"/>
+                  <rect x="0.55" y="0.05" width="0.9" height="1.55" fill="#e0bf52"/>
+                </g>
+                <g transform="translate(40.3,22.4)">
+                  <rect x="0.8" y="1.4" width="0.4" height="1.2" fill="#6b4a2d"/>
+                  <rect x="0.25" y="0.35" width="1.5" height="1.25" fill="#c9a63c"/>
+                  <rect x="0.55" y="0.05" width="0.9" height="1.55" fill="#e0bf52"/>
+                </g>
+                <g transform="translate(9.0,24.1)">
+                  <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
+                  <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
+                </g>
+                <g transform="translate(38.2,4.1)">
+                  <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
+                  <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
+                </g>
+              </g>
+            </svg>
+
+            <div class="tm-you" style="left:50.00%;top:61.67%;">
+              <span class="tm-you-ring"></span>
+              <span class="tm-you-x">✕</span>
+              <span class="tm-you-label">你在这里</span>
+            </div>
+
+            ${pins}
+
+            <div class="tm-landmark" style="left:50.00%;top:85.00%;">
+              <span class="tm-landmark-icon">${treasureLandmarkIcon('gate')}</span>
+              <span class="tm-landmark-label">思源门</span>
+            </div>
+            <div class="tm-landmark" style="left:68.75%;top:85.00%;">
+              <span class="tm-landmark-icon">${treasureLandmarkIcon('tent')}</span>
+              <span class="tm-landmark-label">营地帐篷</span>
+            </div>
+
+            <div class="tm-map-note">🗺 点击地标 → 小人沿土路出发 · 双击地图可加速</div>
+          </div>
+        </div>
+
+        <aside class="tm-index">
+          <div class="tm-index-head">
+            <span class="tm-index-compass">✦</span>
+            <span>
+              <strong>藏宝图索引</strong>
+              <em>点击任意入口，即刻启程</em>
+            </span>
+          </div>
+          <p class="tm-index-tip">弹窗会收起，小人沿土路走到门口后，自动打开对应功能界面。</p>
+          ${indexGroups}
+          <div class="tm-index-foot">竞途 CONTEST ATLAS · 2026<br><span>课程作品 · 非学校官方服务</span></div>
+        </aside>
       </div>
-    `).join('')}
-    <div style="text-align:center;font-size:12px;color:#6c757d;margin-top:8px;">
-      竞途 CONTEST ATLAS · 2026 ｜ 课程作品 · 非学校官方服务
     </div>
   `;
 }
