@@ -635,9 +635,9 @@ function treasureLandmarkIcon(kind) {
 }
 
 const TREASURE_PIN_POS = {
-  'skill-match': { left: 19.0, top: 45.5 },
-  'skill-analysis': { left: 19.0, top: 62.5 },
-  'skill-routes': { left: 23.5, top: 79.0 }
+  'skill-match': { left: 20.5, top: 47.0 },
+  'skill-analysis': { left: 20.5, top: 62.5 },
+  'skill-routes': { left: 26.5, top: 75.5 }
 };
 
 export function renderMinimapHtml(hotspots) {
@@ -652,8 +652,8 @@ export function renderMinimapHtml(hotspots) {
 
   const pins = hotspots.map(h => {
     const customPos = TREASURE_PIN_POS[h.id];
-    const leftNum = customPos ? customPos.left : (h.tileX + 0.5) / 48 * 100;
-    const topNum = customPos ? customPos.top : (h.tileY + 0.5) / 30 * 100;
+    const leftNum = customPos ? customPos.left : (h.tileX + 0.5) / 40 * 100;
+    const topNum = customPos ? customPos.top : (h.tileY + 0.5) / 26 * 100;
     const left = leftNum.toFixed(2);
     const top = topNum.toFixed(2);
     const num = numbered.get(h.id) || '--';
@@ -708,7 +708,7 @@ export function renderMinimapHtml(hotspots) {
       <div class="tm-layout">
         <div class="tm-map-frame">
           <div class="tm-map-canvas">
-            <svg class="tm-map-art" viewBox="0 0 48 30" preserveAspectRatio="none" aria-hidden="true">
+            <svg class="tm-map-art" viewBox="0 0 40 26" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <pattern id="tmRoadTex" width="1.5" height="1.5" patternUnits="userSpaceOnUse">
                   <rect width="1.5" height="1.5" fill="#cba268"/>
@@ -716,114 +716,113 @@ export function renderMinimapHtml(hotspots) {
                   <rect x="1.02" y="0.98" width="0.22" height="0.22" fill="#ddba83"/>
                   <rect x="0.72" y="0.62" width="0.14" height="0.14" fill="#a77a45"/>
                 </pattern>
-                <pattern id="tmPineTex" width="2" height="2" patternUnits="userSpaceOnUse">
-                  <rect width="2" height="2" fill="#8d9d66"/>
-                  <polygon points="1,0.1 0.3,1.45 1.7,1.45" fill="#4f6337"/>
-                  <polygon points="1,0.5 0.55,1.3 1.45,1.3" fill="#627a43"/>
-                  <rect x="0.86" y="1.4" width="0.28" height="0.4" fill="#5b3b1e"/>
+                <pattern id="tmPineTex" width="1.8" height="1.8" patternUnits="userSpaceOnUse">
+                  <rect width="1.8" height="1.8" fill="#7c9058"/>
+                  <polygon points="0.9,0.08 0.22,1.3 1.58,1.3" fill="#3f592c"/>
+                  <polygon points="0.9,0.42 0.45,1.18 1.35,1.18" fill="#557539"/>
+                  <rect x="0.78" y="1.26" width="0.24" height="0.36" fill="#5b3b1e"/>
                 </pattern>
                 <pattern id="tmGrassTex" width="3" height="3" patternUnits="userSpaceOnUse">
                   <path d="M0.8 2.4l0.4-0.9M1.5 2.5l0.2-0.6M2.3 2.2l-0.3-0.7" stroke="#87975a" stroke-width="0.16" opacity="0.55"/>
                 </pattern>
               </defs>
 
-              <rect width="48" height="30" fill="#e9d6a8"/>
-              <path d="M3 3h42v24H3z" fill="#dfc895" opacity="0.4"/>
-              <rect x="3" y="2" width="42" height="26" fill="url(#tmGrassTex)" opacity="0.42"/>
+              <rect width="40" height="26" fill="#e9d6a8"/>
+              <path d="M3 3h34v20H3z" fill="#dfc895" opacity="0.4"/>
+              <rect x="3" y="2.5" width="34" height="21" fill="url(#tmGrassTex)" opacity="0.42"/>
 
-              <!-- 林地边缘：像素松树林带 -->
-              <rect x="0" y="0" width="48" height="2.15" fill="url(#tmPineTex)"/>
-              <rect x="0" y="27.85" width="48" height="2.15" fill="url(#tmPineTex)"/>
-              <rect x="0" y="2" width="2.15" height="26" fill="url(#tmPineTex)"/>
-              <rect x="45.85" y="2" width="2.15" height="26" fill="url(#tmPineTex)"/>
+              <!-- 四周茂密森林环绕：加厚像素松林带 -->
+              <rect x="0" y="0" width="40" height="2.45" fill="url(#tmPineTex)"/>
+              <rect x="0" y="23.55" width="40" height="2.45" fill="url(#tmPineTex)"/>
+              <rect x="0" y="2.2" width="2.9" height="21.6" fill="url(#tmPineTex)"/>
+              <rect x="37.1" y="2.2" width="2.9" height="21.6" fill="url(#tmPineTex)"/>
 
               <!-- 草地色块 -->
-              <path d="M3 4h15l-2 3 2 3-1 3H4z" fill="#b6c384" opacity="0.32"/>
-              <path d="M31 4h14v8h-6l-2 2-3-2h-3z" fill="#b6c384" opacity="0.32"/>
-              <path d="M3 13h8l2 2-1 4H3z" fill="#b6c384" opacity="0.26"/>
-              <path d="M24 20h21v7H24z" fill="#b6c384" opacity="0.26"/>
+              <path d="M3.2 4h11l-1.5 2.5 1.5 2.5-1 2.5H3.2z" fill="#b6c384" opacity="0.32"/>
+              <path d="M26 4h11v6.5h-4.5l-1.5 1.8-2.5-1.5H26z" fill="#b6c384" opacity="0.32"/>
+              <path d="M3.2 12h6l1.5 1.8-1 3.5H3.2z" fill="#b6c384" opacity="0.26"/>
+              <path d="M21 17.5h16v5.8H21z" fill="#b6c384" opacity="0.26"/>
 
-              <!-- 暖沙土路网（与营地首页同布局） -->
-              <g stroke="#8a6335" stroke-width="0.26" shape-rendering="crispEdges">
-                <rect x="23" y="8" width="3" height="16" fill="url(#tmRoadTex)"/>
-                <rect x="10" y="9" width="29" height="2" fill="url(#tmRoadTex)"/>
-                <rect x="11" y="17" width="28" height="2" fill="url(#tmRoadTex)"/>
-                <rect x="10" y="15" width="4" height="9" fill="url(#tmRoadTex)"/>
-                <rect x="35" y="16" width="4" height="7" fill="url(#tmRoadTex)"/>
-                <rect x="21" y="16" width="7" height="5" fill="url(#tmRoadTex)"/>
+              <!-- 暖沙土路网（与紧凑 40×26 营地首页同布局） -->
+              <g stroke="#8a6335" stroke-width="0.24" shape-rendering="crispEdges">
+                <rect x="19" y="8" width="3" height="12" fill="url(#tmRoadTex)"/>
+                <rect x="8" y="8" width="25" height="2" fill="url(#tmRoadTex)"/>
+                <rect x="10" y="15" width="22" height="2" fill="url(#tmRoadTex)"/>
+                <rect x="10" y="14" width="3" height="7" fill="url(#tmRoadTex)"/>
+                <rect x="28" y="14" width="4" height="6" fill="url(#tmRoadTex)"/>
+                <rect x="18" y="14" width="5" height="4" fill="url(#tmRoadTex)"/>
               </g>
 
               <!-- 主干道上的碎石与路标 -->
               <g fill="#9a7242" opacity="0.75">
-                <rect x="23.4" y="9.2" width="0.3" height="0.3"/>
-                <rect x="25.1" y="12.5" width="0.3" height="0.3"/>
-                <rect x="23.3" y="15.6" width="0.3" height="0.3"/>
-                <rect x="25.0" y="19.8" width="0.3" height="0.3"/>
-                <rect x="12.2" y="9.45" width="0.3" height="0.3"/>
-                <rect x="18.6" y="10.2" width="0.3" height="0.3"/>
-                <rect x="31.4" y="9.35" width="0.3" height="0.3"/>
-                <rect x="14.2" y="17.4" width="0.3" height="0.3"/>
-                <rect x="22.6" y="18.4" width="0.3" height="0.3"/>
-                <rect x="30.8" y="18.3" width="0.3" height="0.3"/>
+                <rect x="19.4" y="8.8" width="0.28" height="0.28"/>
+                <rect x="21.0" y="11.5" width="0.28" height="0.28"/>
+                <rect x="19.5" y="14.2" width="0.28" height="0.28"/>
+                <rect x="21.0" y="17.8" width="0.28" height="0.28"/>
+                <rect x="10.2" y="8.5" width="0.28" height="0.28"/>
+                <rect x="15.2" y="9.2" width="0.28" height="0.28"/>
+                <rect x="25.6" y="8.6" width="0.28" height="0.28"/>
+                <rect x="13.2" y="15.4" width="0.28" height="0.28"/>
+                <rect x="25.2" y="16.2" width="0.28" height="0.28"/>
               </g>
 
               <!-- 虚线引导路径 -->
-              <g fill="none" stroke="#8d3b2f" stroke-width="0.22" stroke-dasharray="0.6 0.5" opacity="0.66">
-                <path d="M24.5 18V10"/>
-                <path d="M24.5 18H12.5"/>
-                <path d="M24.5 18H37"/>
+              <g fill="none" stroke="#8d3b2f" stroke-width="0.2" stroke-dasharray="0.55 0.45" opacity="0.66">
+                <path d="M20.5 16V9"/>
+                <path d="M20.5 16H11.5"/>
+                <path d="M20.5 16H30"/>
               </g>
 
               <!-- 区域名水印 -->
               <g fill="#6b4a2d" opacity="0.42" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-weight="700">
-                <text x="29.3" y="13.3" font-size="0.95" letter-spacing="0.22">北岭 · 副本回廊</text>
-                <text x="4.9" y="17.4" font-size="0.85" letter-spacing="0.16" transform="rotate(-90 4.9 17.4)">西林 · 技能库</text>
-                <text x="43.4" y="20.4" font-size="0.85" letter-spacing="0.16" transform="rotate(90 43.4 20.4)">东岗 · 参考区</text>
-                <text x="29.6" y="21.2" font-size="0.78" letter-spacing="0.14">思源广场</text>
+                <text x="23.4" y="12.2" font-size="0.88" letter-spacing="0.18">北岭 · 副本回廊</text>
+                <text x="4.7" y="15.2" font-size="0.78" letter-spacing="0.14" transform="rotate(-90 4.7 15.2)">西林 · 技能库</text>
+                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 参考区</text>
+                <text x="23.8" y="18.9" font-size="0.72" letter-spacing="0.12">思源广场</text>
               </g>
 
               <!-- 指南针 -->
-              <g transform="translate(43.6,5.2)" stroke="#6b4a2d" stroke-width="0.18">
-                <circle r="2.65" fill="#f2e3b9" opacity="0.95"/>
-                <circle r="2.0" fill="none" stroke-dasharray="0.35 0.28"/>
-                <polygon points="0,-3.45 0.62,-0.55 2.55,0 0.62,0.55 0,3.45 -0.62,0.55 -2.55,0 -0.62,-0.55" fill="#9e1b32"/>
-                <polygon points="0,-3.45 0.62,-0.55 0,0" fill="#f5d36c"/>
-                <polygon points="0,3.45 -0.62,0.55 0,0" fill="#c98a63"/>
-                <text x="0" y="-3.0" font-size="0.62" text-anchor="middle" fill="#6b4a2d" stroke="none" font-weight="900">N</text>
+              <g transform="translate(36.1,4.4)" stroke="#6b4a2d" stroke-width="0.16">
+                <circle r="2.05" fill="#f2e3b9" opacity="0.95"/>
+                <circle r="1.55" fill="none" stroke-dasharray="0.32 0.25"/>
+                <polygon points="0,-2.65 0.48,-0.44 1.95,0 0.48,0.44 0,2.65 -0.48,0.44 -1.95,0 -0.48,-0.44" fill="#9e1b32"/>
+                <polygon points="0,-2.65 0.48,-0.44 0,0" fill="#f5d36c"/>
+                <polygon points="0,2.65 -0.48,0.44 0,0" fill="#c98a63"/>
+                <text x="0" y="-2.25" font-size="0.52" text-anchor="middle" fill="#6b4a2d" stroke="none" font-weight="900">N</text>
               </g>
 
               <!-- 地图铭牌 -->
-              <g transform="translate(2.2,25.15)">
-                <rect x="0" y="0" width="15.2" height="3.25" fill="#f2e3b9" fill-opacity="0.94" stroke="#6b4a2d" stroke-width="0.22"/>
-                <rect x="0.3" y="0.3" width="14.6" height="2.65" fill="none" stroke="#b08a55" stroke-width="0.12"/>
-                <text x="0.65" y="1.22" font-size="0.78" font-weight="800" fill="#5a3a1e" font-family="PingFang SC, Microsoft YaHei, sans-serif" letter-spacing="0.08">交大竞途 · 营地藏宝图</text>
-                <text x="0.65" y="2.52" font-size="0.42" fill="#7a5a3a" font-family="ui-monospace, Consolas, monospace" letter-spacing="0.12">CONTEST ATLAS · SJTU CAMP · 2026</text>
+              <g transform="translate(3.1,22.25)">
+                <rect x="0" y="0" width="13.2" height="2.65" fill="#f2e3b9" fill-opacity="0.94" stroke="#6b4a2d" stroke-width="0.2"/>
+                <rect x="0.26" y="0.24" width="12.68" height="2.17" fill="none" stroke="#b08a55" stroke-width="0.1"/>
+                <text x="0.58" y="1.02" font-size="0.66" font-weight="800" fill="#5a3a1e" font-family="PingFang SC, Microsoft YaHei, sans-serif" letter-spacing="0.06">交大竞途 · 营地藏宝图</text>
+                <text x="0.58" y="2.06" font-size="0.36" fill="#7a5a3a" font-family="ui-monospace, Consolas, monospace" letter-spacing="0.1">CONTEST ATLAS · SJTU CAMP · 2026</text>
               </g>
 
               <!-- 手绘小树点缀（银杏/松树） -->
               <g shape-rendering="crispEdges">
-                <g transform="translate(5.2,5.0)">
-                  <rect x="0.8" y="1.4" width="0.4" height="1.2" fill="#6b4a2d"/>
-                  <rect x="0.25" y="0.35" width="1.5" height="1.25" fill="#c9a63c"/>
-                  <rect x="0.55" y="0.05" width="0.9" height="1.55" fill="#e0bf52"/>
+                <g transform="translate(4.4,4.5)">
+                  <rect x="0.7" y="1.2" width="0.36" height="1.05" fill="#6b4a2d"/>
+                  <rect x="0.22" y="0.3" width="1.3" height="1.1" fill="#c9a63c"/>
+                  <rect x="0.48" y="0.05" width="0.78" height="1.35" fill="#e0bf52"/>
                 </g>
-                <g transform="translate(40.3,22.4)">
-                  <rect x="0.8" y="1.4" width="0.4" height="1.2" fill="#6b4a2d"/>
-                  <rect x="0.25" y="0.35" width="1.5" height="1.25" fill="#c9a63c"/>
-                  <rect x="0.55" y="0.05" width="0.9" height="1.55" fill="#e0bf52"/>
+                <g transform="translate(33.2,19.4)">
+                  <rect x="0.7" y="1.2" width="0.36" height="1.05" fill="#6b4a2d"/>
+                  <rect x="0.22" y="0.3" width="1.3" height="1.1" fill="#c9a63c"/>
+                  <rect x="0.48" y="0.05" width="0.78" height="1.35" fill="#e0bf52"/>
                 </g>
-                <g transform="translate(4.3,21.8)">
-                  <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
-                  <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
+                <g transform="translate(4.6,18.8)">
+                  <polygon points="0.85,0 0.12,1.55 1.58,1.55" fill="#4f6337"/>
+                  <rect x="0.72" y="1.45" width="0.26" height="0.6" fill="#5b3b1e"/>
                 </g>
-                <g transform="translate(40.8,10.6)">
-                  <polygon points="1,0 0.15,1.8 1.85,1.8" fill="#4f6337"/>
-                  <rect x="0.85" y="1.7" width="0.3" height="0.7" fill="#5b3b1e"/>
+                <g transform="translate(34.0,9.4)">
+                  <polygon points="0.85,0 0.12,1.55 1.58,1.55" fill="#4f6337"/>
+                  <rect x="0.72" y="1.45" width="0.26" height="0.6" fill="#5b3b1e"/>
                 </g>
               </g>
             </svg>
 
-            <div class="tm-you" style="left:50.00%;top:60.50%;">
+            <div class="tm-you" style="left:51.25%;top:59.62%;">
               <span class="tm-you-ring"></span>
               <span class="tm-you-x">✕</span>
               <span class="tm-you-label">你在这里</span>
@@ -831,11 +830,11 @@ export function renderMinimapHtml(hotspots) {
 
             ${pins}
 
-            <div class="tm-landmark" style="left:50.00%;top:85.80%;">
+            <div class="tm-landmark" style="left:51.25%;top:83.50%;">
               <span class="tm-landmark-icon">${treasureLandmarkIcon('gate')}</span>
               <span class="tm-landmark-label">思源门</span>
             </div>
-            <div class="tm-landmark" style="left:66.50%;top:81.80%;">
+            <div class="tm-landmark" style="left:68.50%;top:80.50%;">
               <span class="tm-landmark-icon">${treasureLandmarkIcon('tent')}</span>
               <span class="tm-landmark-label">营地帐篷</span>
             </div>
