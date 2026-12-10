@@ -141,28 +141,34 @@ function roadField(grid, x, y) {
 export function drawTerrain(c, grid) {
   let sheet = groundCache.get(grid);
   if (!sheet) {
-    const width = grid[0].length * TILE, height = grid.length * TILE;
+    const cols = grid[0].length, rows = grid.length;
+    const width = cols * TILE, height = rows * TILE;
     sheet = surface(width, height);
     const g = sheet.getContext('2d');
     const rand = random(80049);
-    // Low-frequency changes in patches of clover interrupt the uninterrupted level greens.
+    // Low-frequency changes in patches of clover + shaded mossy woodland perimeter under surrounding forest.
     for (let y = 0; y < height; y += 2) {
       for (let x = 0; x < width; x += 2) {
         const r = roadField(grid, x, y);
         const swath = Math.sin(x * .017 + y * .016) + Math.sin(x * .0084 - y * .035) +
           .45 * Math.cos(x * .046 + y * .054);
+        const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE) +
+          0.35 * Math.sin(x * .031 + y * .027);
         let color;
         if (r > .51) color = swath > 1.5 ? '#d4a365' : swath < -1.45 ? '#c59250' : '#c89655';
         else if (r > .47) color = '#ba8646';
         else if (r > .445) color = '#9c6c34';
         else if (r > .415) color = '#7c9d42';
+        else if (edgeDist < 2.9) color = swath > 0.6 ? '#548234' : '#47722c';
+        else if (edgeDist < 4.2) color = swath > 0.8 ? '#6a9d3a' : '#5e9034';
         else color = swath > 1.1 ? '#85bc44' : swath < -.95 ? '#76ad38' : '#7db43e';
         rect(g, x, y, 2, 2, color);
       }
     }
-    for (let i = 0; i < width * height / 122; i++) {
+    for (let i = 0; i < width * height / 118; i++) {
       const x = Math.floor(rand() * width), y = Math.floor(rand() * height);
       const field = roadField(grid, x, y), detail = rand();
+      const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE);
       if (field > .47) {
         if (detail < .18) {
           rect(g, x, y, 4, 2, '#b48449');
@@ -171,6 +177,13 @@ export function drawTerrain(c, grid) {
       } else if (field > .395) {
         rect(g, x, y, 3, 2, '#946c38');
         rect(g, x, y, 2, 1, '#cfa361');
+      } else if (edgeDist < 3.6) {
+        if (detail < .35) tuft(g, x, y, '#385c27', '#68993b');
+        else if (detail < .52) {
+          oval(g, x, y, 5, 3, '#2f5025');
+          oval(g, x - 1, y - 1, 4, 2, '#477631');
+          rect(g, x - 2, y - 2, 3, 1, '#6ea142');
+        }
       } else if (detail < .14) tuft(g, x, y, '#689c38', '#a1c958');
       else if (detail < .18) {
         rect(g, x - 2, y - 1, 2, 2, '#699e3b');
@@ -317,42 +330,166 @@ export function drawSiyuanGate(c, x, y) {
 }
 
 export function drawPortal(c, x, y, { color = CYAN, main = false, time = 0, hovered = false } = {}) {
-  const rx = main ? 27 : 18;
-  const ry = main ? 32 : 22;
-  const center = -ry - 10;
-  atFeet(c, x, y, rx + 5, 5);
-  box(c, -rx - 5, -9, rx * 2 + 10, 9, '#445268');
-  box(c, -rx - 1, -14, rx * 2 + 2, 8, '#657891');
-  rect(c, -rx + 4, -7, rx * 2 - 8, 2, main ? CYAN : color);
-  oval(c, 0, center, rx + 2, ry + 2, '#20283e');
-  oval(c, 0, center, rx + 1, ry + 1, main ? '#406aa6' : '#55506c');
-  oval(c, 0, center, rx - 1, ry - 1, '#15203e');
+  const accent = main ? CYAN : color;
+  const rx = main ? 25 : 17;
+  const ry = main ? 31 : 22;
+  const archBaseY = -12;
+  const center = archBaseY - ry;
+  const topY = center - ry;
+  const pillarW = main ? 10 : 7;
+  const outerW = rx + pillarW + 4;
+  const pulse = 0.72 + 0.28 * Math.sin(time * 3.6);
+  const stoneOutline = '#1e2738';
+  const stoneDark = '#3f4d63';
+  const stoneMid = '#647691';
+  const stoneLight = '#9ab0c9';
+  const stoneSun = '#cedceb';
+
+  atFeet(c, x, y, outerW + 4, 6);
+
+  // 1. 地面柔和法阵溢光（随时间脉动，悬停更明亮）
   c.save();
-  c.globalAlpha *= hovered ? .95 : .72;
-  oval(c, 0, center, rx - 3, ry - 3, main ? '#265ec2' : color);
+  c.globalAlpha *= (hovered ? 0.34 : 0.2) * pulse;
+  oval(c, 0, 1, outerW + 6, 8, accent);
   c.restore();
-  for (let arm = 0; arm < 3; arm++) {
-    let previousX = 0, previousY = center;
-    for (let i = 1; i <= 21; i++) {
-      const r = i / 22;
-      const angle = time * 2.7 + arm * TAU / 3 + r * 5;
-      const px = Math.cos(angle) * r * (rx - 2);
-      const py = center + Math.sin(angle) * r * (ry - 2);
-      line(c, previousX, previousY, px, py, i < 7 ? '#e9ffff' : main ? CYAN : color, 2);
-      previousX = px;
-      previousY = py;
+
+  // 2. 苔藓石雕台阶底座（双层阶梯 + 嵌光符文槽）
+  box(c, -outerW - 2, -7, (outerW + 2) * 2, 7, stoneDark, stoneOutline);
+  rect(c, -outerW, -6, outerW * 2, 1, stoneLight);
+  box(c, -outerW + 3, -13, (outerW - 3) * 2, 7, stoneMid, stoneOutline);
+  rect(c, -outerW + 5, -12, (outerW - 5) * 2, 1, stoneSun);
+  rect(c, -rx + 2, -10, (rx - 2) * 2, 2, '#1b263b');
+  rect(c, -rx + 4, -10, (rx - 4) * 2, 2, hovered ? '#ffffff' : accent);
+  rect(c, -rx + 8, -4, (rx - 8) * 2, 1, accent);
+
+  // 3. 石雕遗迹尖拱门框外廓（层次厚重石块 + 阳光斜照高光）
+  const archPts = [
+    [-rx - pillarW, archBaseY],
+    [-rx - pillarW, center + 3],
+    [-rx - pillarW + 4, topY + 6],
+    [-10, topY - (main ? 9 : 6)],
+    [0, topY - (main ? 13 : 9)],
+    [10, topY - (main ? 9 : 6)],
+    [rx + pillarW - 4, topY + 6],
+    [rx + pillarW, center + 3],
+    [rx + pillarW, archBaseY]
+  ];
+  poly(c, archPts, stoneOutline);
+  const innerArchPts = archPts.map(([px, py]) => [
+    px === 0 ? 0 : px - Math.sign(px) * 1.5,
+    py === archBaseY ? archBaseY - 1 : py + 1.5
+  ]);
+  poly(c, innerArchPts, stoneMid);
+  poly(c, [
+    [-rx - pillarW + 2, archBaseY - 1],
+    [-rx - pillarW + 2, center + 3],
+    [-rx - pillarW + 6, topY + 7],
+    [-8, topY - (main ? 7 : 4)],
+    [0, topY - (main ? 10 : 7)],
+    [0, topY - (main ? 5 : 3)],
+    [-rx - 2, center],
+    [-rx - 2, archBaseY - 1]
+  ], stoneLight);
+  poly(c, [
+    [rx + 2, archBaseY - 1],
+    [rx + 2, center],
+    [rx + pillarW - 5, topY + 7],
+    [rx + pillarW - 2, center + 3],
+    [rx + pillarW - 2, archBaseY - 1]
+  ], stoneDark);
+
+  // 4. 石柱砖缝与发光符文刻槽 + 遗迹小青苔
+  for (const side of [-1, 1]) {
+    const px = side < 0 ? -rx - pillarW + 2 : rx + 1;
+    for (let sy = archBaseY - 6; sy > center + 2; sy -= 7) {
+      rect(c, px, sy, pillarW - 3, 1, stoneOutline);
+      rect(c, px, sy + 1, pillarW - 4, 1, side < 0 ? stoneSun : stoneMid);
+    }
+    const runeX = side < 0 ? -rx - Math.ceil(pillarW / 2) : rx + Math.floor(pillarW / 2) - 1;
+    rect(c, runeX, center + 4, 2, ry - 8, '#172338');
+    const runeGlow = hovered ? '#ffffff' : accent;
+    for (let ryPos = center + 6; ryPos < archBaseY - 4; ryPos += 5) {
+      rect(c, runeX, ryPos, 2, 3, runeGlow);
+    }
+    rect(c, side < 0 ? -outerW + 1 : outerW - 5, -13, 4, 2, '#588c38');
+    rect(c, side < 0 ? -outerW + 2 : outerW - 4, -14, 2, 2, '#86bd46');
+  }
+
+  // 5. 拱门内侧深邃星空漩涡（多层星云旋臂 + 微型闪烁星点 + 发光内缘）
+  oval(c, 0, center + 2, rx + 2, ry + 1, '#182238');
+  oval(c, 0, center + 2, rx, ry - 1, '#0c142b');
+  c.save();
+  c.globalAlpha *= hovered ? 0.55 : 0.36;
+  oval(c, 0, center + 2, rx - 1, ry - 2, accent);
+  c.restore();
+  oval(c, 0, center + 2, rx - 3, ry - 4, '#111d3d');
+
+  const arms = main ? 4 : 3;
+  for (let arm = 0; arm < arms; arm++) {
+    let prevX = 0, prevY = center + 2;
+    const steps = main ? 22 : 16;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / (steps + 1);
+      const angle = time * (hovered ? 3.2 : 2.2) + arm * TAU / arms + t * 5.2;
+      const px = Math.cos(angle) * t * (rx - 3);
+      const py = center + 2 + Math.sin(angle) * t * (ry - 4);
+      const segColor = i < 5 ? '#f0ffff' : i < 11 ? accent : (main ? '#4a88e8' : accent);
+      line(c, prevX, prevY, px, py, segColor, i < 8 ? 2 : 1);
+      prevX = px;
+      prevY = py;
     }
   }
-  for (let i = 0; i < (main ? 7 : 4); i++) {
-    const angle = time * 1.3 + i * TAU / (main ? 7 : 4);
-    sparkle(c, Math.cos(angle) * (rx + 5), center + Math.sin(angle) * (ry + 3),
-      time + i, hovered ? '#ffffff' : main ? CYAN : color);
+  const coreR = (main ? 4 : 3) + Number(Math.sin(time * 6) > 0.35);
+  oval(c, 0, center + 2, coreR + 2, coreR + 1, accent);
+  oval(c, 0, center + 2, coreR, Math.max(2, coreR - 1), '#f2ffff');
+
+  for (let i = 0; i < (main ? 6 : 4); i++) {
+    const a = time * 0.9 + i * 1.7;
+    const sx = Math.round(Math.cos(a * 1.3 + i) * (rx - 6));
+    const sy = Math.round(center + 2 + Math.sin(a + i * 2.1) * (ry - 7));
+    rect(c, sx, sy, 1, 1, i % 2 === 0 ? '#ffffff' : GOLD);
   }
+
+  // 6. 拱顶镶嵌宝石 / 交大金色冠徽
+  const gemY = topY - (main ? 7 : 5);
   if (main) {
-    box(c, -35, center - ry - 16, 70, 15, '#263850');
-    rect(c, -33, center - ry - 14, 66, 1, '#587a9a');
-    text(c, '全部副本·49', 0, center - ry - 8, 10, '#e1fbff');
+    poly(c, [[-11, gemY + 5], [-7, gemY - 2], [0, gemY - 6], [7, gemY - 2], [11, gemY + 5]], stoneOutline);
+    poly(c, [[-9, gemY + 4], [-6, gemY - 1], [0, gemY - 4], [6, gemY - 1], [9, gemY + 4]], '#d99e28');
+    rect(c, -6, gemY + 1, 12, 2, '#ffe382');
+    const floatY = Math.round(Math.sin(time * 3.5) * 1.5);
+    poly(c, [[0, gemY - 12 + floatY], [5, gemY - 5 + floatY], [0, gemY + 2 + floatY], [-5, gemY - 5 + floatY]], stoneOutline);
+    poly(c, [[0, gemY - 10 + floatY], [4, gemY - 5 + floatY], [0, gemY + floatY], [-4, gemY - 5 + floatY]], CYAN);
+    rect(c, -1, gemY - 8 + floatY, 2, 4, '#f0ffff');
+    for (const side of [-1, 1]) {
+      const lx = side * (outerW + 2);
+      box(c, lx - 4, -22, 8, 16, stoneMid, stoneOutline);
+      rect(c, lx - 3, -21, 3, 14, stoneLight);
+      box(c, lx - 5, -24, 10, 3, stoneSun, stoneOutline);
+      const fy = -27 + Math.round(Math.sin(time * 5 + side) * 1.2);
+      poly(c, [[lx, fy - 5], [lx + 4, fy], [lx, fy + 4], [lx - 4, fy]], stoneOutline);
+      poly(c, [[lx, fy - 4], [lx + 3, fy], [lx, fy + 3], [lx - 3, fy]], hovered ? '#ffffff' : GOLD);
+      rect(c, lx - 1, fy - 2, 2, 2, '#fffef0');
+    }
+    box(c, -38, topY - 35, 76, 15, '#1e2f47', stoneOutline);
+    rect(c, -36, topY - 33, 72, 1, '#6c92b8');
+    rect(c, -36, topY - 22, 72, 1, '#121c2b');
+    rect(c, -36, topY - 33, 2, 2, GOLD);
+    rect(c, 34, topY - 33, 2, 2, GOLD);
+    text(c, '全部副本·49', 0, topY - 27, 10, '#e8fcff');
+  } else {
+    poly(c, [[0, gemY - 7], [5, gemY - 1], [0, gemY + 5], [-5, gemY - 1]], stoneOutline);
+    poly(c, [[0, gemY - 5], [4, gemY - 1], [0, gemY + 3], [-4, gemY - 1]], accent);
+    rect(c, -1, gemY - 4, 2, 3, '#f5ffff');
   }
+
+  // 7. 门框四周缓缓升起的魔法星尘粒子
+  for (let i = 0; i < (main ? 6 : 3); i++) {
+    const prog = (time * 0.45 + i / (main ? 6 : 3)) % 1;
+    const sx = Math.sin(i * 2.4 + time * 1.2) * (rx + 5);
+    const sy = archBaseY - prog * (ry * 2 + 12);
+    sparkle(c, sx, sy, time + i, hovered ? '#ffffff' : (i % 2 === 0 ? accent : GOLD));
+  }
+
   c.restore();
 }
 
@@ -505,53 +642,48 @@ export function drawCampTent(c, x, y) {
   c.restore();
 }
 
-export function drawNpc(c, x, y, { variant = 'mentor', time = 0, hovered = false } = {}) {
-  const detective = variant === 'detective';
-  const inspector = variant === 'inspector';
-  const skin = '#ffcf9e';
-  const coat = detective ? '#35465c' : inspector ? '#8d6747' : '#6653a1';
-  const trim = detective ? '#7894ad' : inspector ? '#dfb576' : '#bd9cfa';
-  atFeet(c, x, y, 10, 3);
-  c.translate(0, Math.round(Math.sin(time * 3) * 0.8) - Number(hovered));
-  box(c, -7, -5, 6, 5, '#493c45');
-  box(c, 2, -5, 6, 5, '#493c45');
-  poly(c, [[-6,-17],[6,-17],[11,-4],[8,-2],[-8,-2],[-11,-4]], INK);
-  poly(c, [[-5,-16],[5,-16],[10,-4],[7,-3],[-7,-3],[-10,-4]], coat);
-  line(c, -4, -15, -1, -9, trim);
-  line(c, 4, -15, 1, -9, trim);
-  rect(c, -1, -8, 2, 3, GOLD);
-  box(c, -9, -29, 18, 15, skin);
-  rect(c, -7, -17, 14, 2, '#eaaa83');
-  if (detective) {
-    box(c, -9, -32, 18, 7, '#43526a');
-    rect(c, -8, -26, 16, 2, '#222936');
-    rect(c, -7, -23, 14, 2, '#202535');
-    rect(c, -6, -21, 5, 2, '#202535');
-    rect(c, 2, -21, 5, 2, '#202535');
-    rect(c, -5, -23, 2, 1, '#91c1d8');
-    rect(c, 3, -23, 2, 1, '#91c1d8');
-  } else {
-    rect(c, -5, -22, 2, 3, INK);
-    rect(c, 4, -22, 2, 3, INK);
-    rect(c, -7, -19, 2, 1, '#ed8f80');
-    rect(c, 6, -19, 2, 1, '#ed8f80');
-    if (inspector) {
-      box(c, -8, -34, 16, 9, '#ca9859');
-      rect(c, -7, -29, 14, 2, '#885741');
-      box(c, -12, -27, 24, 4, '#efbf79');
-      line(c, 8, -8, 13, -14, INK, 2);
-      oval(c, 13, -15, 4, 4, INK);
-      oval(c, 13, -15, 3, 3, '#8cdae3');
-      rect(c, 12, -17, 2, 1, '#e6ffff');
-    } else {
-      box(c, -8, -31, 16, 6, '#514178');
-      poly(c, [[-13,-32],[0,-37],[13,-32],[0,-27]], INK);
-      poly(c, [[-10,-32],[0,-36],[10,-32],[0,-28]], '#826bc3');
-      line(c, 1, -32, 10, -30, GOLD);
-      rect(c, 10, -30, 2, 5, GOLD);
-    }
+const NPC_ANIM_FILES = {
+  mentor: 'npc-mentor-anim.png',
+  detective: 'npc-detective-anim.png',
+  inspector: 'npc-inspector-anim.png'
+};
+
+const NPC_IDLE_SEQ = [0, 0, 1, 1, 0, 3, 0, 1, 2, 1, 0, 3];
+const npcAnimCache = new Map();
+
+function getNpcAnimSheet(variant = 'mentor') {
+  const file = NPC_ANIM_FILES[variant] || NPC_ANIM_FILES.mentor;
+  let img = npcAnimCache.get(variant);
+  if (!img && typeof Image !== 'undefined') {
+    img = new Image();
+    img.decoding = 'async';
+    img.src = new URL(`./${file}`, import.meta.url).href;
+    npcAnimCache.set(variant, img);
   }
-  if (hovered) sparkle(c, 15, -34, time);
+  return img || null;
+}
+
+if (typeof Image !== 'undefined') {
+  Object.keys(NPC_ANIM_FILES).forEach(v => getNpcAnimSheet(v));
+}
+
+export function drawNpc(c, x, y, { variant = 'mentor', time = 0, hovered = false } = {}) {
+  atFeet(c, x, y, 11, 3);
+  if (hovered) c.translate(0, -2);
+  const offset = variant === 'detective' ? 3 : variant === 'inspector' ? 7 : 0;
+  const beat = (Math.floor(Math.max(0, time) * 3.0) + offset) % NPC_IDLE_SEQ.length;
+  const colIdx = NPC_IDLE_SEQ[beat];
+  const sheet = getNpcAnimSheet(variant);
+  if (sheet && sheet.complete && sheet.naturalWidth > 0) {
+    const prevSmooth = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(sheet, colIdx * 64, 0, 64, 64, -32, -60, 64, 64);
+    c.imageSmoothingEnabled = prevSmooth;
+  }
+  if (hovered) {
+    sparkle(c, 18, -50, time, GOLD);
+    sparkle(c, -16, -42, time + 1.2, CYAN);
+  }
   c.restore();
 }
 

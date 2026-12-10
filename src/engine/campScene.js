@@ -1,4 +1,4 @@
-// 元气骑士风格户外像素营地引擎（48×30 大地图 + 镜头平滑居中跟随 + 单击走/双击跑 + 不可达无效 + 严格不穿模碰撞 + Y轴深度排序）
+// 元气骑士风格户外像素营地引擎（40×26 紧凑林间营地大地图 + 镜头平滑居中跟随 + 单击走/双击跑 + 不可达无效 + 严格不穿模碰撞 + Y轴深度排序）
 
 import {
   BLOCKED,
@@ -30,8 +30,8 @@ import {
   drawTrophyRack
 } from './pixelArt.js';
 
-const WORLD_W = COLS * TILE_SIZE; // 1920
-const WORLD_H = ROWS * TILE_SIZE; // 1200
+const WORLD_W = COLS * TILE_SIZE; // 1600
+const WORLD_H = ROWS * TILE_SIZE; // 1040
 
 const WALK_SPEED = 215;
 const RUN_SPEED = 375;
@@ -42,111 +42,111 @@ const PLAYER_RADIUS = 13; // 角色脚底碰撞半径（确保与任何贴图绝
 const START_NAV_ARROWS = [
   {
     id: 'nav-north', dir: 'up', label: '▲ 竞赛副本区', sublabel: '49 项赛事',
-    x: 24.5 * TILE_SIZE, y: 14.7 * TILE_SIZE,
-    hitW: 118, hitH: 56, destCol: 24, destRow: 9, color: '#22b8cf'
+    x: 20.5 * TILE_SIZE, y: 12.1 * TILE_SIZE,
+    hitW: 118, hitH: 56, destCol: 20, destRow: 9, color: '#22b8cf'
   },
   {
     id: 'nav-west', dir: 'left', label: '◀ 课程技能库', sublabel: '31 门课程',
-    x: 20.0 * TILE_SIZE, y: 18.0 * TILE_SIZE,
-    hitW: 122, hitH: 56, destCol: 12, destRow: 18, color: '#ae3ec9'
+    x: 16.4 * TILE_SIZE, y: 15.5 * TILE_SIZE,
+    hitW: 122, hitH: 56, destCol: 11, destRow: 15, color: '#ae3ec9'
   },
   {
     id: 'nav-east', dir: 'right', label: '▶ 交大参考区', sublabel: '留言与战绩',
-    x: 28.9 * TILE_SIZE, y: 18.0 * TILE_SIZE,
-    hitW: 122, hitH: 56, destCol: 36, destRow: 18, color: '#f08c00'
+    x: 24.6 * TILE_SIZE, y: 15.5 * TILE_SIZE,
+    hitW: 122, hitH: 56, destCol: 29, destRow: 15, color: '#f08c00'
   }
 ];
 
-// 12 个交互功能地标：每个地标都拥有严格独立的 BLOCKED 碰撞区与建筑外侧的 INTERACT_ANCHOR 停靠点
+// 12 个交互功能地标：紧凑林间营地布局，每个地标均拥有独立碰撞区与建筑外侧停靠点
 export const HOTSPOTS = [
-  // 北侧：竞赛副本区（主漩涡门 + 6 大方向子副本门）
+  // 北侧：竞赛副本区（华丽石雕主传送门 + 6 大方向符文石拱门）
   {
     id: 'portal-all', label: '竞赛主副本', sublabel: '49 项赛事目录', category: 'dungeon',
     hash: '#explore', direction: 'all', color: '#22b8cf',
-    tileX: 24, tileY: 6, anchorCol: 24, anchorRow: 9,
-    blockRect: { c0: 22, r0: 4, c1: 26, r1: 7 },
-    hitBox: { dx: -54, dy: -96, w: 108, h: 108 }, labelOffsetY: -102
+    tileX: 20, tileY: 6, anchorCol: 20, anchorRow: 8,
+    blockRect: { c0: 18, r0: 4, c1: 22, r1: 7 },
+    hitBox: { dx: -56, dy: -116, w: 112, h: 124 }, labelOffsetY: -124
   },
   {
     id: 'portal-algo', label: '算法编程副本', sublabel: 'ICPC / 蓝桥杯等', category: 'dungeon',
     hash: '#explore', direction: '算法编程', color: '#22b8cf',
-    tileX: 11, tileY: 7, anchorCol: 11, anchorRow: 9,
-    blockRect: { c0: 10, r0: 5, c1: 12, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 8, tileY: 7, anchorCol: 8, anchorRow: 9,
+    blockRect: { c0: 7, r0: 5, c1: 9, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
   {
     id: 'portal-data', label: '数据智能副本', sublabel: '数模 / AI / 大数据', category: 'dungeon',
     hash: '#explore', direction: '数据智能', color: '#ae3ec9',
-    tileX: 15, tileY: 7, anchorCol: 15, anchorRow: 9,
-    blockRect: { c0: 14, r0: 5, c1: 16, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 12, tileY: 7, anchorCol: 12, anchorRow: 9,
+    blockRect: { c0: 11, r0: 5, c1: 13, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
   {
     id: 'portal-hw', label: '硬件系统副本', sublabel: '嵌入式 / 电赛 / 龙芯', category: 'dungeon',
     hash: '#explore', direction: '硬件系统', color: '#f08c00',
-    tileX: 19, tileY: 7, anchorCol: 19, anchorRow: 9,
-    blockRect: { c0: 18, r0: 5, c1: 20, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 16, tileY: 7, anchorCol: 16, anchorRow: 9,
+    blockRect: { c0: 15, r0: 5, c1: 17, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
   {
     id: 'portal-eng', label: '工程开发副本', sublabel: '软工 / 开源 / 计设', category: 'dungeon',
     hash: '#explore', direction: '工程开发', color: '#2f9e44',
-    tileX: 29, tileY: 7, anchorCol: 29, anchorRow: 9,
-    blockRect: { c0: 28, r0: 5, c1: 30, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 24, tileY: 7, anchorCol: 24, anchorRow: 9,
+    blockRect: { c0: 23, r0: 5, c1: 25, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
   {
     id: 'portal-sec', label: '网络安全副本', sublabel: 'CISCN / 密码 / CTF', category: 'dungeon',
     hash: '#explore', direction: '网络安全', color: '#e03131',
-    tileX: 33, tileY: 7, anchorCol: 33, anchorRow: 9,
-    blockRect: { c0: 32, r0: 5, c1: 34, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 28, tileY: 7, anchorCol: 28, anchorRow: 9,
+    blockRect: { c0: 27, r0: 5, c1: 29, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
   {
     id: 'portal-innov', label: '综合科创副本', sublabel: '挑战杯 / 创新大赛', category: 'dungeon',
     hash: '#explore', direction: '综合科创', color: '#fab005',
-    tileX: 37, tileY: 7, anchorCol: 37, anchorRow: 9,
-    blockRect: { c0: 36, r0: 5, c1: 38, r1: 7 },
-    hitBox: { dx: -36, dy: -74, w: 72, h: 82 }, labelOffsetY: -80
+    tileX: 32, tileY: 7, anchorCol: 32, anchorRow: 9,
+    blockRect: { c0: 31, r0: 5, c1: 33, r1: 7 },
+    hitBox: { dx: -38, dy: -82, w: 76, h: 90 }, labelOffsetY: -88
   },
 
   // 西侧：课程技能库（紫篷魔法书摊 + 星图沙盘桌 + 进阶导师 NPC）
   {
     id: 'skill-match', label: '紫篷魔法书摊', sublabel: '多课程匹配 (31门)', category: 'skill',
     hash: '#learningMatch', color: '#9c36b5',
-    tileX: 9, tileY: 14, anchorCol: 10, anchorRow: 16,
-    blockRect: { c0: 7, r0: 11, c1: 11, r1: 14 },
+    tileX: 8, tileY: 13, anchorCol: 10, anchorRow: 15,
+    blockRect: { c0: 6, r0: 11, c1: 10, r1: 13 },
     hitBox: { dx: -56, dy: -94, w: 112, h: 102 }, labelOffsetY: -102
   },
   {
     id: 'skill-analysis', label: '星图沙盘桌', sublabel: '课程与赛事分析', category: 'skill',
     hash: '#analysis', color: '#339af0',
-    tileX: 9, tileY: 19, anchorCol: 12, anchorRow: 19,
-    blockRect: { c0: 8, r0: 17, c1: 10, r1: 19 },
+    tileX: 8, tileY: 17, anchorCol: 11, anchorRow: 17,
+    blockRect: { c0: 7, r0: 15, c1: 9, r1: 17 },
     hitBox: { dx: -44, dy: -66, w: 88, h: 74 }, labelOffsetY: -74
   },
   {
     id: 'skill-routes', label: '进阶导师', sublabel: '大一至大四路线', category: 'skill',
     hash: '#gradeRoutes', color: '#5c7cfa',
-    tileX: 11, tileY: 23, anchorCol: 13, anchorRow: 23,
-    blockRect: { c0: 10, r0: 22, c1: 12, r1: 23 },
-    hitBox: { dx: -28, dy: -60, w: 56, h: 66 }, labelOffsetY: -68
+    tileX: 10, tileY: 20, anchorCol: 12, anchorRow: 20,
+    blockRect: { c0: 9, r0: 19, c1: 11, r1: 20 },
+    hitBox: { dx: -30, dy: -66, w: 60, h: 72 }, labelOffsetY: -72
   },
 
-  // 东侧：交大参考留言板（木质公告栏 + 荣誉奖杯柜，碰撞区完整覆盖旁侧情报员与核查员 NPC）
+  // 东侧：交大参考留言板（木质公告栏 + 荣誉奖杯柜，旁侧配精细像素情报员与核查员 NPC）
   {
     id: 'sjtu-board', label: '交大参考留言板', sublabel: '推免 / 34条战绩', category: 'sjtu',
     hash: '#sjtuGuide', color: '#d9480f',
-    tileX: 38, tileY: 15, anchorCol: 38, anchorRow: 17,
-    blockRect: { c0: 36, r0: 12, c1: 41, r1: 15 },
-    hitBox: { dx: -56, dy: -82, w: 142, h: 90 }, labelOffsetY: -90
+    tileX: 31, tileY: 13, anchorCol: 31, anchorRow: 15,
+    blockRect: { c0: 29, r0: 11, c1: 34, r1: 13 },
+    hitBox: { dx: -56, dy: -82, w: 146, h: 90 }, labelOffsetY: -90
   },
   {
     id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '49项全国成绩核查', category: 'sjtu',
     hash: '#participation', color: '#e67700',
-    tileX: 39, tileY: 21, anchorCol: 36, anchorRow: 21,
-    blockRect: { c0: 37, r0: 19, c1: 42, r1: 21 },
-    hitBox: { dx: -50, dy: -74, w: 142, h: 82 }, labelOffsetY: -82
+    tileX: 32, tileY: 18, anchorCol: 29, anchorRow: 18,
+    blockRect: { c0: 30, r0: 16, c1: 34, r1: 18 },
+    hitBox: { dx: -50, dy: -74, w: 146, h: 82 }, labelOffsetY: -82
   }
 ];
 
@@ -161,57 +161,79 @@ function buildCampWorld() {
     }
   };
 
-  // 1. 铺设暖沙土主干道（十字大道 + 北侧副本回廊 + 东西营地支路）
-  paintRect(23, 8, 25, 23, ROAD); // 中央南北主干道（连接交大思源门与主副本门）
-  paintRect(10, 9, 38, 10, ROAD); // 北侧横向副本回廊
-  paintRect(11, 17, 38, 18, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言板）
-  paintRect(10, 15, 13, 23, ROAD); // 西侧课程技能库纵向步道
-  paintRect(35, 16, 38, 22, ROAD); // 东侧交大参考区纵向步道
-  paintRect(21, 16, 27, 20, ROAD); // 交大思源广场中央宽阔十字枢纽
+  // 1. 铺设紧凑暖沙土主干道（十字大道 + 北侧副本回廊 + 东西营地支路）
+  paintRect(19, 8, 21, 19, ROAD); // 中央南北主干道（连接交大思源门与主副本门）
+  paintRect(8, 8, 32, 9, ROAD);   // 北侧横向副本回廊
+  paintRect(10, 15, 31, 16, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言板）
+  paintRect(10, 14, 12, 20, ROAD); // 西侧课程技能库纵向步道
+  paintRect(28, 14, 31, 19, ROAD); // 东侧交大参考区纵向步道
+  paintRect(18, 14, 22, 17, ROAD); // 交大思源广场中央十字枢纽
 
-  // 2. 四周森林边界设为不可通行
+  // 2. 四周森林边界设为不可通行（3~4 格厚森林林带环绕）
   paintRect(0, 0, COLS - 1, 2, BLOCKED);
   paintRect(0, ROWS - 3, COLS - 1, ROWS - 1, BLOCKED);
   paintRect(0, 0, 3, ROWS - 1, BLOCKED);
   paintRect(COLS - 4, 0, COLS - 1, ROWS - 1, BLOCKED);
 
   // 3. 装饰地标碰撞区：南侧交大思源门（正中偏南）+ 东南暖橙营地帐篷
-  const siyuanGate = { tileX: 24, tileY: 25 };
-  paintRect(21, 23, 27, 26, BLOCKED);
+  const siyuanGate = { tileX: 20, tileY: 21 };
+  paintRect(17, 20, 23, 22, BLOCKED);
 
-  const campTent = { tileX: 33, tileY: 25 };
-  paintRect(31, 23, 35, 25, BLOCKED);
+  const campTent = { tileX: 27, tileY: 21 };
+  paintRect(25, 20, 29, 21, BLOCKED);
 
-  // 4. 所有 13 个交互功能地标的严格碰撞体（绝不穿模）
+  // 4. 所有 12 个交互功能地标的严格碰撞体（绝不穿模）
   for (const h of HOTSPOTS) {
     const b = h.blockRect;
     paintRect(b.c0, b.r0, b.c1, b.r1, BLOCKED);
   }
 
-  // 5. 景观树木（松树 + 交大金黄银杏树），树干与树冠底占格标为 BLOCKED 确保不穿模
+  // 5. 四周环绕茂密森林（多层错落针叶松林 + 交大金黄银杏点缀）
   const trees = [];
   const addTree = (col, row, kind, seed, block = true) => {
     trees.push({ x: (col + 0.5) * TILE_SIZE, y: (row + 0.5) * TILE_SIZE, kind, seed });
-    if (block && col >= 0 && col < COLS && row >= 0 && row < ROWS) {
-      grid[row][col] = BLOCKED;
-      if (row - 1 >= 0 && grid[row - 1][col] === GRASS) grid[row - 1][col] = BLOCKED;
+    const ic = Math.floor(col), ir = Math.floor(row);
+    if (block && ic >= 0 && ic < COLS && ir >= 0 && ir < ROWS) {
+      grid[ir][ic] = BLOCKED;
+      if (ir - 1 >= 0 && grid[ir - 1][ic] === GRASS) grid[ir - 1][ic] = BLOCKED;
     }
   };
 
-  // 北侧与四角茂密针叶林 + 校园银杏点缀
-  for (let c = 2; c <= 45; c += 3) {
-    addTree(c, 2, c % 6 === 0 ? 'ginkgo' : 'pine', c * 7);
-    if (c < 18 || c > 30) addTree(c + 1, 28, c % 5 === 0 ? 'ginkgo' : 'pine', c * 11 + 3);
+  // 北侧茂密双层/三层森林幕墙（紧密重叠不露空隙）
+  for (let i = 0, c = 0.5; c <= COLS - 0.5; c += 1.9, i++) {
+    addTree(c, 0.9, i % 7 === 0 ? 'ginkgo' : 'pine', i * 7 + 1, false);
+    addTree(c + 0.95, 2.2, i % 5 === 2 ? 'ginkgo' : 'pine', i * 11 + 3, true);
+    if (c < 5.8 || c > COLS - 6.8) {
+      addTree(c + 0.4, 3.6, i % 3 === 0 ? 'ginkgo' : 'pine', i * 13 + 7, true);
+    }
   }
-  for (let r = 4; r <= 26; r += 3) {
-    addTree(2, r, r % 6 === 0 ? 'ginkgo' : 'pine', r * 13);
-    addTree(45, r, r % 6 === 1 ? 'ginkgo' : 'pine', r * 17 + 5);
+  // 南侧茂密森林环绕（左右包抄思源门并在最底边连成完整绿林）
+  for (let i = 0, c = 0.5; c <= COLS - 0.5; c += 1.9, i++) {
+    if (c < 16.0 || c > 24.0) {
+      addTree(c, 23.3, i % 5 === 0 ? 'ginkgo' : 'pine', i * 17 + 5, true);
+    }
+    addTree(c + 0.9, 24.7, i % 6 === 1 ? 'ginkgo' : 'pine', i * 19 + 9, false);
+    addTree(c + 0.2, 25.7, 'pine', i * 23 + 11, false);
   }
-  // 内部点缀银杏与松树（位于开阔草地，远离主干道与停靠点）
+  // 西侧与东侧三层错落密林
+  for (let i = 0, r = 3.6; r <= 22.6; r += 1.8, i++) {
+    addTree(0.4, r, 'pine', i * 29 + 2, false);
+    addTree(1.8, r + 0.7, i % 4 === 1 ? 'ginkgo' : 'pine', i * 31 + 4, true);
+    addTree(3.2, r + 0.2, i % 5 === 0 ? 'ginkgo' : 'pine', i * 37 + 6, true);
+    if (r < 9.5 || r > 20.5) addTree(4.6, r + 0.5, i % 3 === 0 ? 'ginkgo' : 'pine', i * 41 + 8, true);
+
+    addTree(COLS - 1.4, r, 'pine', i * 43 + 3, false);
+    addTree(COLS - 2.8, r + 0.7, i % 4 === 2 ? 'ginkgo' : 'pine', i * 47 + 5, true);
+    addTree(COLS - 4.2, r + 0.2, i % 5 === 1 ? 'ginkgo' : 'pine', i * 53 + 7, true);
+    if (r < 9.5 || r > 20.2) addTree(COLS - 5.6, r + 0.5, i % 3 === 1 ? 'ginkgo' : 'pine', i * 59 + 9, true);
+  }
+  // 营地内部点缀银杏与松树（位于开阔草地与北岭门廊后方，远离主干道与停靠点）
   const innerTrees = [
-    [6, 5, 'pine'], [7, 8, 'ginkgo'], [6, 22, 'pine'], [6, 25, 'pine'],
-    [16, 13, 'ginkgo'], [18, 23, 'ginkgo'], [19, 25, 'pine'],
-    [29, 24, 'ginkgo'], [31, 13, 'ginkgo'], [42, 6, 'pine'], [43, 16, 'pine'], [42, 25, 'ginkgo']
+    [5.8, 7.6, 'ginkgo'], [6.0, 21.8, 'pine'],
+    [10.0, 4.1, 'ginkgo'], [30.0, 4.1, 'ginkgo'],
+    [14.2, 12.1, 'ginkgo'], [15.4, 20.4, 'ginkgo'],
+    [25.6, 12.1, 'ginkgo'], [24.6, 20.6, 'pine'],
+    [33.6, 21.6, 'ginkgo']
   ];
   innerTrees.forEach(([c, r, kind], i) => addTree(c, r, kind, 100 + i * 19, true));
 
@@ -221,12 +243,12 @@ function buildCampWorld() {
       grid[h.anchorRow][h.anchorCol] = ROAD;
     }
   }
-  grid[18][24] = ROAD;
+  grid[15][20] = ROAD;
 
-  // 装饰 NPC（站在公告板和奖杯柜旁，作为场景点缀，不占额外阻塞通道）
+  // 精细像素装饰 NPC（站在公告板和奖杯柜旁，与主角同画风）
   const ambientNpcs = [
-    { x: 40.2 * TILE_SIZE, y: 15.2 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
-    { x: 41.3 * TILE_SIZE, y: 21.2 * TILE_SIZE, variant: 'inspector', linkedHotspot: 'sjtu-results' }
+    { x: 33.2 * TILE_SIZE, y: 13.4 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
+    { x: 34.1 * TILE_SIZE, y: 18.4 * TILE_SIZE, variant: 'inspector', linkedHotspot: 'sjtu-results' }
   ];
 
   return { grid, trees, siyuanGate, campTent, ambientNpcs };
@@ -258,7 +280,7 @@ export class CampScene {
     });
 
     // 主角状态（出生在交大思源广场中央十字路口）
-    const spawn = tileToPixel(24, 18);
+    const spawn = tileToPixel(20, 15);
     this.player = {
       x: spawn.x,
       y: spawn.y,
@@ -399,7 +421,7 @@ export class CampScene {
     this.cssW = cssW;
     this.cssH = cssH;
 
-    // 刻意保持视口世界范围小于 1920×1200 大地图，让视野始终随角色流畅平移！
+    // 刻意保持视口世界范围小于 1600×1040 紧凑林间大地图，让视野始终随角色流畅平移！
     this.zoom = cssW < 768 ? 1.05 : Math.max(1.22, Math.min(1.55, cssW / 1040));
     this.viewW = Math.min(WORLD_W, cssW / this.zoom);
     this.viewH = Math.min(WORLD_H, cssH / this.zoom);
@@ -879,7 +901,7 @@ export class CampScene {
     if (this.pet.bubbleTimer > 0) {
       this.pet.bubbleTimer -= dt;
       if (this.pet.bubbleTimer <= 0) this.pet.bubble = '';
-    } else if (Math.hypot(p.x - 24 * TILE_SIZE, p.y - 22 * TILE_SIZE) < 110 && Math.random() < dt * 0.4) {
+    } else if (Math.hypot(p.x - 20.5 * TILE_SIZE, p.y - 19 * TILE_SIZE) < 120 && Math.random() < dt * 0.4) {
       const petMeta = PET_SKINS.find(item => item.id === this.petSkin);
       const lines = petMeta?.lines || ['喵~ 思源致远!', '点击北侧漩涡进副本!', '双击加速冲刺!'];
       this.pet.bubble = lines[Math.floor(Math.random() * lines.length)];
@@ -1089,7 +1111,7 @@ export class CampScene {
   }
 
   _drawSiyuanPlazaEmblem(c) {
-    const center = tileToPixel(24, 18);
+    const center = tileToPixel(20, 15);
     c.save();
     c.strokeStyle = 'rgba(167, 25, 48, 0.32)';
     c.lineWidth = 3;
