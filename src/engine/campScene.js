@@ -14,6 +14,7 @@ import {
   tileToPixel
 } from './pathfinding.js';
 import {
+  PET_SKINS,
   drawBulletinBoard,
   drawCampTent,
   drawHero,
@@ -232,13 +233,15 @@ function buildCampWorld() {
 }
 
 export class CampScene {
-  constructor(canvas, { onArriveHotspot, onHoverHotspot, onStateChange, sfx } = {}) {
+  constructor(canvas, { onArriveHotspot, onHoverHotspot, onStateChange, sfx, heroSkin = 'knight', petSkin = 'tabby' } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onArriveHotspot = onArriveHotspot || (() => {});
     this.onHoverHotspot = onHoverHotspot || (() => {});
     this.onStateChange = onStateChange || (() => {});
     this.sfx = sfx;
+    this.heroSkin = heroSkin || 'knight';
+    this.petSkin = petSkin || 'tabby';
 
     const world = buildCampWorld();
     this.grid = world.grid;
@@ -442,6 +445,21 @@ export class CampScene {
 
   setCalendarBadge(text) {
     this.calendarBadge = text || '赛程日历';
+  }
+
+  setHeroSkin(skinId) {
+    this.heroSkin = skinId || 'knight';
+    this.player.state = 'spawn';
+    this.player.spawnTimer = 0.45;
+  }
+
+  setPetSkin(skinId) {
+    this.petSkin = skinId || 'tabby';
+    const meta = PET_SKINS.find(p => p.id === this.petSkin);
+    if (meta) {
+      this.pet.bubble = `${meta.name}报到!`;
+      this.pet.bubbleTimer = 2.6;
+    }
   }
 
   setJoystickVector(dx, dy) {
@@ -862,7 +880,8 @@ export class CampScene {
       this.pet.bubbleTimer -= dt;
       if (this.pet.bubbleTimer <= 0) this.pet.bubble = '';
     } else if (Math.hypot(p.x - 24 * TILE_SIZE, p.y - 22 * TILE_SIZE) < 110 && Math.random() < dt * 0.4) {
-      const lines = ['喵~ 思源致远!', '点击北侧漩涡进副本!', '双击加速冲刺!'];
+      const petMeta = PET_SKINS.find(item => item.id === this.petSkin);
+      const lines = petMeta?.lines || ['喵~ 思源致远!', '点击北侧漩涡进副本!', '双击加速冲刺!'];
       this.pet.bubble = lines[Math.floor(Math.random() * lines.length)];
       this.pet.bubbleTimer = 2.6;
     }
@@ -1002,7 +1021,7 @@ export class CampScene {
         draw: () => {
           c.save();
           c.globalAlpha = (a.life / a.maxLife) * 0.35;
-          drawHero(c, a.x, a.y, { dir: a.dir, state: 'run', frame: a.frame, time: this.elapsed });
+          drawHero(c, a.x, a.y, { dir: a.dir, state: 'run', frame: a.frame, time: this.elapsed, skin: this.heroSkin });
           c.restore();
         }
       });
@@ -1015,7 +1034,8 @@ export class CampScene {
         dir: this.pet.dir,
         moving: this.pet.moving,
         time: this.elapsed,
-        bubble: this.pet.bubble
+        bubble: this.pet.bubble,
+        skin: this.petSkin
       })
     });
     drawList.push({
@@ -1025,7 +1045,8 @@ export class CampScene {
         state: this.player.state,
         frame: this.player.frame,
         time: this.elapsed,
-        idleSeconds: this.player.idleSeconds
+        idleSeconds: this.player.idleSeconds,
+        skin: this.heroSkin
       })
     });
 

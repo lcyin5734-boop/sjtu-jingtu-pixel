@@ -2,7 +2,227 @@
 
 import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
+import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js';
+import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js';
 import { escapeHtml } from './exploreView.js';
+
+export function renderCustomizeView(container, state, actions) {
+  const p = state.prefs;
+  const activeHero = HERO_SKINS.find(h => h.id === p.heroSkin) || HERO_SKINS[0];
+  const activePet = PET_SKINS.find(pet => pet.id === p.petSkin) || PET_SKINS[0];
+  const avatarPresets = [
+    ...HERO_SKINS.map(h => ({ key: `hero:${h.id}`, label: h.name })),
+    ...PET_SKINS.map(pet => ({ key: `pet:${pet.id}`, label: pet.name }))
+  ];
+
+  container.innerHTML = `
+    <div class="customize-hero-banner">
+      <div class="customize-profile-preview">
+        <div class="customize-avatar-box">
+          <canvas id="customAvatarPreview" width="64" height="64"></canvas>
+        </div>
+        <div class="customize-profile-meta">
+          <div class="customize-meta-kicker">当前营地形象 · 实时生效并自动保存</div>
+          <div class="customize-nick-row">
+            <input id="customNicknameInput" class="px-input customize-nick-input" type="text" maxlength="18"
+              placeholder="输入你的营地昵称…" value="${escapeHtml(p.nickname || '交大 CS · 探索者')}" />
+            <button id="saveNicknameBtn" class="px-btn px-btn-sm px-btn-blue" type="button">保存昵称</button>
+          </div>
+          <div class="customize-active-tags">
+            <span class="pill" style="background:#e7f1ff;color:#1b56b8;">主角：${escapeHtml(activeHero.name)}</span>
+            <span class="pill" style="background:#fff3bf;color:#8c4a00;">宠物：${escapeHtml(activePet.name)}</span>
+            <span class="pill" style="background:#e8f5e9;color:#2b7a4b;">头像：${p.avatarMode === 'custom' ? '自定义上传' : p.avatarMode === 'preset' ? '独立精选' : '跟随主角'}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="customize-duo-stage">
+        <canvas id="customDuoCanvas" width="220" height="96" aria-label="主角与宠物营地漫步实时预览"></canvas>
+        <div class="customize-duo-caption">营地同框实景预览</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">
+        <span>🧑 更改主角形象（实时切换营地探索小人）</span>
+        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">4 款像素角色 · 含四向行走与冲刺动画</span>
+      </div>
+      <div class="skin-card-grid">
+        ${HERO_SKINS.map(h => {
+          const active = p.heroSkin === h.id;
+          return `
+            <button type="button" class="skin-select-card ${active ? 'active' : ''}" data-pick-hero="${h.id}" aria-pressed="${active}">
+              <canvas class="skin-preview-canvas" data-hero-canvas="${h.id}" width="72" height="72"></canvas>
+              <div class="skin-card-name">${escapeHtml(h.name)}</div>
+              <div class="skin-card-tag">${escapeHtml(h.tag)}</div>
+              <div class="skin-card-desc">${escapeHtml(h.desc)}</div>
+              ${active ? '<span class="skin-active-badge">使用中 ✓</span>' : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">
+        <span>🐾 更改随行宠物形象（6 款像素围巾小伙伴）</span>
+        <span style="font-size:12px;color:#5b6d5b;font-weight:700;">专属围巾外观 + 个性互动气泡</span>
+      </div>
+      <div class="pet-card-grid">
+        ${PET_SKINS.map(pet => {
+          const active = p.petSkin === pet.id;
+          return `
+            <button type="button" class="skin-select-card pet-card ${active ? 'active' : ''}" data-pick-pet="${pet.id}" aria-pressed="${active}">
+              <canvas class="skin-preview-canvas" data-pet-canvas="${pet.id}" width="64" height="64"></canvas>
+              <div class="skin-card-name">${escapeHtml(pet.name)}</div>
+              <div class="skin-card-tag">${escapeHtml(pet.tag)}</div>
+              ${active ? '<span class="skin-active-badge">使用中 ✓</span>' : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-card-title">
+        <span>🖼 左上角 HUD 头像个性化</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="avatarSyncBtn" class="px-btn px-btn-sm ${p.avatarMode === 'sync' ? 'px-btn-green' : ''}" type="button">
+            ${p.avatarMode === 'sync' ? '✓ 头像已跟随主角' : '恢复跟随主角头像'}
+          </button>
+          <label class="px-btn px-btn-sm px-btn-amber" style="cursor:pointer;">
+            📷 上传本地图片
+            <input id="customAvatarFile" type="file" accept="image/*" style="display:none;" />
+          </label>
+          ${p.customAvatarDataUrl ? '<button id="clearCustomAvatarBtn" class="px-btn px-btn-sm px-btn-ghost" type="button">清除上传图</button>' : ''}
+        </div>
+      </div>
+      <div style="font-size:12px;color:#5b6d5b;margin-bottom:10px;">
+        默认随主角自动切换，也可下方任选 10 款像素角色/宠物作为独立头像，或上传自己的图片（仅存于本机浏览器）。
+      </div>
+      <div class="avatar-preset-grid">
+        ${avatarPresets.map(item => {
+          const active = p.avatarMode === 'preset' && p.avatarPreset === item.key;
+          return `
+            <button type="button" class="avatar-preset-btn ${active ? 'active' : ''}" data-pick-avatar="${item.key}" title="设为左上角头像：${escapeHtml(item.label)}">
+              <canvas data-avatar-canvas="${item.key}" width="44" height="44"></canvas>
+              <span>${escapeHtml(item.label)}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  // 渲染所有静态预览画布
+  drawHudAvatar(container.querySelector('#customAvatarPreview'), p);
+  container.querySelectorAll('[data-hero-canvas]').forEach(cv => {
+    drawHeroPreview(cv, cv.dataset.heroCanvas);
+  });
+  container.querySelectorAll('[data-pet-canvas]').forEach(cv => {
+    drawPetPreview(cv, cv.dataset.petCanvas);
+  });
+  container.querySelectorAll('[data-avatar-canvas]').forEach(cv => {
+    drawHudAvatar(cv, { avatarMode: 'preset', avatarPreset: cv.dataset.avatarCanvas, heroSkin: p.heroSkin });
+  });
+
+  // 顶部实景双人漫步动态预览（DOM 卸载后自动停止）
+  const duoCanvas = container.querySelector('#customDuoCanvas');
+  if (duoCanvas) {
+    const startTs = performance.now();
+    const tick = (now) => {
+      if (!duoCanvas.isConnected) return;
+      drawCampDuoPreview(duoCanvas, state.prefs.heroSkin, state.prefs.petSkin, (now - startTs) / 1000);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // 事件绑定：切换主角
+  container.querySelectorAll('[data-pick-hero]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const heroId = btn.dataset.pickHero;
+      const meta = HERO_SKINS.find(h => h.id === heroId);
+      actions.setAppearance({ heroSkin: heroId }, `已切换主角形象：${meta?.name || heroId}`);
+      renderCustomizeView(container, state, actions);
+    });
+  });
+
+  // 事件绑定：切换宠物
+  container.querySelectorAll('[data-pick-pet]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const petId = btn.dataset.pickPet;
+      const meta = PET_SKINS.find(item => item.id === petId);
+      actions.setAppearance({ petSkin: petId }, `已切换随行宠物：${meta?.name || petId}`);
+      renderCustomizeView(container, state, actions);
+    });
+  });
+
+  // 事件绑定：头像跟随主角
+  container.querySelector('#avatarSyncBtn')?.addEventListener('click', () => {
+    actions.setAppearance({ avatarMode: 'sync' }, '左上角头像已设为跟随主角形象');
+    renderCustomizeView(container, state, actions);
+  });
+
+  // 事件绑定：独立像素头像
+  container.querySelectorAll('[data-pick-avatar]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.pickAvatar;
+      const found = avatarPresets.find(x => x.key === key);
+      actions.setAppearance({ avatarMode: 'preset', avatarPreset: key }, `已更换头像：${found?.label || key}`);
+      renderCustomizeView(container, state, actions);
+    });
+  });
+
+  // 事件绑定：上传自定义图片头像（前端居中裁剪压缩至 88×88）
+  container.querySelector('#customAvatarFile')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      actions.showToast('请选择图片文件（PNG / JPG / WebP）');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = 88;
+        out.height = 88;
+        const octx = out.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        octx.drawImage(img, sx, sy, side, side, 0, 0, 88, 88);
+        const dataUrl = out.toDataURL('image/png');
+        actions.setAppearance({ avatarMode: 'custom', customAvatarDataUrl: dataUrl }, '已上传并应用自定义头像');
+        renderCustomizeView(container, state, actions);
+      };
+      img.onerror = () => actions.showToast('图片解析失败，请换一张图片重试');
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+
+  container.querySelector('#clearCustomAvatarBtn')?.addEventListener('click', () => {
+    actions.setAppearance({ avatarMode: 'sync', customAvatarDataUrl: '' }, '已清除自定义头像并恢复像素头像');
+    renderCustomizeView(container, state, actions);
+  });
+
+  // 事件绑定：保存昵称
+  const saveNick = () => {
+    const raw = (container.querySelector('#customNicknameInput')?.value || '').trim();
+    const nickname = raw || '交大 CS · 探索者';
+    actions.setAppearance({ nickname }, `昵称已更新为「${nickname}」`);
+  };
+  container.querySelector('#saveNicknameBtn')?.addEventListener('click', saveNick);
+  container.querySelector('#customNicknameInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveNick();
+    }
+  });
+}
 
 export function renderSavedContestsView(container, state, actions) {
   const allSaved = CONTESTS_49.filter(c => state.savedIds.has(c.id));
@@ -229,6 +449,7 @@ export function renderProgressAndSettingsView(container, state, actions) {
           <input id="prefSkipLoader" type="checkbox" ${state.prefs.skipLoader ? 'checked' : ''} />
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
+          <button id="openCustomizeBtn" class="px-btn px-btn-blue px-btn-sm" type="button">🎨 更换头像 / 主角与宠物形象</button>
           <button id="replayMarioBtn" class="px-btn px-btn-amber px-btn-sm" type="button">🍄 重新观看超级玛丽加载动画</button>
         </div>
       </div>
@@ -261,6 +482,9 @@ export function renderProgressAndSettingsView(container, state, actions) {
   });
   container.querySelector('#prefSkipLoader')?.addEventListener('change', e => {
     actions.setPref('skipLoader', e.target.checked);
+  });
+  container.querySelector('#openCustomizeBtn')?.addEventListener('click', () => {
+    actions.openCustomizeTab();
   });
   container.querySelector('#replayMarioBtn')?.addEventListener('click', () => {
     actions.replayLoader();

@@ -1,56 +1,327 @@
 // 纯 SVG 交互图表组件：六维能力雷达图、课程-赛事径向脑图、交大获奖环形图、左上角像素骑士头像
 
 import { RADAR_AXES } from '../data/courses.js';
+import { drawHero, drawPet } from '../engine/pixelArt.js';
 
-/**
- * 绘制左上角 HUD 像素骑士小头像（与营地主角视觉呼应）
- */
-export function drawHudAvatar(canvas) {
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+const customImgCache = new Map();
 
-  const s = 2; // 22x22 逻辑像素网格放大 2 倍 -> 44x44
+function drawHeroPortraitGrid(ctx, size, skin) {
+  const s = size / 22;
   const px = (x, y, w, h, color) => {
     ctx.fillStyle = color;
-    ctx.fillRect(x * s, y * s, w * s, h * s);
+    ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.ceil(w * s), Math.ceil(h * s));
   };
 
-  // 背景淡蓝光晕
+  if (skin === 'iceblue') {
+    // 冰蓝星发少女像素头像（淡蓝长发 + 金色发卡 + 清澈青瞳）
+    px(0, 0, 22, 22, '#eef5ff');
+    px(1, 1, 20, 20, '#f7fbff');
+    // 轮廓与冰蓝长发
+    px(6, 2, 10, 1, '#586c8c');
+    px(4, 3, 14, 2, '#586c8c');
+    px(3, 5, 16, 11, '#586c8c');
+    px(4, 15, 14, 5, '#586c8c');
+    px(3, 18, 3, 2, '#586c8c');
+    px(16, 18, 3, 2, '#586c8c');
+
+    px(6, 3, 10, 13, '#bdd4f4');
+    px(4, 5, 14, 11, '#bdd4f4');
+    px(5, 4, 12, 3, '#dcebff');
+    px(5, 15, 3, 5, '#bdd4f4');
+    px(14, 15, 3, 5, '#bdd4f4');
+    px(5, 16, 2, 3, '#e5f1ff');
+    px(15, 16, 2, 3, '#e5f1ff');
+
+    // 金色双发卡 + 淡青刘海高光
+    px(12, 6, 4, 1, '#dfb050');
+    px(14, 7, 2, 1, '#dfb050');
+    px(11, 8, 4, 1, '#e8bc5e');
+    px(14, 9, 2, 1, '#dfb050');
+    px(12, 9, 2, 1, '#9be3d8');
+
+    // 脸庞
+    px(7, 10, 8, 6, '#fff1e7');
+    px(10, 9, 2, 4, '#bdd4f4');
+    px(11, 10, 1, 3, '#97b2dc');
+    // 清澈青蓝大眼 + 粉腮红
+    px(7, 11, 3, 1, '#2d3138');
+    px(7, 12, 3, 1, '#4dbad8');
+    px(7, 13, 3, 1, '#b5eefc');
+    px(12, 11, 3, 1, '#2d3138');
+    px(12, 12, 3, 1, '#4dbad8');
+    px(12, 13, 3, 1, '#b5eefc');
+    px(6, 13, 2, 2, '#fbc4d2');
+    px(14, 13, 2, 2, '#fbc4d2');
+
+    // 暖棕领口与奶油衣饰
+    px(7, 16, 8, 5, '#4b3826');
+    px(8, 16, 6, 3, '#f3e7c8');
+    px(9, 16, 4, 2, '#cfa563');
+    px(8, 19, 6, 2, '#4b3826');
+    return;
+  }
+
+  if (skin === 'limebun') {
+    // 柠绿双丸子像素头像（淡柠绿发髻 + 玫粉蝴蝶结飘带 + 紫莓洋装）
+    px(0, 0, 22, 22, '#f4fae8');
+    px(1, 1, 20, 20, '#fbfff3');
+
+    // 飘带背景
+    px(2, 12, 2, 7, '#d9487d');
+    px(1, 17, 2, 2, '#9e305f');
+    px(18, 12, 2, 7, '#d9487d');
+    px(19, 17, 2, 2, '#9e305f');
+
+    // 双丸子
+    px(2, 5, 5, 6, '#56784e');
+    px(3, 6, 4, 4, '#d9f09c');
+    px(15, 5, 5, 6, '#56784e');
+    px(15, 6, 4, 4, '#d9f09c');
+
+    // 头部发丝
+    px(6, 2, 10, 2, '#56784e');
+    px(4, 4, 14, 13, '#56784e');
+    px(6, 3, 10, 12, '#d9f09c');
+    px(5, 5, 12, 11, '#d9f09c');
+    px(6, 4, 8, 3, '#f4fccb');
+    px(5, 11, 2, 5, '#8cb86c');
+    px(15, 11, 2, 5, '#8cb86c');
+
+    // 右侧标志性玫粉蝴蝶结 + 金珠发饰
+    px(12, 5, 5, 4, '#d9487d');
+    px(14, 6, 2, 2, '#582952');
+    px(14, 9, 2, 6, '#f2c144');
+    px(4, 5, 3, 2, '#d9487d');
+
+    // 脸颊与玫红宝石眼
+    px(7, 9, 8, 6, '#fff0e6');
+    px(7, 9, 8, 2, '#d9f09c');
+    px(9, 10, 2, 1, '#8cb86c');
+    px(7, 11, 3, 1, '#3e1840');
+    px(7, 12, 3, 1, '#d93878');
+    px(7, 11, 1, 1, '#ffffff');
+    px(12, 11, 3, 1, '#3e1840');
+    px(12, 12, 3, 1, '#d93878');
+    px(12, 11, 1, 1, '#ffffff');
+    px(6, 13, 2, 1, '#f9a8c0');
+    px(14, 13, 2, 1, '#f9a8c0');
+    px(10, 14, 2, 1, '#c95f6b');
+
+    // 紫莓洋装领口
+    px(6, 16, 10, 5, '#4c3452');
+    px(7, 16, 3, 5, '#6d4b75');
+    px(12, 17, 4, 4, '#6d4b75');
+    px(10, 16, 2, 3, '#d9487d');
+    return;
+  }
+
+  if (skin === 'scholar') {
+    // 银杏极客学霸头像（圆框眼镜 + 金黄银杏围巾）
+    px(0, 0, 22, 22, '#fff5d6');
+    px(2, 2, 18, 18, '#fffbec');
+
+    // 深蓝卫衣与银杏围巾
+    px(4, 15, 14, 6, '#1b2232');
+    px(5, 16, 12, 5, '#2b4772');
+    px(5, 14, 12, 3, '#f2b830');
+    px(6, 15, 10, 1, '#ffe382');
+    px(12, 17, 3, 4, '#f2b830');
+
+    // 头部与黑发
+    px(5, 4, 12, 11, '#1b2232');
+    px(6, 5, 10, 4, '#2e2b36');
+    px(5, 6, 2, 5, '#2e2b36');
+    px(15, 6, 2, 5, '#2e2b36');
+    // 银杏发卡
+    px(13, 4, 3, 2, '#f2b830');
+    px(14, 3, 2, 1, '#ffe382');
+
+    // 脸庞与圆框眼镜
+    px(7, 9, 8, 5, '#ffe0bd');
+    px(7, 10, 4, 3, '#1b2232');
+    px(8, 11, 2, 1, '#c5f6fa');
+    px(11, 11, 1, 1, '#1b2232');
+    px(12, 10, 4, 3, '#1b2232');
+    px(13, 11, 2, 1, '#c5f6fa');
+    px(10, 13, 2, 1, '#b56c50');
+    return;
+  }
+
+  // 默认：交大像素骑士头像
   px(0, 0, 22, 22, '#dceeff');
   px(2, 2, 18, 18, '#eef7ff');
 
-  // 交大红披风肩部
   px(4, 15, 14, 6, '#1b2232');
   px(5, 16, 12, 5, '#b8243a');
   px(7, 16, 8, 5, '#d6334a');
-  // 白色衣领与金扣
   px(8, 15, 6, 2, '#fff5d6');
   px(10, 17, 2, 2, '#ffd43b');
 
-  // 头部与深色描边
   px(5, 4, 12, 11, '#1b2232');
-  // 头发（深棕/墨黑像素发丝）
   px(6, 5, 10, 4, '#2f3648');
   px(5, 6, 2, 4, '#2f3648');
   px(15, 6, 2, 4, '#2f3648');
-  // 护目镜/像素头带（青蓝发光）
   px(6, 6, 10, 2, '#22b8cf');
   px(7, 6, 3, 1, '#99e9f2');
   px(12, 6, 3, 1, '#99e9f2');
 
-  // 脸颊与表情
   px(7, 9, 8, 5, '#ffe0bd');
-  // 像素眼睛
   px(8, 10, 2, 2, '#1b2232');
   px(12, 10, 2, 2, '#1b2232');
   px(8, 10, 1, 1, '#ffffff');
   px(12, 10, 1, 1, '#ffffff');
-  // 腮红与微笑
   px(7, 12, 1, 1, '#ff9a9e');
   px(14, 12, 1, 1, '#ff9a9e');
   px(10, 13, 2, 1, '#b56c50');
+}
+
+function drawPetAvatarCanvas(ctx, size, petSkin) {
+  ctx.fillStyle = '#f5f0db';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#fffdf2';
+  ctx.fillRect(Math.round(size * 0.08), Math.round(size * 0.08), Math.round(size * 0.84), Math.round(size * 0.84));
+  ctx.save();
+  const scale = size / 34;
+  ctx.scale(scale, scale);
+  drawPet(ctx, 17, 29, { dir: 'right', moving: false, time: 0, skin: petSkin });
+  ctx.restore();
+}
+
+/**
+ * 绘制左上角 HUD 像素头像（支持同步主角形象、独立选择人物/宠物头像或自定义上传图片）
+ */
+export function drawHudAvatar(canvas, opts = {}) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const size = Math.min(canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const mode = opts.avatarMode || 'sync';
+  const heroSkin = opts.heroSkin || 'knight';
+  const preset = opts.avatarPreset || `hero:${heroSkin}`;
+  const customUrl = opts.customAvatarDataUrl || '';
+
+  if (mode === 'custom' && customUrl) {
+    const paintImg = (img) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, canvas.width, canvas.height);
+    };
+    const cached = customImgCache.get(customUrl);
+    if (cached && cached.complete) {
+      paintImg(cached);
+    } else {
+      drawHeroPortraitGrid(ctx, size, heroSkin);
+      const img = new Image();
+      img.onload = () => {
+        customImgCache.set(customUrl, img);
+        paintImg(img);
+      };
+      img.src = customUrl;
+    }
+    return;
+  }
+
+  if (mode === 'preset' && preset.startsWith('pet:')) {
+    drawPetAvatarCanvas(ctx, size, preset.slice(4));
+    return;
+  }
+
+  const targetHero = mode === 'preset' && preset.startsWith('hero:') ? preset.slice(5) : heroSkin;
+  drawHeroPortraitGrid(ctx, size, targetHero);
+}
+
+/**
+ * 绘制换装面板中的主角全身预览
+ */
+export function drawHeroPreview(canvas, skin = 'knight') {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#e7f2d6';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#c89655';
+  ctx.fillRect(0, canvas.height - 14, canvas.width, 14);
+  ctx.save();
+  const scale = Math.min(canvas.width, canvas.height) / 50;
+  ctx.scale(scale, scale);
+  drawHero(ctx, canvas.width / (2 * scale), (canvas.height - 7) / scale, {
+    dir: 'down',
+    state: 'idle',
+    frame: 0,
+    time: 0.2,
+    skin
+  });
+  ctx.restore();
+}
+
+/**
+ * 绘制换装面板中的宠物预览
+ */
+export function drawPetPreview(canvas, skin = 'tabby') {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#f5f1de';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#85bc44';
+  ctx.fillRect(0, canvas.height - 12, canvas.width, 12);
+  ctx.save();
+  const scale = Math.min(canvas.width, canvas.height) / 36;
+  ctx.scale(scale, scale);
+  drawPet(ctx, canvas.width / (2 * scale), (canvas.height - 6) / scale, {
+    dir: 'right',
+    moving: false,
+    time: 0.1,
+    skin
+  });
+  ctx.restore();
+}
+
+/**
+ * 绘制顶部实景同框预览（主角 + 随行宠物在像素草地小路漫步）
+ */
+export function drawCampDuoPreview(canvas, heroSkin = 'knight', petSkin = 'tabby', time = 0) {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // 阳光草地与暖沙土小路
+  ctx.fillStyle = '#82b843';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#73a638';
+  ctx.fillRect(0, 0, w, 18);
+  ctx.fillStyle = '#c89655';
+  ctx.fillRect(0, h - 24, w, 18);
+  ctx.fillStyle = '#b48345';
+  ctx.fillRect(0, h - 24, w, 2);
+  ctx.fillRect(0, h - 8, w, 2);
+
+  ctx.save();
+  ctx.scale(1.65, 1.65);
+  drawPet(ctx, w / (1.65 * 2) - 24, (h - 11) / 1.65, {
+    dir: 'right',
+    moving: true,
+    time,
+    skin: petSkin
+  });
+  drawHero(ctx, w / (1.65 * 2) + 16, (h - 11) / 1.65, {
+    dir: 'down',
+    state: 'walk',
+    frame: Math.floor(time * 5) % 4,
+    time,
+    skin: heroSkin
+  });
+  ctx.restore();
 }
 
 /**

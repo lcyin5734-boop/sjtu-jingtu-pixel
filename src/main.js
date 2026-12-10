@@ -14,6 +14,7 @@ import {
   renderSjtuGuideView
 } from './ui/skillAndSjtuViews.js';
 import {
+  renderCustomizeView,
   renderGlobalFilterView,
   renderMinimapHtml,
   renderProgressAndSettingsView,
@@ -36,7 +37,16 @@ function loadJson(key, fallback) {
 const state = {
   savedIds: new Set(loadJson(STORAGE_SAVED, ['icpc', 'gplt', 'cumcm'])),
   checklists: loadJson(STORAGE_CHECKS, {}),
-  prefs: Object.assign({ sfxEnabled: true, skipLoader: false }, loadJson(STORAGE_PREFS, {})),
+  prefs: Object.assign({
+    sfxEnabled: true,
+    skipLoader: false,
+    heroSkin: 'knight',
+    petSkin: 'tabby',
+    avatarMode: 'sync',
+    avatarPreset: 'hero:knight',
+    customAvatarDataUrl: '',
+    nickname: '交大 CS · 探索者'
+  }, loadJson(STORAGE_PREFS, {})),
   compareIds: [],
   filters: { keyword: '', direction: 'all', grade: 'all', format: 'all', savedOnly: false },
   selectedContestId: 'icpc',
@@ -265,6 +275,18 @@ const actions = {
     saveState();
     showToast('偏好设置已保存');
   },
+  setAppearance(patch, toastMsg) {
+    Object.assign(state.prefs, patch);
+    if ('heroSkin' in patch) campScene?.setHeroSkin(state.prefs.heroSkin);
+    if ('petSkin' in patch) campScene?.setPetSkin(state.prefs.petSkin);
+    refreshHudProfile();
+    saveState();
+    sfx.playClick();
+    if (toastMsg) showToast(toastMsg);
+  },
+  openCustomizeTab() {
+    openModal('profile', 'customize', '#customize');
+  },
   replayLoader() {
     closeModal();
     closeSubModal();
@@ -318,9 +340,10 @@ const MODAL_CONFIGS = {
   },
   profile: {
     icon: '🎒',
-    subtitle: 'PLAYER HUD · 个人状态与偏好',
-    title: '个人中心 · 我的收藏与筛选',
+    subtitle: 'PLAYER HUD · 个人形象、收藏与偏好',
+    title: '个人中心 · 形象换装与收藏',
     tabs: [
+      { id: 'customize', label: '🎨 形象与宠物', hash: '#customize' },
       { id: 'saved', label: '★ 我的收藏与导出', hash: '#savedContests' },
       { id: 'filter', label: '⚙ 我的全局筛选', hash: '#savedContests' },
       { id: 'progress', label: '✓ 打卡进度与设置', hash: '#savedContests' }
@@ -381,6 +404,7 @@ function renderActiveModal() {
   else if (tab === 'gradeRoutes') renderGradeRoutesView(modalBody, state, actions);
   else if (tab === 'sjtuGuide') renderSjtuGuideView(modalBody, state, actions);
   else if (tab === 'participation') renderParticipationView(modalBody, state, actions);
+  else if (tab === 'customize') renderCustomizeView(modalBody, state, actions);
   else if (tab === 'saved') renderSavedContestsView(modalBody, state, actions);
   else if (tab === 'filter') renderGlobalFilterView(modalBody, state, actions);
   else if (tab === 'progress') renderProgressAndSettingsView(modalBody, state, actions);
@@ -459,6 +483,7 @@ function applyInitialHash() {
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
     '#sjtuGuide': ['sjtu-board', 'sjtu', 'sjtuGuide'],
     '#participation': ['sjtu-results', 'sjtu', 'participation'],
+    '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']
   };
   const entry = map[hash];
@@ -484,7 +509,9 @@ function enterCampScene() {
       onHoverHotspot: (h) => {
         canvas.style.cursor = h ? 'pointer' : 'default';
       },
-      sfx
+      sfx,
+      heroSkin: state.prefs.heroSkin,
+      petSkin: state.prefs.petSkin
     });
     campScene.start();
     applyInitialHash();
@@ -506,7 +533,15 @@ function startMarioLoader() {
 }
 
 // ==================== 全局按钮与事件绑定 ====================
-drawHudAvatar(document.getElementById('hudAvatarCanvas'));
+function refreshHudProfile() {
+  drawHudAvatar(document.getElementById('hudAvatarCanvas'), state.prefs);
+  const nameEl = document.getElementById('hudProfileName');
+  if (nameEl) {
+    nameEl.textContent = (state.prefs.nickname || '').trim() || '交大 CS · 探索者';
+  }
+}
+
+refreshHudProfile();
 updateHud();
 
 // 填充右上角独立日历卡片的上海当日日期与最近赛程节点
@@ -534,7 +569,7 @@ skipLoaderBtn.addEventListener('click', () => {
   else enterCampScene();
 });
 
-document.getElementById('hudProfileBtn').addEventListener('click', () => openModal('profile', 'saved', '#savedContests'));
+document.getElementById('hudProfileBtn').addEventListener('click', () => openModal('profile', 'customize', '#customize'));
 document.getElementById('hudFilterBtn').addEventListener('click', () => openModal('profile', 'filter', '#savedContests'));
 document.getElementById('hudSavedBtn').addEventListener('click', () => openModal('profile', 'saved', '#savedContests'));
 document.getElementById('hudSettingsBtn').addEventListener('click', () => openModal('profile', 'progress', '#savedContests'));

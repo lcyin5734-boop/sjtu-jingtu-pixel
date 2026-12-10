@@ -555,7 +555,23 @@ export function drawNpc(c, x, y, { variant = 'mentor', time = 0, hovered = false
   c.restore();
 }
 
-export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, time = 0, idleSeconds = 0 } = {}) {
+export const HERO_SKINS = [
+  { id: 'knight', name: '交大像素骑士', tag: '经典红披风', desc: '蓝光护目镜 · 交大红披风 · 像素光剑' },
+  { id: 'iceblue', name: '冰蓝星发少女', tag: '淡蓝长发', desc: '冰蓝长发 · 金色发卡 · 清澈青瞳' },
+  { id: 'limebun', name: '柠绿双丸子', tag: '粉蝶飘带', desc: '淡柠绿双丸子 · 玫粉蝴蝶结飘带 · 紫莓洋装' },
+  { id: 'scholar', name: '银杏极客学霸', tag: '交大银杏', desc: '深海卫衣 · 圆框眼镜 · 金黄银杏围巾' }
+];
+
+export const PET_SKINS = [
+  { id: 'tabby', name: '围巾橘猫', tag: '黄格围巾', lines: ['喵~ 思源致远!', '橘猫巡逻中~', '点击北侧漩涡进副本!', '双击加速冲刺!'] },
+  { id: 'leopard', name: '雪豹宝宝', tag: '棕绒围巾', lines: ['嗷呜~ 一起刷题!', '高海拔冷静思考!', '雪豹陪你冲国奖!', '双击加速冲刺!'] },
+  { id: 'reindeer', name: '围巾驯鹿', tag: '红绿围巾', lines: ['叮铃~ 赛程别忘啦!', '全速奔向国奖!', '哒哒哒~ 出发!', '看看赛程日历吧!'] },
+  { id: 'penguin', name: '粉围巾企鹅', tag: '粉红围巾', lines: ['啪嗒啪嗒~', '写代码手不冷!', '一起去星图沙盘!', '双击加速冲刺!'] },
+  { id: 'silverfox', name: '蓝围巾小银狐', tag: '钴蓝围巾', lines: ['嗷呜~ 算法AC!', '敏锐锁定目标!', '去课程技能库看看!', '双击加速冲刺!'] },
+  { id: 'samoyed', name: '绿围巾白柴', tag: '青绿围巾', lines: ['汪! 今天也要开心!', '贴贴~ 一起备赛!', '交大银杏真好看!', '双击加速冲刺!'] }
+];
+
+export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, time = 0, idleSeconds = 0, skin = 'knight' } = {}) {
   const running = state === 'run';
   const moving = running || state === 'walk';
   const interacting = state === 'interact';
@@ -571,73 +587,333 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
       : moving ? Number(phase % 2 === 0) : Math.round(Math.sin(time * 3) * 0.6);
   const lean = running && side ? 3 : 0;
   const tail = (running ? 8 : 0) + Math.round(Math.sin(time * (running ? 24 : 5)) * (running ? 3 : 1));
-  const armor = '#455773';
-  const steel = '#91abc6';
+  const sway = Math.round(Math.sin(time * (running ? 16 : 4)) * (running ? 2 : 1));
 
   atFeet(c, x, y, 10, 3);
   c.translate(0, -lift);
   c.scale(flip, 1);
-  if (side) {
-    poly(c, [[-5,-19],[-10-tail,-17],[-14-tail,-9],[-4,-11],[2,-16]], INK);
-    poly(c, [[-5,-18],[-9-tail,-16],[-12-tail,-10],[-4,-12],[1,-16]], CRIMSON);
-    line(c, -5, -17, -10-tail, -15, '#f45b72');
-  }
 
-  for (const leg of [-1, 1]) {
-    const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
-    const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
-    box(c, footX - 3, footY, 6, 5, armor);
-    rect(c, footX - 2, footY + 3, 4, 1, steel);
-  }
-  box(c, -7 + lean, -18, 14, 13, armor);
-  rect(c, -5 + lean, -16, 10, 3, steel);
-  rect(c, -2 + lean, -11, 4, 2, CYAN);
+  if (skin === 'iceblue') {
+    const hairInk = '#556785';
+    const hairBase = '#bfd5f5';
+    const hairLight = '#e3efff';
+    const hairShade = '#98b4de';
+    const skinTone = '#fff0e6';
+    const coat = '#4d3a2a';
+    const creamTop = '#f6ecd2';
+    const goldClip = '#e2b354';
 
-  if (!side) {
-    poly(c, [[-7,-18],[7,-18],[10,-7],[6,-5],[-8,-5],[-10,-7]], INK);
-    poly(c, [[-6,-17],[6,-17],[9,-7],[6,-6],[-8,-6],[-9,-7]], CRIMSON);
-    rect(c, -5, -16, 2, 8, '#ee5872');
-    rect(c, 4, -13, 2, 6, '#791b3d');
+    // 冰蓝长发后摆
+    if (side) {
+      poly(c, [[-6,-24],[-11-Math.min(5,tail/2),-14],[-10-Math.min(5,tail/2),-5],[-3,-7],[2,-16]], hairInk);
+      poly(c, [[-5,-23],[-10-Math.min(5,tail/2),-14],[-9-Math.min(5,tail/2),-6],[-3,-8],[1,-16]], hairBase);
+      rect(c, -9, -15, 3, 6, hairShade);
+    } else {
+      box(c, -11, -21, 22, 16, hairBase, hairInk);
+      rect(c, -10, -11, 4, 5, hairLight);
+      rect(c, 6, -11, 4, 5, hairLight);
+      rect(c, -12, -8 + Math.max(0, sway), 3, 3, hairInk);
+      rect(c, 9, -8 + Math.max(0, -sway), 3, 3, hairInk);
+    }
+
+    // 鞋子与小腿
+    for (const leg of [-1, 1]) {
+      const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
+      const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
+      box(c, footX - 3, footY, 6, 5, coat);
+      rect(c, footX - 2, footY + 1, 4, 1, '#7a5d43');
+    }
+
+    // 暖棕与奶油色服饰
+    box(c, -7 + lean, -17, 14, 12, coat);
+    rect(c, -5 + lean, -16, 10, 6, creamTop);
+    rect(c, -3 + lean, -14, 6, 3, '#d1a866');
+    rect(c, -1 + lean, -16, 2, 2, '#997242');
+
+    // 双手
+    const handX = side ? 6 + lean - stride : 6;
+    const handY = interacting ? -24 : -13 + (!side ? Math.round(stride / 2) : 0);
+    box(c, -10 + lean + (side ? stride : 0), -14 - (side ? 0 : Math.round(stride / 2)), 4, 6, skinTone, hairInk);
+    box(c, handX, handY, 4, 5, skinTone, hairInk);
+
+    // 头部与冰蓝长发
+    poly(c, [[-8+lean,-35],[8+lean,-35],[11+lean,-31],[11+lean,-20],
+      [9+lean,-16],[-9+lean,-16],[-11+lean,-20],[-11+lean,-31]], hairInk);
+    poly(c, [[-7+lean,-34],[7+lean,-34],[10+lean,-30],[10+lean,-20],
+      [8+lean,-17],[-8+lean,-17],[-10+lean,-20],[-10+lean,-30]], hairBase);
+    rect(c, -6 + lean, -33, 12, 3, hairLight);
+
     if (!back) {
-      box(c, -4, -17, 8, 10, armor);
-      rect(c, -2, -14, 4, 2, GOLD);
+      // 脸颊与刘海
+      rect(c, (side ? -3 : -7) + lean, -27, side ? 12 : 14, 10, skinTone);
+      // 垂落刘海
+      rect(c, -8 + lean, -31, 4, 10, hairBase);
+      rect(c, -1 + lean, -30, 3, 9, hairBase);
+      rect(c, 5 + lean, -31, 4, 8, hairBase);
+      rect(c, 1 + lean, -28, 3, 2, '#9be3d8');
+      // 招牌金色发卡
+      rect(c, 2 + lean, -31, 5, 2, goldClip);
+      rect(c, 4 + lean, -29, 4, 2, '#f4cf73');
+      // 青色大眼 + 粉色腮红
+      const ex1 = (side ? 0 : -5) + lean;
+      const ex2 = (side ? 5 : 2) + lean;
+      rect(c, ex1, -24, 3, 1, '#2b303a');
+      rect(c, ex1, -23, 3, 2, '#54bcd8');
+      rect(c, ex1, -21, 3, 1, '#b8eefc');
+      rect(c, ex2, -24, 3, 1, '#2b303a');
+      rect(c, ex2, -23, 3, 2, '#54bcd8');
+      rect(c, ex2, -21, 3, 1, '#b8eefc');
+      rect(c, ex1 - 1, -20, 2, 2, '#fbc4d2');
+      rect(c, ex2 + 2, -20, 2, 2, '#fbc4d2');
+    } else {
+      rect(c, -8, -32, 16, 15, hairBase);
+      rect(c, -6, -33, 12, 2, hairLight);
+      rect(c, -5, -24, 2, 7, hairShade);
+      rect(c, 3, -24, 2, 7, hairShade);
+      rect(c, 2, -29, 4, 2, goldClip);
+    }
+
+    if (typing) {
+      box(c, -7, -15, 14, 8, '#256381');
+      rect(c, -5, -13, 10, 3, CYAN);
+      box(c, -9, -8, 18, 4, '#879eb9');
+    } else if (!back && !interacting) {
+      line(c, handX + 1, handY + 4, handX + 6, handY - 2, '#997242', 2);
+      star(c, handX + 7, handY - 3, 2, GOLD);
+    }
+  } else if (skin === 'limebun') {
+    const hairInk = '#4e6e48';
+    const hairBase = '#d9f09c';
+    const hairLight = '#f4fccb';
+    const hairShade = '#8fb86d';
+    const ribbon = '#d9487d';
+    const ribbonDark = '#6b2c5c';
+    const dress = '#553c5b';
+    const dressLight = '#7b5882';
+    const skinTone = '#fff0e6';
+
+    // 两侧飘动玫粉丝带
+    const ribOff = Math.round(Math.sin(time * (running ? 16 : 4.5)) * 2);
+    if (!side) {
+      line(c, -11, -24, -14 + ribOff, -11, ribbon, 2);
+      line(c, 11, -24, 14 - ribOff, -11, ribbon, 2);
+    } else {
+      line(c, -7, -23, -13 - Math.min(4, tail / 2), -10, ribbon, 2);
+      line(c, -5, -21, -10 - Math.min(4, tail / 2), -8, ribbonDark, 2);
+    }
+
+    // 鞋子
+    for (const leg of [-1, 1]) {
+      const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
+      const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
+      box(c, footX - 3, footY, 6, 5, '#3b2842');
+      rect(c, footX - 2, footY + 2, 4, 1, ribbon);
+    }
+
+    // 紫莓色连衣裙与浅粉领口
+    poly(c, [[-7+lean,-17],[7+lean,-17],[10+lean,-6],[-10+lean,-6]], INK);
+    poly(c, [[-6+lean,-16],[6+lean,-16],[9+lean,-7],[-9+lean,-7]], dress);
+    rect(c, -4 + lean, -16, 8, 3, '#fce4ec');
+    rect(c, -2 + lean, -14, 4, 2, ribbon);
+    rect(c, -6 + lean, -10, 12, 2, dressLight);
+
+    // 双手
+    const handX = side ? 6 + lean - stride : 6;
+    const handY = interacting ? -24 : -13 + (!side ? Math.round(stride / 2) : 0);
+    box(c, -10 + lean + (side ? stride : 0), -14 - (side ? 0 : Math.round(stride / 2)), 4, 6, dressLight, INK);
+    box(c, handX, handY, 4, 5, dressLight, INK);
+
+    // 标志性双丸子发髻 + 蝴蝶结
+    if (!side) {
+      oval(c, -11 + lean, -29, 5, 5, hairInk);
+      oval(c, -11 + lean, -29, 4, 4, hairBase);
+      oval(c, 11 + lean, -29, 5, 5, hairInk);
+      oval(c, 11 + lean, -29, 4, 4, hairBase);
+      // 右侧玫粉蝴蝶结与金珠串
+      box(c, 4 + lean, -33, 8, 5, ribbon, ribbonDark);
+      rect(c, 7 + lean, -32, 2, 3, ribbonDark);
+      rect(c, 8 + lean, -28, 2, 7, '#f5c242');
+      // 左侧小粉结
+      rect(c, -13 + lean, -32, 4, 3, ribbon);
+    } else {
+      oval(c, -9 + lean, -29, 5, 5, hairInk);
+      oval(c, -9 + lean, -29, 4, 4, hairBase);
+      box(c, -10 + lean, -33, 6, 4, ribbon, ribbonDark);
+    }
+
+    // 主头部与淡柠绿发丝
+    poly(c, [[-8+lean,-35],[8+lean,-35],[10+lean,-31],[10+lean,-19],
+      [8+lean,-16],[-8+lean,-16],[-10+lean,-19],[-10+lean,-31]], hairInk);
+    poly(c, [[-7+lean,-34],[7+lean,-34],[9+lean,-30],[9+lean,-19],
+      [7+lean,-17],[-7+lean,-17],[-9+lean,-19],[-9+lean,-30]], hairBase);
+    rect(c, -6 + lean, -33, 12, 3, hairLight);
+    rect(c, -9 + lean, -23, 3, 6, hairShade);
+    rect(c, 6 + lean, -23, 3, 6, hairShade);
+
+    if (!back) {
+      rect(c, (side ? -2 : -7) + lean, -27, side ? 11 : 14, 10, skinTone);
+      rect(c, -7 + lean, -30, 14, 3, hairBase);
+      rect(c, -3 + lean, -29, 3, 4, hairLight);
+      rect(c, 2 + lean, -29, 3, 4, hairShade);
+      // 玫红宝石像素眼
+      const ex1 = (side ? 0 : -5) + lean;
+      const ex2 = (side ? 5 : 2) + lean;
+      rect(c, ex1, -24, 3, 2, '#401842');
+      rect(c, ex1, -22, 3, 2, '#d93878');
+      rect(c, ex1, -24, 1, 1, '#ffffff');
+      rect(c, ex2, -24, 3, 2, '#401842');
+      rect(c, ex2, -22, 3, 2, '#d93878');
+      rect(c, ex2, -24, 1, 1, '#ffffff');
+      rect(c, ex1 - 1, -20, 2, 1, '#f9a8c0');
+      rect(c, ex2 + 2, -20, 2, 1, '#f9a8c0');
+    } else {
+      rect(c, -8, -32, 16, 15, hairBase);
+      rect(c, -6, -24, 12, 6, hairShade);
+      rect(c, 5, -31, 5, 4, ribbon);
+    }
+
+    if (typing) {
+      box(c, -7, -15, 14, 8, '#256381');
+      rect(c, -5, -13, 10, 3, CYAN);
+      box(c, -9, -8, 18, 4, '#879eb9');
+    }
+  } else if (skin === 'scholar') {
+    const hoodie = '#2b4772';
+    const hoodieLight = '#456ba1';
+    const scarf = '#f2b830';
+    const scarfLight = '#ffe382';
+    const hair = '#2e2b36';
+    const skinTone = '#ffe0bd';
+
+    // 银杏金围巾飘带
+    if (side) {
+      poly(c, [[-5,-18],[-11-tail,-16],[-13-tail,-10],[-4,-12]], INK);
+      poly(c, [[-5,-17],[-10-tail,-15],[-12-tail,-11],[-4,-13]], scarf);
+      rect(c, -9 - Math.min(6, tail), -15, 4, 2, scarfLight);
+    }
+
+    for (const leg of [-1, 1]) {
+      const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
+      const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
+      box(c, footX - 3, footY, 6, 5, '#3b4252');
+      rect(c, footX - 2, footY + 3, 4, 1, '#eceff4');
+    }
+
+    box(c, -7 + lean, -18, 14, 13, hoodie);
+    rect(c, -5 + lean, -16, 10, 3, hoodieLight);
+    // 围巾领圈
+    box(c, -8 + lean, -19, 16, 5, scarf);
+    rect(c, -6 + lean, -18, 12, 2, scarfLight);
+    if (!back && !side) rect(c, 3, -15, 3, 6, scarf);
+
+    const handX = side ? 6 + lean - stride : 6;
+    const handY = interacting ? -25 : -14 + (!side ? Math.round(stride / 2) : 0);
+    box(c, -10 + lean + (side ? stride : 0), -15 - (side ? 0 : Math.round(stride / 2)), 5, 7, hoodieLight);
+    box(c, handX, handY, 5, 6, hoodieLight);
+
+    // 头部与黑发+银杏叶装饰
+    box(c, -9 + lean, -34, 18, 16, skinTone);
+    rect(c, -9 + lean, -35, 18, 7, hair);
+    rect(c, -10 + lean, -32, 3, 7, hair);
+    rect(c, 7 + lean, -32, 3, 7, hair);
+    // 银杏叶发饰
+    rect(c, 3 + lean, -36, 4, 3, scarf);
+    rect(c, 4 + lean, -37, 2, 1, scarfLight);
+
+    if (!back) {
+      // 圆框极客眼镜
+      const gx1 = (side ? 0 : -6) + lean;
+      const gx2 = (side ? 5 : 1) + lean;
+      box(c, gx1, -27, 5, 5, '#d8f5ff', '#1b2232');
+      rect(c, gx1 + 1, -25, 2, 2, '#1b2232');
+      if (!side) {
+        rect(c, -1 + lean, -25, 2, 1, '#1b2232');
+        box(c, gx2, -27, 5, 5, '#d8f5ff', '#1b2232');
+        rect(c, gx2 + 1, -25, 2, 2, '#1b2232');
+      }
+      rect(c, -1 + lean, -21, 3, 1, '#b56c50');
+    } else {
+      rect(c, -8, -33, 16, 14, hair);
+      rect(c, -6, -19, 12, 4, scarf);
+    }
+
+    if (typing) {
+      box(c, -7, -15, 14, 8, '#256381');
+      rect(c, -5, -13, 10, 3, CYAN);
+      box(c, -9, -8, 18, 4, '#879eb9');
+    } else if (!back && !interacting) {
+      box(c, handX + 1, handY - 2, 6, 7, '#fffdf4', INK);
+      rect(c, handX + 2, handY, 4, 1, '#2b4772');
+      rect(c, handX + 2, handY + 2, 3, 1, scarf);
+    }
+  } else {
+    // 默认：交大像素骑士
+    const armor = '#455773';
+    const steel = '#91abc6';
+
+    if (side) {
+      poly(c, [[-5,-19],[-10-tail,-17],[-14-tail,-9],[-4,-11],[2,-16]], INK);
+      poly(c, [[-5,-18],[-9-tail,-16],[-12-tail,-10],[-4,-12],[1,-16]], CRIMSON);
+      line(c, -5, -17, -10-tail, -15, '#f45b72');
+    }
+
+    for (const leg of [-1, 1]) {
+      const footX = (side ? leg * 2 : leg * 4) + (side ? leg * stride : 0);
+      const footY = -5 + (side ? -Math.max(0, leg * stride) / 2 : leg * stride / 2);
+      box(c, footX - 3, footY, 6, 5, armor);
+      rect(c, footX - 2, footY + 3, 4, 1, steel);
+    }
+    box(c, -7 + lean, -18, 14, 13, armor);
+    rect(c, -5 + lean, -16, 10, 3, steel);
+    rect(c, -2 + lean, -11, 4, 2, CYAN);
+
+    if (!side) {
+      poly(c, [[-7,-18],[7,-18],[10,-7],[6,-5],[-8,-5],[-10,-7]], INK);
+      poly(c, [[-6,-17],[6,-17],[9,-7],[6,-6],[-8,-6],[-9,-7]], CRIMSON);
+      rect(c, -5, -16, 2, 8, '#ee5872');
+      rect(c, 4, -13, 2, 6, '#791b3d');
+      if (!back) {
+        box(c, -4, -17, 8, 10, armor);
+        rect(c, -2, -14, 4, 2, GOLD);
+      }
+    }
+
+    const handX = side ? 6 + lean - stride : 6;
+    const handY = interacting ? -25 : -14 + (!side ? Math.round(stride / 2) : 0);
+    box(c, -10 + lean + (side ? stride : 0), -15 - (side ? 0 : Math.round(stride / 2)), 5, 7, steel);
+    if (interacting) line(c, 6 + lean, -15, handX + 2, handY + 2, INK, 3);
+    box(c, handX, handY, 5, 6, steel);
+
+    poly(c, [[-8+lean,-34],[8+lean,-34],[11+lean,-30],[11+lean,-21],
+      [8+lean,-17],[-8+lean,-17],[-11+lean,-21],[-11+lean,-30]], INK);
+    poly(c, [[-7+lean,-33],[7+lean,-33],[10+lean,-29],[10+lean,-21],
+      [7+lean,-18],[-7+lean,-18],[-10+lean,-21],[-10+lean,-29]], steel);
+    rect(c, -6 + lean, -32, 12, 2, '#c8dced');
+    rect(c, -9 + lean, -24, 18, 4, '#5f7597');
+    if (!back) {
+      box(c, (side ? -2 : -8) + lean, -29, side ? 13 : 16, 8, '#174765');
+      rect(c, (side ? 2 : -6) + lean, -27, side ? 7 : 12, 3, CYAN);
+      rect(c, (side ? 6 : -5) + lean, -27, 2, 1, '#e7fffe');
+    } else {
+      rect(c, -1, -30, 2, 8, '#627da1');
+      rect(c, -3, -22, 6, 2, CRIMSON);
+    }
+    box(c, -12 + lean, -28, 5, 8, CYAN);
+    if (!side) box(c, 7, -28, 5, 8, CYAN);
+
+    if (interacting) {
+      box(c, handX + 2, handY - 9, 5, 6, '#ffd6a9');
+    } else if (typing) {
+      box(c, -7, -15, 14, 8, '#256381');
+      rect(c, -5, -13, 10, 3, CYAN);
+      box(c, -9, -8, 18, 4, '#879eb9');
+      rect(c, Math.sin(time * 25) > 0 ? -6 : 3, -8, 3, 2, '#fff0d0');
+    } else if (!back) {
+      line(c, handX + 1, handY + 5, handX + 6, handY - 1, INK, 2);
+      line(c, handX + 2, handY + 5, handX + 7, handY - 1, CYAN);
     }
   }
 
-  const handX = side ? 6 + lean - stride : 6;
-  const handY = interacting ? -25 : -14 + (!side ? Math.round(stride / 2) : 0);
-  box(c, -10 + lean + (side ? stride : 0), -15 - (side ? 0 : Math.round(stride / 2)), 5, 7, steel);
-  if (interacting) line(c, 6 + lean, -15, handX + 2, handY + 2, INK, 3);
-  box(c, handX, handY, 5, 6, steel);
-
-  poly(c, [[-8+lean,-34],[8+lean,-34],[11+lean,-30],[11+lean,-21],
-    [8+lean,-17],[-8+lean,-17],[-11+lean,-21],[-11+lean,-30]], INK);
-  poly(c, [[-7+lean,-33],[7+lean,-33],[10+lean,-29],[10+lean,-21],
-    [7+lean,-18],[-7+lean,-18],[-10+lean,-21],[-10+lean,-29]], steel);
-  rect(c, -6 + lean, -32, 12, 2, '#c8dced');
-  rect(c, -9 + lean, -24, 18, 4, '#5f7597');
-  if (!back) {
-    box(c, (side ? -2 : -8) + lean, -29, side ? 13 : 16, 8, '#174765');
-    rect(c, (side ? 2 : -6) + lean, -27, side ? 7 : 12, 3, CYAN);
-    rect(c, (side ? 6 : -5) + lean, -27, 2, 1, '#e7fffe');
-  } else {
-    rect(c, -1, -30, 2, 8, '#627da1');
-    rect(c, -3, -22, 6, 2, CRIMSON);
-  }
-  box(c, -12 + lean, -28, 5, 8, CYAN);
-  if (!side) box(c, 7, -28, 5, 8, CYAN);
-
-  if (interacting) {
-    box(c, handX + 2, handY - 9, 5, 6, '#ffd6a9');
-  } else if (typing) {
-    box(c, -7, -15, 14, 8, '#256381');
-    rect(c, -5, -13, 10, 3, CYAN);
-    box(c, -9, -8, 18, 4, '#879eb9');
-    rect(c, Math.sin(time * 25) > 0 ? -6 : 3, -8, 3, 2, '#fff0d0');
-  } else if (!back) {
-    line(c, handX + 1, handY + 5, handX + 6, handY - 1, INK, 2);
-    line(c, handX + 2, handY + 5, handX + 7, handY - 1, CYAN);
-  }
   c.scale(flip, 1);
   if (interacting) {
     const bubbleY = -52 + Math.round(Math.sin(time * 9));
@@ -653,34 +929,195 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   c.restore();
 }
 
-export function drawPet(c, x, y, { dir = 'right', moving = false, time = 0, bubble = '' } = {}) {
-  const fur = '#e89546';
+export function drawPet(c, x, y, { dir = 'right', moving = false, time = 0, bubble = '', skin = 'tabby' } = {}) {
   const flip = dir === 'left' ? -1 : 1;
   const paw = moving ? Math.round(Math.sin(time * 19)) : 0;
-  const ear = Number(Math.sin(time * 5) > .92);
+  const ear = Number(Math.sin(time * 5) > 0.92);
+  const wag = Math.round(Math.sin(time * (moving ? 14 : 4)));
+
   atFeet(c, x, y, 8, 2);
   c.save();
   c.translate(0, -Math.abs(paw));
   c.scale(flip, 1);
-  line(c, -6, -6, -12, -8, INK, 3);
-  line(c, -12, -8, -13, -12 + paw, INK, 3);
-  line(c, -6, -5, -11, -7, fur);
-  line(c, -11, -7, -12, -11 + paw, fur);
-  oval(c, -3, -6, 8, 5, INK);
-  oval(c, -3, -6, 7, 4, fur);
-  box(c, -8, -4 + paw, 5, 4, CREAM);
-  box(c, 4, -4 - paw, 5, 4, CREAM);
-  poly(c, [[-4,-11],[-5-ear,-19],[1,-16],[6,-16],[10,-19],[12,-12],
-    [12,-7],[9,-5],[-1,-5],[-4,-8]], INK);
-  poly(c, [[-3,-11],[-4-ear,-17],[1,-15],[6,-15],[10,-17],[11,-12],
-    [11,-7],[8,-6],[0,-6],[-3,-8]], '#f5aa56');
-  rect(c, -3-ear, -16, 2, 3, '#ef9785');
-  rect(c, 9, -16, 1, 3, '#ef9785');
-  rect(c, 4, -15, 2, 3, '#b9673d');
-  rect(c, 0, -10, 11, 3, CREAM);
-  rect(c, 1, -12, 1, 2, INK);
-  rect(c, 8, -12, 1, 2, INK);
-  rect(c, 5, -10, 2, 1, INK);
+
+  if (skin === 'leopard') {
+    // 雪豹宝宝（银灰斑点 + 棕绒围巾 + 长蓬尾）
+    const fur = '#d2d8de';
+    const shade = '#aeb7c0';
+    const spot = '#4a545e';
+    // 蓬松斑点长尾
+    line(c, -8, -7, -14, -10, INK, 4);
+    line(c, -14, -10, -14, -18 + wag, INK, 4);
+    line(c, -8, -7, -13, -10, fur, 2);
+    line(c, -13, -10, -13, -17 + wag, fur, 2);
+    rect(c, -14, -15 + wag, 2, 2, spot);
+    rect(c, -12, -11, 2, 1, spot);
+    // 身体与四爪
+    box(c, -10, -11, 17, 8, fur);
+    rect(c, -9, -5, 15, 2, shade);
+    rect(c, -7, -9, 2, 2, spot);
+    rect(c, -3, -8, 2, 2, spot);
+    rect(c, -5, -6, 2, 1, spot);
+    box(c, -9, -4 + paw, 4, 4, fur);
+    box(c, -3, -4 - paw, 4, 4, shade);
+    box(c, 3, -4 + paw, 4, 4, fur);
+    // 头部与圆耳
+    box(c, -3, -19, 14, 10, fur);
+    box(c, -3, -21 - ear, 4, 3, fur);
+    box(c, 7, -21, 4, 3, fur);
+    rect(c, -2, -20 - ear, 2, 1, '#9ca6b0');
+    rect(c, 8, -20, 2, 1, '#9ca6b0');
+    rect(c, 1, -18, 2, 2, spot);
+    rect(c, 5, -17, 2, 1, spot);
+    // 眼鼻
+    rect(c, 1, -14, 2, 2, INK);
+    rect(c, 7, -14, 2, 2, INK);
+    rect(c, 4, -12, 2, 1, '#5a636e');
+    // 暖棕围巾
+    box(c, -3, -11, 14, 4, '#9c6841');
+    rect(c, -1, -10, 10, 1, '#c48d5e');
+    box(c, 5, -8, 4, 5, '#8a5934');
+  } else if (skin === 'reindeer') {
+    // 围巾驯鹿（栗棕皮毛 + 鹿角 + 红绿围巾）
+    const fur = '#874f2f';
+    const light = '#a86942';
+    const snout = '#e2b987';
+    // 鹿角
+    line(c, 0, -19, -4, -25, INK, 2);
+    line(c, -4, -25, -7, -24, INK, 2);
+    line(c, -2, -22, 0, -25, INK, 2);
+    line(c, 6, -19, 10, -25, INK, 2);
+    line(c, 10, -25, 13, -24, INK, 2);
+    line(c, 8, -22, 6, -25, INK, 2);
+    line(c, 0, -19, -4, -24, '#b57b45', 1);
+    line(c, 6, -19, 10, -24, '#b57b45', 1);
+    // 小尾巴与身体
+    box(c, -12, -12 + wag, 4, 3, fur);
+    box(c, -9, -11, 15, 8, fur);
+    rect(c, -7, -9, 2, 2, '#f0d7b0');
+    rect(c, -4, -7, 2, 1, '#f0d7b0');
+    box(c, -8, -4 + paw, 4, 4, '#5e341e');
+    box(c, -2, -4 - paw, 4, 4, '#5e341e');
+    box(c, 3, -4 + paw, 4, 4, '#5e341e');
+    // 头部与浅棕吻部
+    box(c, -2, -19, 13, 9, light);
+    box(c, 5, -15, 8, 5, snout);
+    rect(c, 4, -16, 2, 2, INK);
+    rect(c, 10, -14, 2, 2, '#3d2214');
+    // 红绿圣诞条纹围巾
+    box(c, -3, -11, 13, 4, '#c9333f');
+    rect(c, -1, -10, 2, 2, '#fff8eb');
+    rect(c, 3, -10, 2, 2, '#3c8c4c');
+    rect(c, 7, -10, 2, 2, '#fff8eb');
+    box(c, 2, -8, 4, 5, '#c9333f');
+    rect(c, 3, -6, 2, 1, '#3c8c4c');
+  } else if (skin === 'penguin') {
+    // 粉围巾小企鹅（圆润黑白企鹅 + 橘嘴橘脚 + 粉围巾）
+    const body = '#2a303c';
+    const wing = '#3f4859';
+    // 橘色小脚丫
+    box(c, -6, -3 + paw, 5, 3, '#f28b2c');
+    box(c, 1, -3 - paw, 5, 3, '#f28b2c');
+    // 圆滚滚企鹅身体
+    oval(c, 0, -11, 9, 10, INK);
+    oval(c, 0, -11, 8, 9, body);
+    // 雪白肚皮与面部
+    oval(c, 2, -10, 5, 7, '#ffffff');
+    rect(c, -1, -17, 7, 5, '#ffffff');
+    // 煽动小翅膀
+    box(c, -9, -12 + paw, 4, 7, wing);
+    // 眼睛与橘色小嘴
+    rect(c, 1, -16, 2, 2, INK);
+    rect(c, 6, -16, 2, 2, INK);
+    box(c, 3, -14, 5, 3, '#f59230');
+    // 粉红围巾
+    box(c, -7, -12, 15, 4, '#f06ba8');
+    rect(c, -5, -11, 11, 1, '#ffa6cf');
+    box(c, -4, -9, 4, 6, '#e05696');
+  } else if (skin === 'silverfox') {
+    // 蓝围巾小银狐（银白毛发 + 奶油尾尖 + 钴蓝围巾）
+    const fur = '#e1e7ee';
+    const shade = '#b8c4d2';
+    // 蓬松翘尾与奶油尾尖
+    poly(c, [[-8,-6],[-15,-10],[-14,-17+wag],[-9,-15+wag],[-7,-9]], INK);
+    poly(c, [[-8,-7],[-14,-10],[-13,-16+wag],[-10,-14+wag],[-8,-9]], fur);
+    rect(c, -13, -16 + wag, 3, 3, '#fff3bf');
+    // 身体与四腿
+    box(c, -8, -10, 15, 7, fur);
+    rect(c, -7, -5, 13, 2, shade);
+    box(c, -8, -4 + paw, 4, 4, shade);
+    box(c, 3, -4 - paw, 4, 4, shade);
+    // 尖耳与呆萌小脸
+    poly(c, [[-4,-11],[-5-ear,-20],[0,-16],[6,-16],[10,-20],[11,-11],[11,-6],[-4,-6]], INK);
+    poly(c, [[-3,-11],[-4-ear,-18],[0,-15],[6,-15],[9,-18],[10,-11],[10,-7],[-3,-7]], fur);
+    rect(c, -3 - ear, -17, 2, 3, '#fff3bf');
+    rect(c, 7, -17, 2, 3, '#fff3bf');
+    rect(c, 0, -12, 10, 4, '#fffdf5');
+    rect(c, 1, -13, 2, 2, INK);
+    rect(c, 7, -13, 2, 2, INK);
+    rect(c, -1, -10, 2, 1, '#f8a6b8');
+    // 钴蓝围巾
+    box(c, -3, -9, 13, 3, '#3b73d1');
+    rect(c, -1, -8, 9, 1, '#79abff');
+    box(c, 3, -7, 4, 4, '#2c5db5');
+  } else if (skin === 'samoyed') {
+    // 绿围巾白柴 / 萨摩耶（蓬松雪白 + 卷卷尾 + 青绿围巾）
+    const fur = '#fcfcf7';
+    const shade = '#dfe6de';
+    // 卷翘小尾巴
+    oval(c, -11, -11 + wag, 4, 4, INK);
+    oval(c, -11, -11 + wag, 3, 3, fur);
+    rect(c, -11, -11 + wag, 2, 2, shade);
+    // 身体与小腿
+    box(c, -9, -11, 16, 8, fur);
+    rect(c, -8, -5, 14, 2, shade);
+    box(c, -8, -4 + paw, 4, 4, fur);
+    box(c, 3, -4 - paw, 4, 4, fur);
+    // 蓬松大头与粉耳尖
+    poly(c, [[-4,-11],[-4-ear,-20],[1,-17],[6,-17],[10,-20],[12,-12],[12,-7],[-4,-7]], INK);
+    poly(c, [[-3,-11],[-3-ear,-18],[1,-16],[6,-16],[9,-18],[11,-12],[11,-8],[-3,-8]], fur);
+    rect(c, -2 - ear, -17, 2, 2, '#f8b2be');
+    rect(c, 7, -17, 2, 2, '#f8b2be');
+    rect(c, 1, -13, 2, 2, INK);
+    rect(c, 7, -13, 2, 2, INK);
+    rect(c, 5, -11, 2, 1, INK);
+    // 青绿格纹围巾
+    box(c, -3, -9, 14, 4, '#2da8a0');
+    rect(c, -1, -8, 3, 2, '#7ce3da');
+    rect(c, 5, -8, 3, 2, '#7ce3da');
+    box(c, 3, -6, 4, 4, '#228780');
+  } else {
+    // 默认：围巾橘猫（橘白狸花 + 斑纹翘尾 + 暖黄格纹围巾）
+    const fur = '#e89546';
+    line(c, -6, -6, -12, -8, INK, 3);
+    line(c, -12, -8, -13, -13 + wag, INK, 3);
+    line(c, -6, -5, -11, -7, fur);
+    line(c, -11, -7, -12, -12 + wag, fur);
+    rect(c, -13, -11 + wag, 2, 1, '#8c471f');
+    oval(c, -3, -6, 8, 5, INK);
+    oval(c, -3, -6, 7, 4, fur);
+    rect(c, -6, -9, 2, 2, '#a85424');
+    rect(c, -2, -9, 2, 2, '#a85424');
+    box(c, -8, -4 + paw, 5, 4, CREAM);
+    box(c, 4, -4 - paw, 5, 4, CREAM);
+    poly(c, [[-4,-11],[-5-ear,-19],[1,-16],[6,-16],[10,-19],[12,-12],
+      [12,-7],[9,-5],[-1,-5],[-4,-8]], INK);
+    poly(c, [[-3,-11],[-4-ear,-17],[1,-15],[6,-15],[10,-17],[11,-12],
+      [11,-7],[8,-6],[0,-6],[-3,-8]], '#f5aa56');
+    rect(c, -3 - ear, -16, 2, 3, '#ef9785');
+    rect(c, 9, -16, 1, 3, '#ef9785');
+    rect(c, 4, -15, 2, 3, '#b9673d');
+    rect(c, 0, -10, 11, 3, CREAM);
+    rect(c, 1, -12, 1, 2, INK);
+    rect(c, 8, -12, 1, 2, INK);
+    rect(c, 5, -10, 2, 1, INK);
+    // 暖黄格纹小围巾
+    box(c, -3, -8, 12, 3, '#f2c144');
+    rect(c, -1, -7, 2, 1, '#fff2b2');
+    rect(c, 4, -7, 2, 1, '#fff2b2');
+    box(c, 2, -6, 4, 4, '#e0a92d');
+  }
+
   c.restore();
   if (bubble) {
     c.font = 'bold 9px ui-monospace, "PingFang SC", monospace';

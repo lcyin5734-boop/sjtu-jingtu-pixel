@@ -24,12 +24,12 @@
     <div id="campHud" class="camp-hud hidden">
       <!-- 左上角：蓝色像素边框状态栏 + 头像 + 竖排 3 个快捷图标 -->
       <div class="hud-top-left">
-        <button id="hudProfileBtn" class="hud-profile-card" type="button" title="打开个人中心（我的收藏 / 我的筛选 / 设置）">
+        <button id="hudProfileBtn" class="hud-profile-card" type="button" title="打开个人中心（头像/角色/宠物换装 · 收藏 · 筛选）">
           <div class="hud-avatar-frame" aria-hidden="true">
             <canvas id="hudAvatarCanvas" width="44" height="44"></canvas>
           </div>
           <div class="hud-bars">
-            <div class="hud-profile-name">交大 CS · 探索者</div>
+            <div id="hudProfileName" class="hud-profile-name">交大 CS · 探索者</div>
             <div class="hud-bar-row">
               <span class="hud-bar-icon heart">★</span>
               <div class="hud-bar-track">
