@@ -200,7 +200,7 @@ export function drawCampDuoPreview(canvas, heroSkin = 'knight', petSkin = 'tabby
   drawHero(ctx, w / (1.35 * 2) + 20, (h - 10) / 1.35, {
     dir: 'down',
     state: 'walk',
-    frame: Math.floor(time * 5) % 4,
+    frame: Math.floor(time * 9) % 8,
     time,
     skin: heroSkin
   });
