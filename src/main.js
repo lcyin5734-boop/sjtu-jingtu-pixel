@@ -585,10 +585,21 @@ document.getElementById('hudMapBtn').addEventListener('click', () => {
     html: renderMinimapHtml(HOTSPOTS),
     wide: true,
     onMount: (body) => {
-      body.querySelectorAll('[data-walk-hotspot]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          actions.walkToHotspotAndOpen(btn.dataset.walkHotspot);
+      const nodes = [...body.querySelectorAll('[data-walk-hotspot]')];
+      const setLinked = (id, active) => {
+        nodes.forEach(el => {
+          if (el.dataset.walkHotspot === id) el.classList.toggle('is-linked', active);
         });
+      };
+      nodes.forEach(btn => {
+        const id = btn.dataset.walkHotspot;
+        btn.addEventListener('click', () => {
+          actions.walkToHotspotAndOpen(id);
+        });
+        btn.addEventListener('mouseenter', () => setLinked(id, true));
+        btn.addEventListener('mouseleave', () => setLinked(id, false));
+        btn.addEventListener('focus', () => setLinked(id, true));
+        btn.addEventListener('blur', () => setLinked(id, false));
       });
     }
   });
