@@ -929,7 +929,7 @@ export function getHeroAnimSheet(skin = 'knight') {
         try { fn(skin, 'anim', img); } catch {}
       });
     };
-    img.src = new URL(`./${file}`, import.meta.url).href;
+    img.src = new URL(`./${file}?v=20261210c`, import.meta.url).href;
     heroAnimCache.set(skin, img);
   }
   return img || null;
