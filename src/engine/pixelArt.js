@@ -768,10 +768,12 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   const side = dir === 'left' || dir === 'right';
   const back = dir === 'up';
   const flip = dir === 'left' ? -1 : 1;
-  const phase = Math.floor(frame) % 4;
+  const phase = ((Math.floor(frame) % 8) + 8) % 8;
+  const isUpPeak = moving && (phase === 3 || phase === 7);
+  const isDownDip = moving && (phase === 1 || phase === 5);
   const lift = interacting ? 3 + Math.round(Math.abs(Math.sin(time * 14)) * 4)
     : spawning ? Math.round(Math.abs(Math.sin(time * 9)) * 4)
-      : running ? (phase % 2 === 1 ? 1 : 0) : 0;
+      : running ? (isUpPeak ? 2 : 0) : 0;
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
@@ -781,13 +783,15 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
     drawIdleLaptop(c, dir, time, idleSeconds);
   }
 
-  if (!noShadow) shadow(c, 0, 0, moving ? 12 : 11, 3);
+  // 动态脚步阴影：落地微扩、迈步起跳微收，强化走路节奏与接地感
+  const shadowRx = isDownDip ? 13 : isUpPeak ? 9 : moving ? 11 : 11;
+  if (!noShadow) shadow(c, 0, 0, shadowRx, 3);
 
   // 冲刺时脚后扬起像素烟尘
-  if (running && side && phase % 2 === 1) {
-    const dustX = -flip * (10 + (phase === 3 ? 3 : 0));
-    rect(c, dustX, -3, 3, 2, 'rgba(246,233,199,0.75)');
-    rect(c, dustX - flip * 3, -5, 2, 2, 'rgba(255,248,225,0.55)');
+  if (running && side && (phase === 1 || phase === 5)) {
+    const dustX = -flip * (11 + (phase === 5 ? 3 : 0));
+    rect(c, dustX, -3, 3, 2, 'rgba(246,233,199,0.78)');
+    rect(c, dustX - flip * 3, -5, 2, 2, 'rgba(255,248,225,0.58)');
   }
 
   c.translate(0, -lift);
@@ -806,7 +810,7 @@ export function drawHero(c, x, y, { dir = 'down', state = 'idle', frame = 0, tim
   c.imageSmoothingEnabled = false;
   const sheet = getHeroAnimSheet(skin);
   if (sheet && sheet.complete && sheet.naturalWidth > 0) {
-    // 512x192 动画精灵表（8 列 x 3 行，每帧 64x64，脚底统一对齐 y=59）
+    // 768x192 动画精灵表（12 列 = 4 帧待机 + 8 帧自然步态，3 行 = 正/侧/背，每帧 64x64）
     c.drawImage(sheet, colIdx * 64, rowIdx * 64, 64, 64, -32, -60, 64, 64);
   } else {
     const view = back ? 'back' : side ? 'right' : 'front';

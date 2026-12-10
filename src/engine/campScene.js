@@ -920,8 +920,8 @@ export class CampScene {
   _onPlayerStepping(dt, isFast) {
     const p = this.player;
     p.idleSeconds = 0;
-    p.walkCycle += dt * (isFast ? 14 : 9);
-    p.frame = Math.floor(p.walkCycle) % 4;
+    p.walkCycle += dt * (isFast ? 18 : 11);
+    p.frame = Math.floor(p.walkCycle) % 8;
     p.stepSfxTimer -= dt;
     if (p.stepSfxTimer <= 0) {
       p.stepSfxTimer = isFast ? 0.17 : 0.27;
