@@ -318,61 +318,15 @@ function getSjtuGateImage() {
 }
 if (typeof Image !== 'undefined') getSjtuGateImage();
 
-const GATE_DRAW_W = 268; // 放大交大红砖绿瓦庙门，居中拱门可让角色从正中穿行外出！
-const GATE_FOOT_PAD = 32; // 门阶基准线上浮量，令东川路800号标牌自然探出前方草地
-
-export function drawSiyuanGateBase(c, x, y) {
+export function drawSiyuanGate(c, x, y, drawW = 216) {
   const gateImg = getSjtuGateImage();
   if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) {
-    atFeet(c, x, y, 122, 11);
+    atFeet(c, x, y, Math.round(drawW * 0.46), Math.round(drawW * 0.042));
     const prevSmooth = c.imageSmoothingEnabled;
     c.imageSmoothingEnabled = false;
-    const drawW = GATE_DRAW_W;
     const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
-    const splitSrcY = Math.round(gateImg.naturalHeight * 0.56); // 拱门券顶以上交给顶层遮挡绘制
-    const splitDstY = Math.round(drawH * 0.56);
-    c.drawImage(
-      gateImg,
-      0, splitSrcY, gateImg.naturalWidth, gateImg.naturalHeight - splitSrcY,
-      -Math.round(drawW / 2), -drawH + GATE_FOOT_PAD + splitDstY, drawW, drawH - splitDstY
-    );
-    c.imageSmoothingEnabled = prevSmooth;
-    c.restore();
-    return;
-  }
-  drawSiyuanGate(c, x, y);
-}
-
-export function drawSiyuanGateCanopy(c, x, y) {
-  const gateImg = getSjtuGateImage();
-  if (!gateImg || !gateImg.complete || gateImg.naturalWidth <= 0) return;
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-  const prevSmooth = c.imageSmoothingEnabled;
-  c.imageSmoothingEnabled = false;
-  const drawW = GATE_DRAW_W;
-  const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
-  const splitSrcY = Math.round(gateImg.naturalHeight * 0.58); // 与底座 2% 重叠防止亚像素缝隙
-  const splitDstY = Math.round(drawH * 0.58);
-  c.drawImage(
-    gateImg,
-    0, 0, gateImg.naturalWidth, splitSrcY,
-    -Math.round(drawW / 2), -drawH + GATE_FOOT_PAD, drawW, splitDstY
-  );
-  c.imageSmoothingEnabled = prevSmooth;
-  c.restore();
-}
-
-export function drawSiyuanGate(c, x, y) {
-  const gateImg = getSjtuGateImage();
-  if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) {
-    atFeet(c, x, y, 100, 9);
-    const prevSmooth = c.imageSmoothingEnabled;
-    c.imageSmoothingEnabled = false;
-    const drawW = 216;
-    const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
-    // 门阶底边对齐角色脚底参考线 y=0，东川路800号标牌自然探出前方草地
-    c.drawImage(gateImg, -Math.round(drawW / 2), -drawH + 26, drawW, drawH);
+    const footPad = Math.round(drawW * 0.12);
+    c.drawImage(gateImg, -Math.round(drawW / 2), -drawH + footPad, drawW, drawH);
     c.imageSmoothingEnabled = prevSmooth;
     c.restore();
     return;
@@ -864,143 +818,6 @@ export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '
     sparkle(c, bx + 36, -45, time, GOLD);
     sparkle(c, bx - 36, -42, time + 1.1, color);
   }
-  c.restore();
-  c.restore();
-}
-
-// 地图南侧「荣誉长廊」入口牌坊（同画风红砖绿瓦金饰冒险像素风格，地图仅呈现宏伟入口并向南延展红毯石阶）
-export function drawHonorCorridorEntrance(c, x, y, { time = 0, hovered = false } = {}) {
-  const pulse = 0.72 + 0.28 * Math.sin(time * 3.4);
-  const lift = hovered ? -2 : 0;
-  const outline = '#261a20';
-  const tileDark = '#174843';
-  const tileMid = '#24665d';
-  const tileLight = '#3c8c7e';
-  const tileSun = '#6cb7a6';
-  const brickDark = '#7c3029';
-  const brickMid = '#a54336';
-  const brickLight = '#cb634e';
-  const stoneDark = '#989488';
-  const stoneMid = '#d0ccc0';
-  const stoneLight = '#f2eee2';
-
-  c.save();
-  c.translate(Math.round(x), Math.round(y));
-
-  // 1. 通向南侧荣誉长廊深处的仪式石阶与金边绯红长毯（直接延伸至地图下边缘，暗示下方宏伟殿堂）
-  rect(c, -46, -14, 92, 40, stoneDark);
-  rect(c, -44, -12, 88, 38, stoneMid);
-  rect(c, -44, -12, 88, 3, stoneLight);
-  rect(c, -40, -5, 80, 2, stoneDark);
-  rect(c, -30, -10, 60, 36, '#6e1424');
-  rect(c, -28, -10, 56, 36, CRIMSON);
-  rect(c, -26, -10, 2, 36, GOLD);
-  rect(c, 24, -10, 2, 36, GOLD);
-  // 红毯中央暗金菱纹
-  for (let ry = -6; ry <= 18; ry += 10) {
-    rect(c, -3, ry, 6, 2, '#d89b38');
-    rect(c, -1, ry - 2, 2, 6, '#d89b38');
-  }
-
-  // 入口暖金光晕（悬停更璀璨）
-  c.save();
-  c.globalAlpha *= (hovered ? 0.34 : 0.18) * pulse;
-  oval(c, 0, -14, 52, 16, GOLD);
-  c.restore();
-
-  c.save();
-  c.translate(0, lift);
-
-  // 2. 左右双侧红砖汉白玉雕柱（仿交大庙门红砖白石语言，严丝合缝）
-  for (const side of [-1, 1]) {
-    const px = side < 0 ? -58 : 34;
-    // 白石柱础
-    box(c, px - 2, -14, 28, 12, stoneMid, outline);
-    rect(c, px, -13, 24, 2, stoneLight);
-    rect(c, px, -4, 24, 2, stoneDark);
-    // 红砖方柱身
-    box(c, px + 1, -58, 22, 45, brickMid, outline);
-    for (let by = -55; by <= -17; by += 6) {
-      rect(c, px + 2, by, 20, 1, brickDark);
-      rect(c, px + (by % 12 === 0 ? 7 : 13), by, 1, 5, brickDark);
-      rect(c, px + 3, by + 1, 6, 1, brickLight);
-    }
-    // 柱侧白石饰边与朱红雕柱
-    rect(c, side < 0 ? px + 18 : px + 2, -56, 4, 42, '#7d1b2c');
-    rect(c, side < 0 ? px + 19 : px + 3, -56, 2, 42, '#b83244');
-    // 柱头青金斗拱装饰
-    box(c, px - 1, -64, 26, 7, '#223854', outline);
-    rect(c, px + 1, -63, 22, 2, GOLD);
-    rect(c, px + 2, -60, 20, 2, '#3d7c74');
-    // 柱顶暖光宫灯（左右对称呼吸发光）
-    const lx = side < 0 ? px - 4 : px + 20;
-    rect(c, lx + 3, -53, 2, 5, outline);
-    c.save();
-    c.globalAlpha *= (hovered ? 0.42 : 0.24) * pulse;
-    oval(c, lx + 4, -42, 9, 9, '#ffcf5c');
-    c.restore();
-    box(c, lx, -48, 8, 11, '#8c222e', outline);
-    rect(c, lx + 1, -47, 6, 9, hovered ? '#fff6bd' : '#ffcf5c');
-    rect(c, lx + 2, -46, 3, 5, '#ffffff');
-    rect(c, lx - 1, -49, 10, 2, GOLD);
-    rect(c, lx + 3, -37, 2, 4, CRIMSON);
-  }
-
-  // 3. 顶部跨廊门楣 + 琉璃绿瓦飞檐屋顶（与北侧交大庙门完美呼应！）
-  box(c, -62, -74, 124, 14, '#243a56', outline);
-  for (let dx = -56; dx <= 52; dx += 12) {
-    rect(c, dx, -72, 8, 3, '#3b8278');
-    rect(c, dx + 2, -68, 4, 2, GOLD);
-  }
-  // 琉璃绿瓦飞檐
-  const roofOuter = [
-    [-76, -73], [-80, -80], [-66, -84], [-52, -96],
-    [52, -96], [66, -84], [80, -80], [76, -73]
-  ];
-  const roofInner = [
-    [-73, -74], [-76, -79], [-64, -83], [-50, -94],
-    [50, -94], [64, -83], [76, -79], [73, -74]
-  ];
-  poly(c, roofOuter, outline);
-  poly(c, roofInner, tileMid);
-  // 瓦垄横纹与日照高光
-  rect(c, -56, -91, 112, 2, tileSun);
-  rect(c, -64, -85, 128, 2, tileLight);
-  rect(c, -70, -79, 140, 2, tileDark);
-  for (let tx = -54; tx <= 54; tx += 9) {
-    line(c, tx * 0.88, -94, tx * 1.18, -74, tileDark, 1);
-    line(c, tx * 0.88 + 1, -93, tx * 1.18 + 1, -75, tileLight, 1);
-  }
-  // 正脊与左右鸱吻金饰
-  box(c, -53, -99, 106, 5, tileLight, outline);
-  rect(c, -51, -98, 102, 1, tileSun);
-  for (const side of [-1, 1]) {
-    const fx = side * 50;
-    box(c, fx - 4, -105, 8, 8, tileDark, outline);
-    rect(c, fx - 2, -104, 4, 4, GOLD);
-  }
-  // 正中金色火炬奖杯顶饰
-  box(c, -6, -107, 12, 9, '#a66d18', outline);
-  rect(c, -4, -105, 8, 5, GOLD);
-  rect(c, -2, -104, 4, 2, '#fffbe0');
-
-  // 4. 居中深靛金边「荣誉长廊」像素牌匾
-  box(c, -34, -77, 68, 19, '#192236', outline);
-  rect(c, -32, -75, 64, 15, '#1d2942');
-  rect(c, -32, -75, 64, 1, GOLD);
-  rect(c, -32, -61, 64, 1, GOLD);
-  rect(c, -32, -75, 1, 15, GOLD);
-  rect(c, 31, -75, 1, 15, GOLD);
-  text(c, '荣誉长廊', 0, -67, 11, '#ffe280');
-
-  // 5. 升腾的金色荣耀星尘
-  for (let i = 0; i < 4; i++) {
-    const prog = (time * 0.42 + i * 0.25) % 1;
-    const sx = Math.sin(i * 2.1 + time * 1.3) * 28;
-    const sy = -10 - prog * 54;
-    sparkle(c, sx, sy, time + i, hovered ? '#ffffff' : GOLD);
-  }
-
   c.restore();
   c.restore();
 }
