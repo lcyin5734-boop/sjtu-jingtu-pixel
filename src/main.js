@@ -2,13 +2,14 @@ import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/con
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js';
-import { CampScene, HOTSPOTS } from './engine/campScene.js';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261211a';
 import { drawHudAvatar } from './ui/charts.js';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261211a';
 import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
+  renderHonorCorridorView,
   renderLearningMatchView,
   renderParticipationView,
   renderSjtuGuideView
@@ -74,6 +75,8 @@ const campHud = document.getElementById('campHud');
 
 const hudSavedFill = document.getElementById('hudSavedFill');
 const hudSavedText = document.getElementById('hudSavedText');
+const hudPrepFill = document.getElementById('hudPrepFill');
+const hudPrepText = document.getElementById('hudPrepText');
 const hudFilterBadge = document.getElementById('hudFilterBadge');
 const hudSavedBadge = document.getElementById('hudSavedBadge');
 const hudSprintBtn = document.getElementById('hudSprintBtn');
@@ -145,6 +148,21 @@ function updateHud() {
   if (hudSavedText) hudSavedText.textContent = `收藏 ${savedCount} / 49`;
   hudSavedBadge.textContent = String(savedCount);
   hudSavedBadge.classList.toggle('hidden', savedCount === 0);
+
+  // 备赛进度：统计已收藏与已打卡赛事的「起步/练习/自验」完成步骤数
+  const trackedIds = new Set(state.savedIds);
+  for (const [cid, arr] of Object.entries(state.checklists || {})) {
+    if (Array.isArray(arr) && arr.some(Boolean)) trackedIds.add(cid);
+  }
+  let prepDone = 0;
+  for (const cid of trackedIds) {
+    const arr = state.checklists[cid];
+    if (Array.isArray(arr)) prepDone += arr.filter(Boolean).length;
+  }
+  const prepTotal = trackedIds.size * 3;
+  const prepPct = prepTotal > 0 ? Math.round((prepDone / prepTotal) * 100) : 0;
+  if (hudPrepFill) hudPrepFill.style.width = prepDone > 0 ? `${Math.max(8, Math.min(100, prepPct))}%` : '0%';
+  if (hudPrepText) hudPrepText.textContent = prepTotal > 0 ? `备赛进度 ${prepDone} / ${prepTotal}` : '备赛进度 0 / 0';
 
   const activeFilterCount = [
     Boolean(state.filters.keyword.trim()),
@@ -340,6 +358,15 @@ const MODAL_CONFIGS = {
       { id: 'participation', label: '🏆 全国成绩核查', hash: '#participation' }
     ]
   },
+  honor: {
+    icon: '🏆',
+    subtitle: 'HALL OF HONOR · 南侧荣誉长廊',
+    title: '交大竞途 · 历年国奖荣誉长廊',
+    tabs: [
+      { id: 'honorCorridor', label: '🏛 荣誉长廊铭牌', hash: '#honorCorridor' },
+      { id: 'participation', label: '📜 49 项成绩核查', hash: '#participation' }
+    ]
+  },
   profile: {
     icon: '🎒',
     subtitle: 'PLAYER HUD · 个人形象、收藏与偏好',
@@ -406,6 +433,7 @@ function renderActiveModal() {
   else if (tab === 'gradeRoutes') renderGradeRoutesView(modalBody, state, actions);
   else if (tab === 'sjtuGuide') renderSjtuGuideView(modalBody, state, actions);
   else if (tab === 'participation') renderParticipationView(modalBody, state, actions);
+  else if (tab === 'honorCorridor') renderHonorCorridorView(modalBody, state, actions);
   else if (tab === 'customize') renderCustomizeView(modalBody, state, actions);
   else if (tab === 'saved') renderSavedContestsView(modalBody, state, actions);
   else if (tab === 'filter') renderGlobalFilterView(modalBody, state, actions);
@@ -461,6 +489,8 @@ function handleArriveHotspot(hotspot) {
     openModal('sjtu', 'sjtuGuide', '#sjtuGuide');
   } else if (hotspot.id === 'sjtu-results') {
     openModal('sjtu', 'participation', '#participation');
+  } else if (hotspot.id === 'honor-corridor') {
+    openModal('honor', 'honorCorridor', '#honorCorridor');
   }
 }
 
@@ -486,6 +516,7 @@ function applyInitialHash() {
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
     '#sjtuGuide': ['sjtu-board', 'sjtu', 'sjtuGuide'],
     '#participation': ['sjtu-results', 'sjtu', 'participation'],
+    '#honorCorridor': ['honor-corridor', 'honor', 'honorCorridor'],
     '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']
   };
