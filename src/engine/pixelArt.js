@@ -296,7 +296,31 @@ function sparkle(c, x, y, time, color = GOLD) {
   star(c, x, y + Math.round(Math.sin(time * 3) * 2), 1 + Number(Math.sin(time * 5) > .2), color);
 }
 
+let sjtuGateImg = null;
+function getSjtuGateImage() {
+  if (!sjtuGateImg && typeof Image !== 'undefined') {
+    sjtuGateImg = new Image();
+    sjtuGateImg.decoding = 'async';
+    sjtuGateImg.src = new URL('./sjtu-gate.png?v=20261211', import.meta.url).href;
+  }
+  return sjtuGateImg;
+}
+if (typeof Image !== 'undefined') getSjtuGateImage();
+
 export function drawSiyuanGate(c, x, y) {
+  const gateImg = getSjtuGateImage();
+  if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) {
+    atFeet(c, x, y, 100, 9);
+    const prevSmooth = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    const drawW = 216;
+    const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
+    // 门阶底边对齐角色脚底参考线 y=0，东川路800号标牌自然探出前方草地
+    c.drawImage(gateImg, -Math.round(drawW / 2), -drawH + 26, drawW, drawH);
+    c.imageSmoothingEnabled = prevSmooth;
+    c.restore();
+    return;
+  }
   atFeet(c, x, y, 69, 7);
   for (const side of [-1, 1]) {
     const p = side * 38;

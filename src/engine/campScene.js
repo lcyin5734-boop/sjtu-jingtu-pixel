@@ -204,7 +204,7 @@ function buildCampWorld() {
   const siyuanGate = { tileX: 20, tileY: 21 };
   paintRect(18, 21, 22, 21, BLOCKED);
   const gatePx = tileToPixel(siyuanGate.tileX, siyuanGate.tileY);
-  solidRects.push({ x0: gatePx.x - 52, y0: gatePx.y - 12, x1: gatePx.x + 102, y1: gatePx.y + 10 });
+  solidRects.push({ x0: gatePx.x - 98, y0: gatePx.y - 26, x1: gatePx.x + 104, y1: gatePx.y + 18 });
 
   const campTent = { tileX: 27, tileY: 21 };
   paintRect(26, 21, 28, 21, BLOCKED);
@@ -598,7 +598,7 @@ export class CampScene {
   _hitTestSolidProp(wx, wy) {
     // 装饰性不可交互贴图（树冠/思源门/营地帐篷）点击一律视为不可达无效区
     const gate = tileToPixel(this.siyuanGate.tileX, this.siyuanGate.tileY);
-    if (wx >= gate.x - 102 && wx <= gate.x + 102 && wy >= gate.y - 96 && wy <= gate.y + 14) return true;
+    if (wx >= gate.x - 108 && wx <= gate.x + 108 && wy >= gate.y - 132 && wy <= gate.y + 24) return true;
     const tent = tileToPixel(this.campTent.tileX, this.campTent.tileY);
     if (wx >= tent.x - 52 && wx <= tent.x + 52 && wy >= tent.y - 60 && wy <= tent.y + 10) return true;
     for (const t of this.trees) {
@@ -1226,8 +1226,8 @@ export class CampScene {
       });
     }
 
-    // 思源广场起点文字提示
-    drawSignLabel(c, gatePos.x, gatePos.y - 102, '上海交通大学 · 起点', '思源门广场', {
+    // 思源广场起点文字提示（悬于新红砖庙门琉璃顶饰上方，干净不遮挡飞檐与鸱吻）
+    drawSignLabel(c, gatePos.x, gatePos.y - 134, '上海交通大学 · 起点', '思源门广场', {
       hovered: false,
       accent: '#a71930'
     });
