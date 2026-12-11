@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>竞途 · 上海交通大学计算机学院竞赛导航</title>
   <meta name="description" content="竞途 CONTEST ATLAS · 2026 — 上海交通大学计算机学院本科生学科竞赛像素营地导览：49项竞赛副本、31门课程技能库、交大参赛参考与全国成绩核查。" />
-  <link rel="stylesheet" href="./styles/pixel-ui.css" />
+  <link rel="stylesheet" href="./styles/pixel-ui.css?v=20261211a" />
 </head>
 <body>
   <!-- 全屏像素游戏画布层：承载超级玛丽加载页 & 元气骑士风格户外像素营地 -->
@@ -35,6 +35,13 @@
               <div class="hud-bar-track">
                 <div id="hudSavedFill" class="hud-bar-fill fill-red" style="width: 12%"></div>
                 <span id="hudSavedText" class="hud-bar-label">收藏 0 / 49</span>
+              </div>
+            </div>
+            <div class="hud-bar-row">
+              <span class="hud-bar-icon check">✓</span>
+              <div class="hud-bar-track">
+                <div id="hudPrepFill" class="hud-bar-fill fill-gold" style="width: 0%"></div>
+                <span id="hudPrepText" class="hud-bar-label">备赛进度 0 / 9</span>
               </div>
             </div>
           </div>
@@ -94,7 +101,7 @@
       <!-- 底部居中操作提示 -->
       <div class="hud-bottom-center">
         <div id="campHintBanner" class="camp-hint-banner">
-          <span>单击草地/土路前往 · 双击加速 · 点击功能建筑靠近后开启弹窗 · 方向键/WASD漫游</span>
+          <span>单击草地/土路前往 · 双击加速 · 跑至建筑范围触发进入提示 [E / 点击] · 方向键/WASD漫游</span>
           <button id="closeHintBtn" class="hint-close" type="button" aria-label="关闭操作提示">×</button>
         </div>
       </div>
@@ -164,6 +171,6 @@
   <!-- 全局 Toast 状态播报 -->
   <div id="toastHost" class="toast-host" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=20261211a"></script>
 </body>
 </html>
