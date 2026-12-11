@@ -18,12 +18,14 @@ import {
   drawBulletinBoard,
   drawCampTent,
   drawHero,
+  drawHonorCorridorEntrance,
   drawNpc,
   drawPet,
   drawPortal,
   drawRoadSignpost,
   drawSignLabel,
-  drawSiyuanGate,
+  drawSiyuanGateBase,
+  drawSiyuanGateCanopy,
   drawSkillStall,
   drawStarTable,
   drawTerrain,
@@ -171,6 +173,16 @@ export const HOTSPOTS = [
     blockRect: { c0: 32, r0: 18, c1: 32, r1: 18 },
     solidBox: { dx0: -30, dy0: -18, dx1: 30, dy1: 3 },
     hitBox: { dx: -50, dy: -74, w: 146, h: 82 }, labelOffsetY: -82
+  },
+
+  // 南侧：穿过交大庙门、经林间南道直达的「荣誉长廊」入口牌坊（地图仅呈现入口，点击/走入开启国奖荣耀殿堂）
+  {
+    id: 'honor-corridor', label: '荣誉长廊 · 入口', sublabel: '34条交大国奖荣耀殿堂', category: 'honor',
+    hash: '#honorCorridor', color: '#e6a23c',
+    tileX: 20, tileY: 25, anchorCol: 20, anchorRow: 24,
+    blockRect: { c0: 19, r0: 25, c1: 21, r1: 25 },
+    solidBox: { dx0: -58, dy0: -16, dx1: 58, dy1: 22 },
+    hitBox: { dx: -78, dy: -108, w: 156, h: 122 }, labelOffsetY: -112
   }
 ];
 
@@ -185,29 +197,35 @@ function buildCampWorld() {
     }
   };
 
-  // 1. 铺设紧凑暖沙土主干道（十字大道 + 北侧副本回廊 + 东西营地支路）
-  paintRect(19, 8, 21, 19, ROAD); // 中央南北主干道（连接交大思源门与主副本门）
+  // 1. 铺设紧凑暖沙泥土主干道（十字大道 + 北侧副本回廊 + 东西支路 + 穿过交大庙门通往南侧荣誉长廊的林荫大道）
+  paintRect(19, 8, 21, 19, ROAD); // 中央南北主干道（连接交大庙门北广场与主副本门）
+  paintRect(20, 20, 20, 25, ROAD); // 穿过交大庙门正中红漆拱门直通南侧荣誉长廊入口！
+  paintRect(19, 21, 21, 25, ROAD); // 庙门南侧林间通道拓宽泥土路面
   paintRect(8, 8, 32, 9, ROAD);   // 北侧横向副本回廊
   paintRect(10, 15, 31, 16, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言板）
   paintRect(10, 14, 12, 20, ROAD); // 西侧课程技能库纵向步道
   paintRect(28, 14, 31, 19, ROAD); // 东侧交大参考区纵向步道
   paintRect(18, 14, 22, 17, ROAD); // 交大思源广场中央十字枢纽
 
-  // 2. 四周森林边界设为不可通行（3~4 格厚森林林带环绕）
+  // 2. 四周森林边界设为不可通行（南侧正中 cols 18..22 专门为交大庙门与荣誉长廊通道开口！）
   paintRect(0, 0, COLS - 1, 2, BLOCKED);
-  paintRect(0, ROWS - 3, COLS - 1, ROWS - 1, BLOCKED);
+  paintRect(0, ROWS - 3, 17, ROWS - 1, BLOCKED);
+  paintRect(23, ROWS - 3, COLS - 1, ROWS - 1, BLOCKED);
   paintRect(0, 0, 3, ROWS - 1, BLOCKED);
   paintRect(COLS - 4, 0, COLS - 1, ROWS - 1, BLOCKED);
 
-  // 3. 装饰地标紧凑碰撞区：南侧交大思源门（正中偏南）+ 东南暖橙营地帐篷
+  // 3. 装饰地标碰撞区：放大版交大红砖庙门（左右翼石狮/侧房实心阻挡，正中拱门 col 20 完全敞开可自由穿行！）+ 东南营地帐篷
   const solidRects = [];
-  const siyuanGate = { tileX: 20, tileY: 21 };
-  paintRect(18, 21, 22, 21, BLOCKED);
+  const siyuanGate = { tileX: 20, tileY: 20 };
+  paintRect(17, 20, 19, 20, BLOCKED); // 庙门左翼（红砖西耳房 + 左石狮 + 西护栏）
+  paintRect(21, 20, 23, 20, BLOCKED); // 庙门右翼（红砖东耳房 + 右石狮 + 东川路800号标牌）
   const gatePx = tileToPixel(siyuanGate.tileX, siyuanGate.tileY);
-  solidRects.push({ x0: gatePx.x - 98, y0: gatePx.y - 26, x1: gatePx.x + 104, y1: gatePx.y + 18 });
+  // 中心门洞 x: [gatePx.x - 26 .. gatePx.x + 26]（52px 宽敞拱门）完全留空供角色穿行！
+  solidRects.push({ x0: gatePx.x - 130, y0: gatePx.y - 24, x1: gatePx.x - 26, y1: gatePx.y + 18 });
+  solidRects.push({ x0: gatePx.x + 26, y0: gatePx.y - 24, x1: gatePx.x + 132, y1: gatePx.y + 28 });
 
-  const campTent = { tileX: 27, tileY: 21 };
-  paintRect(26, 21, 28, 21, BLOCKED);
+  const campTent = { tileX: 28, tileY: 21 };
+  paintRect(27, 21, 29, 21, BLOCKED);
   const tentPx = tileToPixel(campTent.tileX, campTent.tileY);
   solidRects.push({ x0: tentPx.x - 42, y0: tentPx.y - 14, x1: tentPx.x + 42, y1: tentPx.y + 6 });
 
@@ -255,13 +273,15 @@ function buildCampWorld() {
       addTree(c + 0.4, 3.6, i % 3 === 0 ? 'ginkgo' : 'pine', i * 13 + 7, true);
     }
   }
-  // 南侧茂密森林环绕（左右包抄思源门并在最底边连成完整绿林）
+  // 南侧茂密森林环绕（正中 cols 17.2..23.8 专门为交大庙门延申大道与荣誉长廊入口开辟林荫豁口！）
   for (let i = 0, c = 0.5; c <= COLS - 0.5; c += 1.9, i++) {
-    if (c < 16.0 || c > 24.0) {
+    if (c < 16.5 || c > 24.2) {
       addTree(c, 23.3, i % 5 === 0 ? 'ginkgo' : 'pine', i * 17 + 5, true);
     }
-    addTree(c + 0.9, 24.7, i % 6 === 1 ? 'ginkgo' : 'pine', i * 19 + 9, false);
-    addTree(c + 0.2, 25.7, 'pine', i * 23 + 11, false);
+    if (c < 17.2 || c > 23.5) {
+      addTree(c + 0.9, 24.7, i % 6 === 1 ? 'ginkgo' : 'pine', i * 19 + 9, false);
+      addTree(c + 0.2, 25.7, 'pine', i * 23 + 11, false);
+    }
   }
   // 西侧与东侧三层错落密林
   for (let i = 0, r = 3.6; r <= 22.6; r += 1.8, i++) {
@@ -596,9 +616,11 @@ export class CampScene {
   }
 
   _hitTestSolidProp(wx, wy) {
-    // 装饰性不可交互贴图（树冠/思源门/营地帐篷）点击一律视为不可达无效区
+    // 装饰性不可交互贴图（树冠/庙门左右翼/营地帐篷）点击一律视为不可达无效区；庙门中洞允许点击穿行！
     const gate = tileToPixel(this.siyuanGate.tileX, this.siyuanGate.tileY);
-    if (wx >= gate.x - 108 && wx <= gate.x + 108 && wy >= gate.y - 132 && wy <= gate.y + 24) return true;
+    const inGateLeftWing = wx >= gate.x - 134 && wx <= gate.x - 26 && wy >= gate.y - 92 && wy <= gate.y + 20;
+    const inGateRightWing = wx >= gate.x + 26 && wx <= gate.x + 136 && wy >= gate.y - 92 && wy <= gate.y + 28;
+    if (inGateLeftWing || inGateRightWing) return true;
     const tent = tileToPixel(this.campTent.tileX, this.campTent.tileY);
     if (wx >= tent.x - 52 && wx <= tent.x + 52 && wy >= tent.y - 60 && wy <= tent.y + 10) return true;
     for (const t of this.trees) {
@@ -1104,9 +1126,10 @@ export class CampScene {
       });
     }
 
-    // 交大思源门与营地帐篷
+    // 放大版交大红砖庙门（双层 2.5D 深度分离：底座在角色走入中门后垫底，顶部拱门与琉璃飞檐在角色头顶遮挡！）
     const gatePos = tileToPixel(this.siyuanGate.tileX, this.siyuanGate.tileY);
-    drawList.push({ y: gatePos.y + 8, draw: () => drawSiyuanGate(c, gatePos.x, gatePos.y + 8) });
+    drawList.push({ y: gatePos.y - 16, draw: () => drawSiyuanGateBase(c, gatePos.x, gatePos.y + 8) });
+    drawList.push({ y: gatePos.y + 18, draw: () => drawSiyuanGateCanopy(c, gatePos.x, gatePos.y + 8) });
 
     const tentPos = tileToPixel(this.campTent.tileX, this.campTent.tileY);
     drawList.push({ y: tentPos.y + 4, draw: () => drawCampTent(c, tentPos.x, tentPos.y + 4) });
@@ -1147,6 +1170,8 @@ export class CampScene {
             drawBulletinBoard(c, h.x, h.y, { time: this.elapsed, hovered });
           } else if (h.id === 'sjtu-results') {
             drawTrophyRack(c, h.x, h.y, { time: this.elapsed, hovered });
+          } else if (h.id === 'honor-corridor') {
+            drawHonorCorridorEntrance(c, h.x, h.y, { time: this.elapsed, hovered });
           }
         }
       });
@@ -1226,8 +1251,8 @@ export class CampScene {
       });
     }
 
-    // 思源广场起点文字提示（悬于新红砖庙门琉璃顶饰上方，干净不遮挡飞檐与鸱吻）
-    drawSignLabel(c, gatePos.x, gatePos.y - 134, '上海交通大学 · 起点', '思源门广场', {
+    // 思源广场起点文字提示（悬于放大版红砖庙门琉璃顶饰正上方，清晰大气不遮挡）
+    drawSignLabel(c, gatePos.x, gatePos.y - 166, '上海交通大学 · 起点', '可穿过庙门前往南侧荣誉长廊', {
       hovered: false,
       accent: '#a71930'
     });
@@ -1238,25 +1263,15 @@ export class CampScene {
   _drawSiyuanPlazaEmblem(c) {
     const center = tileToPixel(20, 15);
     c.save();
-    // 交大思源广场地面汉白玉与琉璃青/绯红石雕徽环（与新红砖绿瓦校园石板路完美融合）
-    c.fillStyle = 'rgba(244, 238, 224, 0.42)';
-    c.beginPath();
-    c.ellipse(center.x, center.y, 60, 38, 0, 0, Math.PI * 2);
-    c.fill();
-    c.strokeStyle = 'rgba(44, 107, 101, 0.45)';
+    c.strokeStyle = 'rgba(167, 25, 48, 0.32)';
     c.lineWidth = 3;
     c.beginPath();
     c.ellipse(center.x, center.y, 58, 36, 0, 0, Math.PI * 2);
     c.stroke();
-    c.strokeStyle = 'rgba(173, 64, 51, 0.42)';
+    c.strokeStyle = 'rgba(255, 212, 59, 0.45)';
     c.lineWidth = 2;
     c.beginPath();
     c.ellipse(center.x, center.y, 44, 26, 0, 0, Math.PI * 2);
-    c.stroke();
-    c.strokeStyle = 'rgba(244, 204, 108, 0.52)';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.ellipse(center.x, center.y, 30, 18, 0, 0, Math.PI * 2);
     c.stroke();
     c.restore();
   }

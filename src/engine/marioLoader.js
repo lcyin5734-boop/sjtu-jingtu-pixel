@@ -136,28 +136,32 @@ function drawForegroundTerrain(c, camera, left, right, bottom) {
     rect(c, px + 36, FLOOR - 14, 2, 2, '#ffd0dc');
   }
 
-  // 精细像素草坪沿边 + 倒角红砖路基
-  rect(c, left - 2, FLOOR, right - left + 4, Math.max(bottom - FLOOR + 4, HEIGHT - FLOOR + 4), '#723326');
-  for (let y = FLOOR + 5, row = 0; y < bottom + 4; y += 10, row++) {
-    const start = Math.floor((left + camera) / 22) * 22 - 22 + (row % 2) * 11;
-    for (let x = start; x < right + camera + 22; x += 22) {
-      const bx = x - camera;
-      rect(c, bx, y, 20, 8, '#b95a3d');
-      rect(c, bx, y, 20, 2, '#e2895d');
-      rect(c, bx, y + 6, 20, 2, '#8f3f2c');
-      rect(c, bx + 1, y + 2, 2, 4, '#d1734d');
-      rect(c, bx + 12, y + 3, 2, 2, '#a34a31');
-    }
+  // 冒险风暖沙泥土路面（与营地主地图统一：顶层翠绿草皮 + 分层夯实泥土 + 嵌石砾与草根阴影）
+  rect(c, left - 2, FLOOR, right - left + 4, Math.max(bottom - FLOOR + 4, HEIGHT - FLOOR + 4), '#8a5a32');
+  rect(c, left - 2, FLOOR + 5, right - left + 4, 14, '#c89555');
+  rect(c, left - 2, FLOOR + 19, right - left + 4, 18, '#b47f42');
+  rect(c, left - 2, FLOOR + 37, right - left + 4, Math.max(24, bottom - FLOOR - 35), '#966534');
+  // 泥土纹理、暖沙斑块与嵌石卵石（随镜头柔和视差滚动）
+  const dirtStart = Math.floor((left + camera) / 28) * 28 - 28;
+  for (let x = dirtStart, idx = 0; x < right + camera + 28; x += 28, idx++) {
+    const dx = x - camera;
+    rect(c, dx + 3, FLOOR + 8 + (idx % 3) * 3, 10, 3, '#dfb272');
+    rect(c, dx + 15, FLOOR + 12 + ((idx + 1) % 2) * 3, 7, 2, '#a7743a');
+    rect(c, dx + 7, FLOOR + 22 + (idx % 3) * 4, 8, 3, '#ca9758');
+    rect(c, dx + 18, FLOOR + 28 + (idx % 2) * 5, 5, 3, '#7c5029');
+    // 像素小卵石（带高光与暗边）
+    rect(c, dx + 10, FLOOR + 15 + (idx % 2) * 6, 4, 3, '#6e5846');
+    rect(c, dx + 11, FLOOR + 15 + (idx % 2) * 6, 2, 1, '#d2c2aa');
   }
   // 地面最顶层葱郁青草皮与细锯齿草叶
-  rect(c, left - 2, FLOOR - 1, right - left + 4, 6, '#396f3a');
+  rect(c, left - 2, FLOOR - 1, right - left + 4, 6, '#335f34');
   rect(c, left - 2, FLOOR, right - left + 4, 4, '#59a64d');
-  rect(c, left - 2, FLOOR, right - left + 4, 2, '#8ed663');
+  rect(c, left - 2, FLOOR, right - left + 4, 2, '#91d864');
   const grassStart = Math.floor((left + camera) / 14) * 14 - 14;
   for (let x = grassStart; x < right + camera + 14; x += 14) {
     const gx = x - camera;
     rect(c, gx + 2, FLOOR + 4, 4, 2, '#478b43');
-    rect(c, gx + 8, FLOOR + 4, 3, 3, '#396f3a');
+    rect(c, gx + 8, FLOOR + 4, 3, 3, '#335f34');
   }
 }
 

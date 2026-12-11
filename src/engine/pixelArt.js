@@ -1,6 +1,7 @@
 // World-space drawing API. Coordinates are at the feet of each sprite, and time is in seconds.
-const INK = '#28332e';
-const WOOD = '#553c32';
+// 统一对齐主角与新 NPC 的 16-bit 冒险像素风深棕紫描边与暖木色盘
+const INK = '#2b1e24';
+const WOOD = '#4a2d1d';
 const GOLD = '#ffc959';
 const TILE = 40;
 const TAU = Math.PI * 2;
@@ -146,7 +147,7 @@ export function drawTerrain(c, grid) {
     sheet = surface(width, height);
     const g = sheet.getContext('2d');
     const rand = random(80049);
-    // 交大红砖绿瓦校园画风：阳光青草地（与新校门草色一致）+ 暖灰白石板步道与汉白玉路缘石
+    // Low-frequency changes in patches of clover + shaded mossy woodland perimeter under surrounding forest.
     for (let y = 0; y < height; y += 2) {
       for (let x = 0; x < width; x += 2) {
         const r = roadField(grid, x, y);
@@ -155,28 +156,13 @@ export function drawTerrain(c, grid) {
         const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE) +
           0.35 * Math.sin(x * .031 + y * .027);
         let color;
-        if (r > .525) {
-          // 交大校园错缝石板路面（柔和暖石色 + 清晰石块拼接纹）
-          const rowIdx = Math.floor(y / 12);
-          const colX = x + (rowIdx % 2) * 10;
-          const isJoint = (y % 12 === 0) || (colX % 20 === 0);
-          if (isJoint) color = '#b5ab96';
-          else {
-            const tileTone = ((rowIdx * 7 + Math.floor(colX / 20) * 13) % 5);
-            color = tileTone === 0 ? '#e1d9c6' : tileTone === 1 ? '#d2c8b3' : (swath > 1.2 ? '#ddd5c2' : '#d6cdb8');
-          }
-        } else if (r > .48) {
-          // 汉白玉雕石路缘内沿（亮石高光）
-          color = '#ece6d7';
-        } else if (r > .45) {
-          // 路缘石外棱影线
-          color = '#8a8576';
-        } else if (r > .42) {
-          // 路缘草影过渡
-          color = '#6b9a39';
-        } else if (edgeDist < 2.9) color = swath > 0.6 ? '#507d34' : '#436e2c';
-        else if (edgeDist < 4.2) color = swath > 0.8 ? '#679939' : '#5b8c34';
-        else color = swath > 1.1 ? '#84bb45' : swath < -.95 ? '#75ac39' : '#7db43e';
+        if (r > .51) color = swath > 1.5 ? '#d4a365' : swath < -1.45 ? '#c59250' : '#c89655';
+        else if (r > .47) color = '#ba8646';
+        else if (r > .445) color = '#9c6c34';
+        else if (r > .415) color = '#7c9d42';
+        else if (edgeDist < 2.9) color = swath > 0.6 ? '#548234' : '#47722c';
+        else if (edgeDist < 4.2) color = swath > 0.8 ? '#6a9d3a' : '#5e9034';
+        else color = swath > 1.1 ? '#85bc44' : swath < -.95 ? '#76ad38' : '#7db43e';
         rect(g, x, y, 2, 2, color);
       }
     }
@@ -184,37 +170,42 @@ export function drawTerrain(c, grid) {
       const x = Math.floor(rand() * width), y = Math.floor(rand() * height);
       const field = roadField(grid, x, y), detail = rand();
       const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE);
-      if (field > .52) {
-        // 石板路上的细微石纹、小青苔与微光石粒
-        if (detail < .12) {
-          rect(g, x, y, 4, 2, '#c5bca7');
-          rect(g, x + 1, y, 2, 1, '#ebe4d3');
-        } else if (detail < .18) {
-          rect(g, x, y, 2, 2, '#7da348'); // 石缝零星小青苔
-        } else if (detail < .48) {
-          rect(g, x, y, 3, 1, '#e6decb');
+      if (field > .47) {
+        if (detail < .16) {
+          // 冒险泥土路嵌入式鹅卵石（带深棕像素底边与暖沙高光）
+          rect(g, x, y, 5, 3, '#7b552c');
+          rect(g, x + 1, y, 3, 2, '#c8a87e');
+          rect(g, x + 1, y, 2, 1, '#ead5b4');
+        } else if (detail < .34) {
+          // 踩踏泥土车辙细纹与暖土高光
+          rect(g, x, y, 4 + Math.floor(rand() * 4), 2, '#b48042');
+          rect(g, x + 1, y - 1, 3, 1, '#dfb070');
+        } else if (detail < .74) {
+          rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#d9a968');
         }
-      } else if (field > .42) {
-        if (detail < .35) rect(g, x, y, 3, 1, '#f4efe2');
+      } else if (field > .395) {
+        // 路缘泥草交界碎石与小草簇（自然冒险小径收边）
+        rect(g, x, y, 4, 2, '#7d592d');
+        rect(g, x, y, 2, 1, '#cfa361');
+        if (detail < .28) rect(g, x + 2, y - 1, 2, 2, '#6c9d3c');
       } else if (edgeDist < 3.6) {
-        if (detail < .35) tuft(g, x, y, '#365a28', '#66963c');
+        if (detail < .35) tuft(g, x, y, '#385c27', '#68993b');
         else if (detail < .52) {
-          oval(g, x, y, 5, 3, '#2d4e25');
-          oval(g, x - 1, y - 1, 4, 2, '#457331');
-          rect(g, x - 2, y - 2, 3, 1, '#6c9d42');
+          oval(g, x, y, 5, 3, '#2f5025');
+          oval(g, x - 1, y - 1, 4, 2, '#477631');
+          rect(g, x - 2, y - 2, 3, 1, '#6ea142');
         }
-      } else if (detail < .15) tuft(g, x, y, '#669a37', '#9fc856');
-      else if (detail < .19) {
-        rect(g, x - 2, y - 1, 2, 2, '#679c3a');
-        rect(g, x, y - 3, 2, 2, '#96c053');
-        rect(g, x + 2, y - 1, 2, 2, '#7fb847');
-        rect(g, x, y, 1, 2, '#679c3a');
-      } else if (detail < .225) {
-        // 与新交大校门草地呼应的小白花、粉红花与鹅黄花点缀
-        const color = ['#fff8e6', '#ffd670', '#f9b7b0', '#e9ddff'][Math.floor(rand() * 4)];
+      } else if (detail < .14) tuft(g, x, y, '#689c38', '#a1c958');
+      else if (detail < .18) {
+        rect(g, x - 2, y - 1, 2, 2, '#699e3b');
+        rect(g, x, y - 3, 2, 2, '#98c255');
+        rect(g, x + 2, y - 1, 2, 2, '#81ba48');
+        rect(g, x, y, 1, 2, '#699e3b');
+      } else if (detail < .205) {
+        const color = ['#fff4c5', '#ffdc78', '#fab897', '#dcd2ff'][Math.floor(rand() * 4)];
         flower(g, x, y, color);
-        if (rand() < 0.55) flower(g, x + 6, y - 3, color);
-      } else if (detail < .7) rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#89bc4a');
+        flower(g, x + 7, y - 3, color);
+      } else if (detail < .7) rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#8bbd4b');
     }
     groundCache.set(grid, sheet);
   }
@@ -300,103 +291,6 @@ const CRIMSON = '#a92342';
 const CYAN = '#6ceaf1';
 const CREAM = '#fff0c3';
 
-// 交大红砖琉璃绿瓦经典校园建筑色板（与二图交通大学校门完全统一）
-const TILE_OUT = '#173735';
-const TILE_DARK = '#1f4e4b';
-const TILE_MID = '#2c6b65';
-const TILE_HI = '#418b82';
-const TILE_SUN = '#72b8ad';
-const BRICK_OUT = '#4c1d18';
-const BRICK_DARK = '#802d24';
-const BRICK_MID = '#ad4033';
-const BRICK_HI = '#cb5d4b';
-const STONE_OUT = '#58544b';
-const STONE_SHADE = '#bbb5a4';
-const STONE_MID = '#dfd8c8';
-const STONE_HI = '#f7f2e5';
-const PLAQUE_BG = '#1a253d';
-const PLAQUE_GOLD = '#f4cc6c';
-
-function sjtuBrick(c, x, y, w, h) {
-  box(c, x, y, w, h, BRICK_MID, BRICK_OUT);
-  for (let row = 0, py = y + 2; py < y + h - 2; py += 4, row++) {
-    rect(c, x + 1, py + 2, w - 2, 1, BRICK_DARK);
-    for (let px = x + 2 + (row % 2) * 4; px < x + w - 2; px += 8) {
-      rect(c, px, py, 1, 2, BRICK_DARK);
-      if (px + 2 < x + w - 2) rect(c, px + 2, py, 3, 1, BRICK_HI);
-    }
-  }
-}
-
-function sjtuStone(c, x, y, w, h) {
-  box(c, x, y, w, h, STONE_MID, STONE_OUT);
-  if (w > 4 && h > 3) {
-    rect(c, x + 1, y + 1, w - 2, 1, STONE_HI);
-    rect(c, x + 1, y + h - 2, w - 2, 1, STONE_SHADE);
-  }
-}
-
-function sjtuRoof(c, cx, bottomY, halfW, height, finials = true) {
-  const topW = Math.max(8, Math.round(halfW * 0.62));
-  const topY = bottomY - height;
-  const eaveOut = halfW + 5;
-  // 飞檐外廓
-  poly(c, [
-    [cx - topW - 2, topY], [cx + topW + 2, topY],
-    [cx + halfW + 1, bottomY - 4], [cx + eaveOut, bottomY - 5], [cx + eaveOut - 2, bottomY + 1],
-    [cx - eaveOut + 2, bottomY + 1], [cx - eaveOut, bottomY - 5], [cx - halfW - 1, bottomY - 4]
-  ], TILE_OUT);
-  // 琉璃绿瓦主坡面
-  poly(c, [
-    [cx - topW, topY + 1], [cx + topW, topY + 1],
-    [cx + halfW, bottomY - 3], [cx + eaveOut - 2, bottomY - 4], [cx + eaveOut - 3, bottomY - 1],
-    [cx - eaveOut + 3, bottomY - 1], [cx - eaveOut + 2, bottomY - 4], [cx - halfW, bottomY - 3]
-  ], TILE_MID);
-  // 檐口暗影与亮棱
-  rect(c, cx - eaveOut + 3, bottomY - 2, (eaveOut - 3) * 2, 2, TILE_DARK);
-  rect(c, cx - topW, topY + 1, topW * 2, 2, TILE_SUN);
-  // 琉璃瓦垄横纹与纵脊
-  for (let py = topY + 5; py < bottomY - 2; py += 4) {
-    const t = (py - topY) / Math.max(1, height);
-    const rw = Math.round(topW + (halfW - topW) * t);
-    rect(c, cx - rw, py, rw * 2, 1, TILE_DARK);
-    rect(c, cx - rw + 1, py - 1, rw * 2 - 2, 1, TILE_HI);
-  }
-  const ribStep = halfW > 30 ? 7 : 6;
-  for (let rx = -topW + 3; rx <= topW - 3; rx += ribStep) {
-    const botRx = Math.round((rx / Math.max(1, topW)) * (halfW - 2));
-    line(c, cx + rx, topY + 2, cx + botRx, bottomY - 2, TILE_HI, 1);
-  }
-  // 屋脊与左右鸱吻龙首饰件
-  rect(c, cx - topW - 1, topY - 1, topW * 2 + 2, 2, TILE_OUT);
-  rect(c, cx - topW, topY - 1, topW * 2, 1, TILE_SUN);
-  if (finials) {
-    for (const s of [-1, 1]) {
-      const fx = cx + s * (topW + 1);
-      box(c, fx - 2, topY - 5, 5, 5, TILE_MID, TILE_OUT);
-      rect(c, fx - 1, topY - 4, 2, 2, TILE_SUN);
-    }
-    rect(c, cx - 1, topY - 4, 3, 3, PLAQUE_GOLD);
-  }
-}
-
-function sjtuCornice(c, x, y, w) {
-  // 檐下蓝金彩绘斗拱装饰带
-  box(c, x, y, w, 6, '#1f4458', TILE_OUT);
-  for (let px = x + 2; px < x + w - 3; px += 6) {
-    rect(c, px, y + 1, 3, 2, PLAQUE_GOLD);
-    rect(c, px + 1, y + 3, 2, 2, '#d8e7e4');
-  }
-  rect(c, x + 1, y + 5, w - 2, 1, BRICK_HI);
-}
-
-function sjtuPlaque(c, cx, cy, w, h, label, size = 9) {
-  box(c, cx - Math.round(w / 2), cy - Math.round(h / 2), w, h, PLAQUE_BG, BRICK_OUT);
-  rect(c, cx - Math.round(w / 2) + 1, cy - Math.round(h / 2) + 1, w - 2, 1, PLAQUE_GOLD);
-  rect(c, cx - Math.round(w / 2) + 1, cy + Math.floor(h / 2) - 2, w - 2, 1, '#b88c3a');
-  text(c, label, cx, cy, size, PLAQUE_GOLD);
-}
-
 function atFeet(c, x, y, rx, ry) {
   c.save();
   c.translate(Math.round(x), Math.round(y));
@@ -423,6 +317,51 @@ function getSjtuGateImage() {
   return sjtuGateImg;
 }
 if (typeof Image !== 'undefined') getSjtuGateImage();
+
+const GATE_DRAW_W = 268; // 放大交大红砖绿瓦庙门，居中拱门可让角色从正中穿行外出！
+const GATE_FOOT_PAD = 32; // 门阶基准线上浮量，令东川路800号标牌自然探出前方草地
+
+export function drawSiyuanGateBase(c, x, y) {
+  const gateImg = getSjtuGateImage();
+  if (gateImg && gateImg.complete && gateImg.naturalWidth > 0) {
+    atFeet(c, x, y, 122, 11);
+    const prevSmooth = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    const drawW = GATE_DRAW_W;
+    const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
+    const splitSrcY = Math.round(gateImg.naturalHeight * 0.56); // 拱门券顶以上交给顶层遮挡绘制
+    const splitDstY = Math.round(drawH * 0.56);
+    c.drawImage(
+      gateImg,
+      0, splitSrcY, gateImg.naturalWidth, gateImg.naturalHeight - splitSrcY,
+      -Math.round(drawW / 2), -drawH + GATE_FOOT_PAD + splitDstY, drawW, drawH - splitDstY
+    );
+    c.imageSmoothingEnabled = prevSmooth;
+    c.restore();
+    return;
+  }
+  drawSiyuanGate(c, x, y);
+}
+
+export function drawSiyuanGateCanopy(c, x, y) {
+  const gateImg = getSjtuGateImage();
+  if (!gateImg || !gateImg.complete || gateImg.naturalWidth <= 0) return;
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+  const prevSmooth = c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled = false;
+  const drawW = GATE_DRAW_W;
+  const drawH = Math.round((gateImg.naturalHeight / gateImg.naturalWidth) * drawW);
+  const splitSrcY = Math.round(gateImg.naturalHeight * 0.58); // 与底座 2% 重叠防止亚像素缝隙
+  const splitDstY = Math.round(drawH * 0.58);
+  c.drawImage(
+    gateImg,
+    0, 0, gateImg.naturalWidth, splitSrcY,
+    -Math.round(drawW / 2), -drawH + GATE_FOOT_PAD, drawW, splitDstY
+  );
+  c.imageSmoothingEnabled = prevSmooth;
+  c.restore();
+}
 
 export function drawSiyuanGate(c, x, y) {
   const gateImg = getSjtuGateImage();
@@ -472,66 +411,93 @@ export function drawSiyuanGate(c, x, y) {
 
 export function drawPortal(c, x, y, { color = CYAN, main = false, time = 0, hovered = false } = {}) {
   const accent = main ? CYAN : color;
-  const rx = main ? 22 : 15;
-  const ry = main ? 27 : 19;
-  const archBaseY = -10;
+  const rx = main ? 25 : 17;
+  const ry = main ? 31 : 22;
+  const archBaseY = -12;
   const center = archBaseY - ry;
   const topY = center - ry;
-  const pillarW = main ? 14 : 10;
-  const outerW = rx + pillarW;
+  const pillarW = main ? 10 : 7;
+  const outerW = rx + pillarW + 4;
   const pulse = 0.72 + 0.28 * Math.sin(time * 3.6);
+  const stoneOutline = '#1e2738';
+  const stoneDark = '#3f4d63';
+  const stoneMid = '#647691';
+  const stoneLight = '#9ab0c9';
+  const stoneSun = '#cedceb';
 
-  atFeet(c, x, y, outerW + 6, 6);
+  atFeet(c, x, y, outerW + 4, 6);
 
-  // 1. 地面柔和法阵溢光
+  // 1. 地面柔和法阵溢光（随时间脉动，悬停更明亮）
   c.save();
   c.globalAlpha *= (hovered ? 0.34 : 0.2) * pulse;
   oval(c, 0, 1, outerW + 6, 8, accent);
   c.restore();
 
-  // 2. 汉白玉双层石台阶底座（与交大庙门石阶完全统一）
-  sjtuStone(c, -outerW - 4, -5, (outerW + 4) * 2, 6);
-  sjtuStone(c, -outerW, -10, outerW * 2, 6);
-  rect(c, -rx + 2, -8, (rx - 2) * 2, 2, '#1a253d');
-  rect(c, -rx + 4, -8, (rx - 4) * 2, 2, hovered ? '#ffffff' : accent);
+  // 2. 苔藓石雕台阶底座（双层阶梯 + 嵌光符文槽）
+  box(c, -outerW - 2, -7, (outerW + 2) * 2, 7, stoneDark, stoneOutline);
+  rect(c, -outerW, -6, outerW * 2, 1, stoneLight);
+  box(c, -outerW + 3, -13, (outerW - 3) * 2, 7, stoneMid, stoneOutline);
+  rect(c, -outerW + 5, -12, (outerW - 5) * 2, 1, stoneSun);
+  rect(c, -rx + 2, -10, (rx - 2) * 2, 2, '#1b263b');
+  rect(c, -rx + 4, -10, (rx - 4) * 2, 2, hovered ? '#ffffff' : accent);
+  rect(c, -rx + 8, -4, (rx - 8) * 2, 1, accent);
 
-  // 3. 交大红砖立柱与白石角隅线脚
-  const wallTopY = topY - (main ? 12 : 8);
-  sjtuBrick(c, -outerW, wallTopY, outerW * 2, archBaseY - wallTopY + 1);
+  // 3. 石雕遗迹尖拱门框外廓（层次厚重石块 + 阳光斜照高光）
+  const archPts = [
+    [-rx - pillarW, archBaseY],
+    [-rx - pillarW, center + 3],
+    [-rx - pillarW + 4, topY + 6],
+    [-10, topY - (main ? 9 : 6)],
+    [0, topY - (main ? 13 : 9)],
+    [10, topY - (main ? 9 : 6)],
+    [rx + pillarW - 4, topY + 6],
+    [rx + pillarW, center + 3],
+    [rx + pillarW, archBaseY]
+  ];
+  poly(c, archPts, stoneOutline);
+  const innerArchPts = archPts.map(([px, py]) => [
+    px === 0 ? 0 : px - Math.sign(px) * 1.5,
+    py === archBaseY ? archBaseY - 1 : py + 1.5
+  ]);
+  poly(c, innerArchPts, stoneMid);
+  poly(c, [
+    [-rx - pillarW + 2, archBaseY - 1],
+    [-rx - pillarW + 2, center + 3],
+    [-rx - pillarW + 6, topY + 7],
+    [-8, topY - (main ? 7 : 4)],
+    [0, topY - (main ? 10 : 7)],
+    [0, topY - (main ? 5 : 3)],
+    [-rx - 2, center],
+    [-rx - 2, archBaseY - 1]
+  ], stoneLight);
+  poly(c, [
+    [rx + 2, archBaseY - 1],
+    [rx + 2, center],
+    [rx + pillarW - 5, topY + 7],
+    [rx + pillarW - 2, center + 3],
+    [rx + pillarW - 2, archBaseY - 1]
+  ], stoneDark);
+
+  // 4. 石柱砖缝与发光符文刻槽 + 遗迹小青苔
   for (const side of [-1, 1]) {
-    const edgeX = side < 0 ? -outerW : outerW - 4;
-    // 汉白玉砖柱白石镶边（与交大红砖校门一致）
-    for (let qy = wallTopY + 2; qy < archBaseY - 2; qy += 6) {
-      sjtuStone(c, edgeX, qy, 4, 4);
+    const px = side < 0 ? -rx - pillarW + 2 : rx + 1;
+    for (let sy = archBaseY - 6; sy > center + 2; sy -= 7) {
+      rect(c, px, sy, pillarW - 3, 1, stoneOutline);
+      rect(c, px, sy + 1, pillarW - 4, 1, side < 0 ? stoneSun : stoneMid);
     }
-    // 柱身垂光符文槽（保留各方向色彩辨识度）
-    const runeX = side < 0 ? -rx - Math.ceil(pillarW * 0.56) : rx + Math.floor(pillarW * 0.56) - 2;
-    rect(c, runeX, center + 1, 3, ry - 5, '#172338');
+    const runeX = side < 0 ? -rx - Math.ceil(pillarW / 2) : rx + Math.floor(pillarW / 2) - 1;
+    rect(c, runeX, center + 4, 2, ry - 8, '#172338');
     const runeGlow = hovered ? '#ffffff' : accent;
-    for (let ryPos = center + 3; ryPos < archBaseY - 3; ryPos += 5) {
-      rect(c, runeX + 1, ryPos, 1, 3, runeGlow);
+    for (let ryPos = center + 6; ryPos < archBaseY - 4; ryPos += 5) {
+      rect(c, runeX, ryPos, 2, 3, runeGlow);
     }
-    // 主门两侧迷你白石花窗
-    if (main) {
-      const wx = side * (rx + 7);
-      oval(c, wx, topY + 2, 4, 4, STONE_HI);
-      oval(c, wx, topY + 2, 3, 3, TILE_DARK);
-      rect(c, wx - 2, topY + 2, 5, 1, PLAQUE_GOLD);
-      rect(c, wx, topY, 1, 5, PLAQUE_GOLD);
-    }
+    rect(c, side < 0 ? -outerW + 1 : outerW - 5, -13, 4, 2, '#588c38');
+    rect(c, side < 0 ? -outerW + 2 : outerW - 4, -14, 2, 2, '#86bd46');
   }
 
-  // 4. 汉白玉石拱券 + 门内星空传送漩涡
-  oval(c, 0, center + 2, rx + 4, ry + 3, STONE_OUT);
-  oval(c, 0, center + 2, rx + 3, ry + 2, STONE_HI);
-  rect(c, -rx - 3, center + 2, (rx + 3) * 2, ry - 1, STONE_HI);
-  rect(c, -rx - 4, center + 2, 1, ry - 1, STONE_OUT);
-  rect(c, rx + 3, center + 2, 1, ry - 1, STONE_OUT);
-
-  oval(c, 0, center + 2, rx + 1, ry, '#182238');
-  rect(c, -rx - 1, center + 2, (rx + 1) * 2, ry - 2, '#182238');
-  oval(c, 0, center + 2, rx - 1, ry - 2, '#0c142b');
-  rect(c, -rx + 1, center + 2, (rx - 1) * 2, ry - 3, '#0c142b');
+  // 5. 拱门内侧深邃星空漩涡（多层星云旋臂 + 微型闪烁星点 + 发光内缘）
+  oval(c, 0, center + 2, rx + 2, ry + 1, '#182238');
+  oval(c, 0, center + 2, rx, ry - 1, '#0c142b');
   c.save();
   c.globalAlpha *= hovered ? 0.55 : 0.36;
   oval(c, 0, center + 2, rx - 1, ry - 2, accent);
@@ -541,14 +507,14 @@ export function drawPortal(c, x, y, { color = CYAN, main = false, time = 0, hove
   const arms = main ? 4 : 3;
   for (let arm = 0; arm < arms; arm++) {
     let prevX = 0, prevY = center + 2;
-    const steps = main ? 20 : 14;
+    const steps = main ? 22 : 16;
     for (let i = 1; i <= steps; i++) {
       const t = i / (steps + 1);
-      const angle = time * (hovered ? 3.2 : 2.2) + arm * TAU / arms + t * 5.0;
+      const angle = time * (hovered ? 3.2 : 2.2) + arm * TAU / arms + t * 5.2;
       const px = Math.cos(angle) * t * (rx - 3);
       const py = center + 2 + Math.sin(angle) * t * (ry - 4);
-      const segColor = i < 5 ? '#f0ffff' : i < 10 ? accent : (main ? '#4a88e8' : accent);
-      line(c, prevX, prevY, px, py, segColor, i < 7 ? 2 : 1);
+      const segColor = i < 5 ? '#f0ffff' : i < 11 ? accent : (main ? '#4a88e8' : accent);
+      line(c, prevX, prevY, px, py, segColor, i < 8 ? 2 : 1);
       prevX = px;
       prevY = py;
     }
@@ -559,39 +525,47 @@ export function drawPortal(c, x, y, { color = CYAN, main = false, time = 0, hove
 
   for (let i = 0; i < (main ? 6 : 4); i++) {
     const a = time * 0.9 + i * 1.7;
-    const sx = Math.round(Math.cos(a * 1.3 + i) * (rx - 5));
-    const sy = Math.round(center + 2 + Math.sin(a + i * 2.1) * (ry - 6));
+    const sx = Math.round(Math.cos(a * 1.3 + i) * (rx - 6));
+    const sy = Math.round(center + 2 + Math.sin(a + i * 2.1) * (ry - 7));
     rect(c, sx, sy, 1, 1, i % 2 === 0 ? '#ffffff' : GOLD);
   }
 
-  // 5. 檐下彩绘斗拱 + 琉璃绿瓦飞檐屋顶（完美呼应交大老校门！）
-  sjtuCornice(c, -outerW - 1, wallTopY - 5, (outerW + 1) * 2);
-  const roofH = main ? 21 : 15;
-  sjtuRoof(c, 0, wallTopY - 5, outerW + 4, roofH, true);
-
-  // 6. 门楣黛蓝鎏金牌匾 / 方向晶石徽章 + 主门两侧红柱庭院灯
+  // 6. 拱顶镶嵌宝石 / 交大金色冠徽
+  const gemY = topY - (main ? 7 : 5);
   if (main) {
-    sjtuPlaque(c, 0, wallTopY + 3, 66, 13, '全部副本·49', 9);
+    poly(c, [[-11, gemY + 5], [-7, gemY - 2], [0, gemY - 6], [7, gemY - 2], [11, gemY + 5]], stoneOutline);
+    poly(c, [[-9, gemY + 4], [-6, gemY - 1], [0, gemY - 4], [6, gemY - 1], [9, gemY + 4]], '#d99e28');
+    rect(c, -6, gemY + 1, 12, 2, '#ffe382');
+    const floatY = Math.round(Math.sin(time * 3.5) * 1.5);
+    poly(c, [[0, gemY - 12 + floatY], [5, gemY - 5 + floatY], [0, gemY + 2 + floatY], [-5, gemY - 5 + floatY]], stoneOutline);
+    poly(c, [[0, gemY - 10 + floatY], [4, gemY - 5 + floatY], [0, gemY + floatY], [-4, gemY - 5 + floatY]], CYAN);
+    rect(c, -1, gemY - 8 + floatY, 2, 4, '#f0ffff');
     for (const side of [-1, 1]) {
-      const lx = side * (outerW + 5);
-      sjtuStone(c, lx - 3, -8, 7, 8);
-      rect(c, lx - 1, -24, 3, 16, TILE_OUT);
-      box(c, lx - 4, -31, 9, 8, '#302226', TILE_OUT);
-      rect(c, lx - 3, -30, 7, 6, hovered ? '#ffffff' : '#ffd866');
-      rect(c, lx - 1, -29, 3, 3, '#fffef0');
-      box(c, lx - 5, -33, 11, 3, TILE_MID, TILE_OUT);
+      const lx = side * (outerW + 2);
+      box(c, lx - 4, -22, 8, 16, stoneMid, stoneOutline);
+      rect(c, lx - 3, -21, 3, 14, stoneLight);
+      box(c, lx - 5, -24, 10, 3, stoneSun, stoneOutline);
+      const fy = -27 + Math.round(Math.sin(time * 5 + side) * 1.2);
+      poly(c, [[lx, fy - 5], [lx + 4, fy], [lx, fy + 4], [lx - 4, fy]], stoneOutline);
+      poly(c, [[lx, fy - 4], [lx + 3, fy], [lx, fy + 3], [lx - 3, fy]], hovered ? '#ffffff' : GOLD);
+      rect(c, lx - 1, fy - 2, 2, 2, '#fffef0');
     }
+    box(c, -38, topY - 35, 76, 15, '#1e2f47', stoneOutline);
+    rect(c, -36, topY - 33, 72, 1, '#6c92b8');
+    rect(c, -36, topY - 22, 72, 1, '#121c2b');
+    rect(c, -36, topY - 33, 2, 2, GOLD);
+    rect(c, 34, topY - 33, 2, 2, GOLD);
+    text(c, '全部副本·49', 0, topY - 27, 10, '#e8fcff');
   } else {
-    const gemY = wallTopY - 5 - roofH - 3;
-    poly(c, [[0, gemY - 5], [4, gemY], [0, gemY + 5], [-4, gemY]], TILE_OUT);
-    poly(c, [[0, gemY - 4], [3, gemY], [0, gemY + 4], [-3, gemY]], accent);
-    rect(c, -1, gemY - 2, 2, 2, '#f5ffff');
+    poly(c, [[0, gemY - 7], [5, gemY - 1], [0, gemY + 5], [-5, gemY - 1]], stoneOutline);
+    poly(c, [[0, gemY - 5], [4, gemY - 1], [0, gemY + 3], [-4, gemY - 1]], accent);
+    rect(c, -1, gemY - 4, 2, 3, '#f5ffff');
   }
 
-  // 7. 门前飘升魔法星尘
+  // 7. 门框四周缓缓升起的魔法星尘粒子
   for (let i = 0; i < (main ? 6 : 3); i++) {
     const prog = (time * 0.45 + i / (main ? 6 : 3)) % 1;
-    const sx = Math.sin(i * 2.4 + time * 1.2) * (rx + 4);
+    const sx = Math.sin(i * 2.4 + time * 1.2) * (rx + 5);
     const sy = archBaseY - prog * (ry * 2 + 12);
     sparkle(c, sx, sy, time + i, hovered ? '#ffffff' : (i % 2 === 0 ? accent : GOLD));
   }
@@ -628,76 +602,59 @@ function crystal(c, x, y, color) {
 }
 
 export function drawSkillStall(c, x, y, { time = 0, hovered = false } = {}) {
-  // 交大红砖绿瓦藏书亭（白石地台 + 红砖书台 + 彩绘檐梁 + 琉璃绿瓦飞檐 + 紫晶典籍）
-  atFeet(c, x, y, 42, 6);
-  sjtuStone(c, -38, -4, 76, 5);
-  box(c, -33, -52, 66, 32, '#4a2b28', BRICK_OUT);
-  // 红柱与白石柱础
-  for (const p of [-33, 28]) {
-    box(c, p, -52, 5, 48, BRICK_MID, BRICK_OUT);
-    rect(c, p + 1, -51, 2, 46, BRICK_HI);
-    sjtuStone(c, p - 1, -7, 7, 4);
+  atFeet(c, x, y, 38, 6);
+  wood(c, -34, -59, 68, 42, '#68483e');
+  for (const p of [-32, 28]) wood(c, p, -58, 5, 58);
+  wood(c, -31, -23, 62, 22);
+  for (let i = -23; i < 27; i += 9) rect(c, i, -18, 1, 15, '#8c593f');
+  wood(c, -39, -25, 78, 7, '#c18a53');
+  poly(c, [[-39,-49],[-32,-65],[32,-65],[39,-49],[38,-43],[-38,-43]], '#33243e');
+  poly(c, [[-38,-49],[-31,-64],[31,-64],[38,-49],[37,-45],[-37,-45]], '#854fb2');
+  for (let i = -29; i < 30; i += 15) {
+    poly(c, [[i,-64],[i+7,-64],[i*1.2+8,-49],[i*1.2+7,-45],[i*1.2,-45],[i*1.2-1,-49]], '#c087dc');
   }
-  // 红砖书台柜体 + 汉白玉台面
-  sjtuBrick(c, -32, -23, 64, 20);
-  sjtuStone(c, -38, -26, 76, 6);
-  // 彩绘斗拱 + 琉璃绿瓦飞檐屋顶
-  sjtuCornice(c, -35, -55, 70);
-  sjtuRoof(c, 0, -55, 38, 17, true);
-  // 紫晶 + 典籍 + 卷轴
-  crystal(c, -23, -26, '#b88afb');
-  crystal(c, -14, -26, CYAN);
-  for (const [i, color] of ['#9e2a3c', '#266b65', '#7b4ba1'].entries()) {
-    box(c, -3 + i * 7, -38 + i % 2 * 3, 7, 12 - i % 2 * 3, color, BRICK_OUT);
-    rect(c, -1 + i * 7, -33, 3, 1, PLAQUE_GOLD);
+  rect(c, -36, -50, 72, 1, '#e1adef');
+  crystal(c, -24, -25, '#b88afb');
+  crystal(c, -15, -25, CYAN);
+  for (const [i, color] of ['#af3c5d','#297e9a','#a976b4'].entries()) {
+    box(c, -4 + i * 7, -37 + i % 2 * 3, 7, 12 - i % 2 * 3, color);
+    rect(c, -2 + i * 7, -32, 3, 1, GOLD);
   }
-  box(c, 19, -32, 14, 6, CREAM, WOOD);
-  rect(c, 25, -31, 2, 4, CRIMSON);
-  sparkle(c, -21, -40, time, hovered ? '#ffffff' : '#dba8ff');
+  box(c, 18, -31, 14, 6, CREAM, WOOD);
+  rect(c, 24, -30, 2, 4, CRIMSON);
+  sparkle(c, -22, -39, time, hovered ? '#ffffff' : '#dba8ff');
   c.restore();
 }
 
 export function drawStarTable(c, x, y, { time = 0, hovered = false } = {}) {
-  // 交大白石朱木星图沙盘台（汉白玉基座 + 红漆描金桌案 + 全息星图）
-  atFeet(c, x, y, 36, 6);
-  sjtuStone(c, -31, -5, 62, 5);
-  for (const p of [-26, 19]) {
-    sjtuBrick(c, p, -20, 7, 16);
-  }
-  box(c, -27, -14, 54, 4, BRICK_DARK, BRICK_OUT);
-  box(c, -35, -27, 70, 12, BRICK_MID, BRICK_OUT);
-  rect(c, -34, -26, 68, 2, BRICK_HI);
-  rect(c, -34, -17, 68, 1, PLAQUE_GOLD);
-  sjtuStone(c, -36, -29, 72, 4);
-  box(c, -26, -29, 52, 5, PLAQUE_BG, TILE_OUT);
-  poly(c, [[-24,-28],[-18,-53],[18,-53],[24,-28]], 'rgba(70,193,255,.24)');
-  oval(c, 0, -41, 25, 14, 'rgba(53,172,249,.28)');
-  line(c, -20, -41, 20, -41, '#56a7d4');
-  line(c, 0, -53, 0, -29, '#56a7d4');
-  const dots = [[-17,-38],[-9,-47],[2,-43],[11,-50],[17,-40],[7,-34]];
+  atFeet(c, x, y, 34, 6);
+  for (const p of [-26, 19]) wood(c, p, -20, 7, 20);
+  wood(c, -27, -13, 54, 5);
+  wood(c, -35, -27, 70, 12);
+  box(c, -26, -28, 52, 5, '#193a55');
+  poly(c, [[-24,-27],[-18,-52],[18,-52],[24,-27]], 'rgba(70,193,255,.24)');
+  oval(c, 0, -40, 25, 14, 'rgba(53,172,249,.28)');
+  line(c, -20, -40, 20, -40, '#56a7d4');
+  line(c, 0, -52, 0, -28, '#56a7d4');
+  const dots = [[-17,-37],[-9,-46],[2,-42],[11,-49],[17,-39],[7,-33]];
   for (let i = 1; i < dots.length; i++) line(c, ...dots[i - 1], ...dots[i], '#89d8fa');
   for (const [px, py] of dots) star(c, px, py, 1, '#d6ffff');
   for (let i = 0; i < 3; i++) {
     const angle = time * 1.5 + i * TAU / 3;
-    sparkle(c, Math.cos(angle) * 27, -42 + Math.sin(angle) * 14, time + i, hovered ? '#fff' : CYAN);
+    sparkle(c, Math.cos(angle) * 27, -41 + Math.sin(angle) * 14, time + i, hovered ? '#fff' : CYAN);
   }
   c.restore();
 }
 
 export function drawBulletinBoard(c, x, y, { time = 0, hovered = false } = {}) {
-  // 交大红砖绿瓦校史公告栏（白石墩 + 红砖双柱 + 琉璃绿瓦小飞檐 + 黛蓝金字 SJTU 匾）
-  atFeet(c, x, y, 38, 5);
-  sjtuStone(c, -34, -4, 68, 5);
-  for (const p of [-30, 23]) {
-    sjtuBrick(c, p, -53, 7, 49);
-    sjtuStone(c, p - 1, -7, 9, 4);
-  }
-  box(c, -36, -58, 72, 42, BRICK_DARK, BRICK_OUT);
-  box(c, -32, -53, 64, 33, '#e4cba0', BRICK_OUT);
-  sjtuRoof(c, 0, -58, 40, 14, true);
-  sjtuPlaque(c, 0, -57, 36, 10, 'SJTU', 7.5);
+  atFeet(c, x, y, 35, 5);
+  for (const p of [-28, 21]) wood(c, p, -51, 7, 51);
+  wood(c, -37, -60, 74, 45);
+  box(c, -32, -53, 64, 33, '#d9a974', WOOD);
+  wood(c, -40, -63, 80, 8, '#90543c');
+  text(c, 'SJTU', 0, -59, 7, CREAM);
   for (const [px, py, w, h, color] of [
-    [-28,-48,14,12,'#ffdb7f'], [-25,-34,17,11,'#a7d8cc'], [-9,-49,23,26,'#fff5e0'],
+    [-28,-48,14,12,'#ffdb7f'], [-25,-34,17,11,'#a7d8cc'], [-9,-49,23,26,'#fff2d9'],
     [16,-48,13,12,'#ffc2ba'], [15,-34,14,10,'#d1bcf3'],
   ]) {
     rect(c, px + 1, py + 1, w, h, '#a97753');
@@ -708,7 +665,7 @@ export function drawBulletinBoard(c, x, y, { time = 0, hovered = false } = {}) {
     }
   }
   rect(c, 7, -29, 4, 4, '#d65e58');
-  if (hovered) sparkle(c, 32, -62, time);
+  if (hovered) sparkle(c, 30, -57, time);
   c.restore();
 }
 
@@ -723,17 +680,10 @@ function trophy(c, x, y, color) {
 }
 
 export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
-  // 交大红砖绿瓦荣誉陈列阁（白石基座 + 红砖框体 + 琉璃绿瓦屋檐 + 朱红绒背荣誉柜）
-  atFeet(c, x, y, 38, 5);
-  sjtuStone(c, -38, -4, 76, 5);
-  sjtuBrick(c, -35, -60, 70, 57);
-  sjtuStone(c, -36, -61, 72, 3);
-  box(c, -30, -56, 60, 49, '#4c222a', BRICK_OUT);
-  for (const py of [-36, -13, -6]) {
-    box(c, -32, py, 64, 4, STONE_MID, STONE_OUT);
-    rect(c, -31, py + 1, 62, 1, STONE_HI);
-  }
-  sjtuRoof(c, 0, -61, 38, 13, true);
+  atFeet(c, x, y, 34, 5);
+  wood(c, -35, -63, 70, 62, '#895a44');
+  box(c, -30, -57, 60, 52, '#604238', WOOD);
+  for (const py of [-36, -12, -5]) wood(c, -33, py, 66, 5);
   trophy(c, -19, -36, '#efa840');
   trophy(c, 0, -36, GOLD);
   trophy(c, 19, -36, '#f4be54');
@@ -743,74 +693,98 @@ export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
     oval(c, p, -20, 4, 4, '#754e36');
     oval(c, p, -20, 3, 3, GOLD);
   }
-  for (const [i, color] of ['#2a5d6e', '#2f6d65', '#9e2e44', '#6d488f'].entries()) {
+  for (const [i, color] of ['#446f9d','#436f65','#a74561','#895295'].entries()) {
     const px = 3 + 6 * i;
-    box(c, px, -28, 6, 15, color, BRICK_OUT);
-    rect(c, px + 2, -25, 2, 5, PLAQUE_GOLD);
+    box(c, px, -28, 6, 16, color);
+    rect(c, px + 2, -25, 2, 5, CREAM);
   }
   sparkle(c, hovered ? 19 : 4, -52, time);
   c.restore();
 }
 
 export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '', color = '#22b8cf', time = 0, hovered = false } = {}) {
-  // 交大校园风雕花悬牌路牌（汉白玉底座 + 朱漆立柱 + 琉璃绿瓦小挑檐 + 暖石质盾牌面 + 呼吸小宫灯，无箭头）
   const lift = hovered ? -2 : 0;
-  const sway = Math.round(Math.sin(time * 2.2 + (dir === 'left' ? 1 : dir === 'right' ? 2.4 : 0)) * 0.6);
-  const lanternGlow = 0.68 + 0.32 * Math.sin(time * 4.5 + (dir === 'right' ? 2 : 0));
+  const sway = Math.round(Math.sin(time * 2.1 + (dir === 'left' ? 1 : dir === 'right' ? 2.4 : 0)) * 0.5);
+  const lanternGlow = 0.72 + 0.28 * Math.sin(time * 4.2 + (dir === 'right' ? 2 : 0));
   const postX = dir === 'left' ? 26 : dir === 'right' ? -33 : -36;
   const postCx = postX + 3;
   const bx = dir === 'left' ? -6 : dir === 'right' ? 6 : 4;
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
+  // 地面投影：木桩根部实影 + 悬挂木牌下方柔影
   shadow(c, bx, 1, 28, 4);
-  shadow(c, postCx, 0, 13, 4);
+  shadow(c, postCx, 0, 14, 4);
 
-  // 1. 汉白玉石墩基座 + 路边青苔野花（与交大白石护栏同源）
-  tuft(c, postCx - 13, 1, '#4f7c30', '#8dc14c');
-  tuft(c, postCx + 6, 1, '#4f7c30', '#8dc14c');
-  sjtuStone(c, postCx - 7, -5, 14, 6);
-  flower(c, postCx + 10, -2, dir === 'left' ? '#dcd2ff' : dir === 'right' ? '#ffd670' : '#fff8e6');
+  // 1. 路边青苔树根、小卵石与野花底座（冒险像素质感，木桩牢牢扎根土中）
+  rect(c, postCx - 10, -1, 20, 2, '#43682a');
+  tuft(c, postCx - 13, 1, '#4b782e', '#92c94f');
+  tuft(c, postCx + 6, 1, '#4b782e', '#92c94f');
+  rect(c, postCx - 9, -2, 5, 2, '#6f6c64');
+  rect(c, postCx - 8, -2, 3, 1, '#cbc8bc');
+  rect(c, postCx + 5, -2, 4, 2, '#78756c');
+  rect(c, postCx + 6, -2, 2, 1, '#bdbab0');
+  flower(c, postCx + 11, -2, dir === 'left' ? '#e2d6ff' : dir === 'right' ? '#ffe07d' : '#fff6c8');
 
   c.save();
   c.translate(0, lift);
 
-  const postOut = BRICK_OUT;
-  const postDark = BRICK_DARK;
-  const postMid = BRICK_MID;
-  const postLight = BRICK_HI;
-  const plaqueFill = hovered ? '#faf4e6' : '#efe7d6';
-  const plaqueTop = hovered ? '#ffffff' : '#faf5e9';
-  const plaqueShade = hovered ? '#d9ceb9' : '#cdc2ac';
+  // 浓郁手工原木色盘（仿角色与交大校门深棕像素描边 + 多层木板纹理与木结节）
+  const barkInk = '#2d1911';
+  const barkDeep = '#5c341d';
+  const barkMid = '#874f2c';
+  const barkLight = '#b77442';
+  const barkSun = '#dfaa6c';
+  const plankFill = hovered ? '#d69752' : '#c08040';
+  const plankHi = hovered ? '#f7d894' : '#e4b36e';
+  const plankMid = hovered ? '#c78846' : '#ae6f35';
+  const plankDeep = '#875024';
+  const plankSeam = '#5e3419';
 
-  // 2. 朱红漆木立柱 + 琉璃绿瓦顶帽 + 弯臂悬梁
+  // 2. 粗犷手工原木弯臂悬架（粗木柱 + 年轮木帽 + 树皮纹 + 斜撑木榫 + 青苔绿藤）
   const armLeft = dir === 'left' ? -46 : dir === 'right' ? -35 : -38;
   const armRight = dir === 'left' ? 35 : dir === 'right' ? 46 : 44;
 
-  box(c, postX, -57, 7, 53, postMid, postOut);
-  rect(c, postX + 1, -56, 2, 51, postLight);
-  rect(c, postX + 4, -56, 2, 51, postDark);
-  // 琉璃绿瓦立柱小瓦帽
-  box(c, postX - 2, -61, 11, 5, TILE_MID, TILE_OUT);
-  rect(c, postX - 1, -60, 9, 1, TILE_SUN);
+  // 主木桩（含纵向树皮暗纹与节疤）
+  box(c, postX, -57, 8, 57, barkMid, barkInk);
+  rect(c, postX + 1, -56, 2, 55, barkLight);
+  rect(c, postX + 1, -56, 1, 55, barkSun);
+  rect(c, postX + 5, -56, 2, 55, barkDeep);
+  rect(c, postX + 3, -34, 2, 5, barkDeep); // 木桩树皮节疤
+  rect(c, postX + 3, -33, 1, 2, barkLight);
+  // 桩顶原木榫帽
+  box(c, postX - 1, -61, 10, 5, barkLight, barkInk);
+  rect(c, postX, -60, 8, 1, barkSun);
+  rect(c, postX, -57, 8, 1, barkDeep);
+  // 缠绕青苔藤蔓
+  rect(c, postX + 1, -18, 6, 2, '#44762d');
+  rect(c, postX + 2, -20, 3, 2, '#78b442');
+  rect(c, postX + 4, -15, 3, 2, '#5a9436');
 
-  // 横梁 + 琉璃绿瓦迷你檐边
-  box(c, armLeft, -54, armRight - armLeft, 6, postMid, postOut);
-  rect(c, armLeft + 1, -55, armRight - armLeft - 2, 2, TILE_MID);
-  rect(c, armLeft + 2, -55, armRight - armLeft - 4, 1, TILE_SUN);
-  rect(c, armLeft + 2, -50, armRight - armLeft - 4, 1, postDark);
+  // 横木梁（原木削棱 + 树皮横纹 + 铁箍）
+  box(c, armLeft, -55, armRight - armLeft, 7, barkMid, barkInk);
+  rect(c, armLeft + 1, -54, armRight - armLeft - 2, 2, barkLight);
+  rect(c, armLeft + 2, -54, armRight - armLeft - 4, 1, barkSun);
+  rect(c, armLeft + 1, -50, armRight - armLeft - 2, 1, barkDeep);
+  // 梁端铸铁包箍
+  rect(c, postX - 1, -55, 10, 7, '#343b49');
+  rect(c, postX, -54, 8, 5, '#59657a');
+  rect(c, postX + 1, -54, 6, 1, '#9fb0c8');
+  rect(c, postX + 3, -52, 2, 2, GOLD);
+
+  // 斜撑原木托
   if (dir === 'left') {
-    line(c, postX, -42, postX - 10, -49, postOut, 3);
-    line(c, postX, -42, postX - 9, -49, PLAQUE_GOLD, 1);
+    line(c, postX, -41, postX - 11, -49, barkInk, 3);
+    line(c, postX, -41, postX - 10, -49, barkLight, 1);
   } else {
-    line(c, postX + 6, -42, postX + 16, -49, postOut, 3);
-    line(c, postX + 6, -42, postX + 15, -49, PLAQUE_GOLD, 1);
+    line(c, postX + 7, -41, postX + 18, -49, barkInk, 3);
+    line(c, postX + 7, -41, postX + 17, -49, barkLight, 1);
   }
 
-  // 3. 切角盾形石质描金悬牌（与东川路800号标牌质感统一，无任何箭头！）
+  // 3. 手工拼接厚木板雕花悬牌（三块横拼木板质感 + 切角盾形轮廓 + 清晰木纹与铁钉，无箭头！）
   for (const chainX of [bx - 22, bx + 22]) {
-    rect(c, chainX, -49, 2, 6, TILE_OUT);
-    rect(c, chainX, -47, 1, 2, PLAQUE_GOLD);
+    rect(c, chainX, -49, 2, 6, '#2d3440');
+    rect(c, chainX, -47, 1, 2, '#c8d6e6');
   }
 
   c.save();
@@ -827,49 +801,62 @@ export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '
     [bx + 13, -17], [bx, -15], [bx - 13, -17],
     [bx - 34, -19], [bx - 39, -25], [bx - 39, -37]
   ];
-  poly(c, plaqueOuter, TILE_OUT);
-  poly(c, plaqueInner, plaqueFill);
-  rect(c, bx - 31, -44, 62, 2, plaqueTop);
-  rect(c, bx - 32, -20, 64, 2, plaqueShade);
-  // 左上交大绯红小印章方点（呼应东川路800号标牌细节）
-  rect(c, bx - 35, -39, 3, 3, CRIMSON);
-  for (const [rx, ry] of [[bx + 33, -39], [bx - 34, -23], [bx + 32, -23]]) {
-    rect(c, rx, ry, 2, 2, BRICK_OUT);
-    rect(c, rx, ry, 1, 1, PLAQUE_GOLD);
+  poly(c, plaqueOuter, barkInk);
+  poly(c, plaqueInner, plankFill);
+
+  // 分层拼接原木条带（上板明、中板暖、下板沉，带清晰木板接缝与木纹结节）
+  rect(c, bx - 32, -44, 64, 2, plankHi);
+  rect(c, bx - 37, -38, 74, 8, plankMid);
+  rect(c, bx - 38, -37, 76, 1, plankSeam); // 上中板拼缝
+  rect(c, bx - 37, -36, 74, 1, plankHi);   // 接缝下缘高光
+  rect(c, bx - 38, -28, 76, 1, plankSeam); // 中下板拼缝
+  rect(c, bx - 37, -27, 74, 1, plankHi);
+  rect(c, bx - 33, -20, 66, 2, plankDeep);
+  // 细微手工木纹与原木结节像素点
+  rect(c, bx - 29, -41, 14, 1, plankDeep);
+  rect(c, bx + 14, -40, 13, 1, plankDeep);
+  rect(c, bx - 32, -32, 9, 1, plankSeam);
+  rect(c, bx + 22, -23, 10, 1, plankDeep);
+  rect(c, bx - 35, -24, 3, 2, plankSeam); // 左下小木结
+  // 四角复古锻铁包钉
+  for (const [rx, ry] of [[bx - 35, -39], [bx + 33, -39], [bx - 34, -23], [bx + 32, -23]]) {
+    rect(c, rx, ry, 2, 2, '#3a4252');
+    rect(c, rx, ry, 1, 1, '#c8d6e6');
   }
 
-  // 4. 顶部专属区域琉璃徽饰
+  // 4. 顶部专属冒险木雕区域徽饰（取代箭头）
   if (dir === 'up') {
-    poly(c, [[bx - 13, -47], [bx, -53], [bx + 13, -47]], TILE_OUT);
-    poly(c, [[bx - 11, -47], [bx, -51], [bx + 11, -47]], TILE_MID);
-    poly(c, [[bx, -52], [bx + 4, -48], [bx, -44], [bx - 4, -48]], TILE_OUT);
+    poly(c, [[bx - 13, -47], [bx, -53], [bx + 13, -47]], barkInk);
+    poly(c, [[bx - 11, -47], [bx, -51], [bx + 11, -47]], '#3b4e68');
+    poly(c, [[bx, -52], [bx + 4, -48], [bx, -44], [bx - 4, -48]], barkInk);
     poly(c, [[bx, -51], [bx + 3, -48], [bx, -45], [bx - 3, -48]], color);
     rect(c, bx - 1, -50, 2, 2, '#e8ffff');
   } else if (dir === 'left') {
-    box(c, bx - 8, -52, 16, 7, '#5c3185', TILE_OUT);
+    box(c, bx - 8, -52, 16, 7, '#6f3396', barkInk);
     rect(c, bx - 6, -51, 5, 5, '#f6ebd0');
     rect(c, bx + 1, -51, 5, 5, '#fff7e0');
-    rect(c, bx - 1, -52, 2, 7, PLAQUE_GOLD);
+    rect(c, bx - 1, -52, 2, 7, GOLD);
     star(c, bx, -54, 1, '#ffe066');
   } else {
-    poly(c, [[bx - 12, -47], [bx - 8, -52], [bx + 8, -52], [bx + 12, -47]], TILE_OUT);
-    poly(c, [[bx - 10, -47], [bx - 7, -51], [bx + 7, -51], [bx + 10, -47]], TILE_MID);
-    rect(c, bx - 6, -50, 12, 1, PLAQUE_GOLD);
-    star(c, bx, -54, 1, PLAQUE_GOLD);
+    poly(c, [[bx - 12, -47], [bx - 8, -52], [bx + 8, -52], [bx + 12, -47]], barkInk);
+    poly(c, [[bx - 10, -47], [bx - 7, -51], [bx + 7, -51], [bx + 10, -47]], CRIMSON);
+    rect(c, bx - 5, -50, 10, 1, GOLD);
+    star(c, bx, -54, 1, GOLD);
   }
 
-  text(c, label, bx, -34, 10, '#222b38');
-  if (sublabel) text(c, sublabel, bx, -24, 7.5, '#7c342b');
+  // 牌面深烙木刻字（高对比清晰易读）
+  text(c, label, bx, -33, 10, '#2a1408');
+  if (sublabel) text(c, sublabel, bx, -23, 7.5, '#592d14');
   c.restore();
 
-  // 5. 横梁末梢垂挂的中式小宫灯
+  // 5. 横梁末梢垂挂的迷你发光冒险小提灯
   const lanX = dir === 'left' ? armLeft + 3 : armRight - 4;
-  rect(c, lanX, -49, 1, 5, TILE_OUT);
+  rect(c, lanX, -49, 1, 5, '#2d3440');
   c.save();
-  c.globalAlpha *= (hovered ? 0.36 : 0.22) * lanternGlow;
+  c.globalAlpha *= (hovered ? 0.36 : 0.2) * lanternGlow;
   oval(c, lanX, -41, 7, 6, dir === 'up' ? CYAN : dir === 'left' ? '#d094ff' : GOLD);
   c.restore();
-  box(c, lanX - 3, -44, 7, 7, BRICK_OUT, TILE_OUT);
+  box(c, lanX - 3, -44, 7, 7, '#2a3442', barkInk);
   rect(c, lanX - 2, -43, 5, 5, dir === 'up' ? CYAN : dir === 'left' ? '#d8a6ff' : '#ffd866');
   rect(c, lanX - 1, -42, 2, 2, '#ffffff');
 
@@ -881,36 +868,160 @@ export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '
   c.restore();
 }
 
-export function drawCampTent(c, x, y) {
-  // 交大红柱琉璃绿瓦小憩亭（取代原橙色野营帐篷，与整座校园红砖绿瓦风完美统一！）
-  atFeet(c, x, y, 46, 7);
-  // 汉白玉石台基座
-  sjtuStone(c, -42, -5, 84, 6);
-  sjtuStone(c, -38, -10, 76, 6);
-  // 四根朱红漆柱与白石栏杆
-  for (const px of [-32, -16, 12, 28]) {
-    box(c, px, -44, 5, 34, BRICK_MID, BRICK_OUT);
-    rect(c, px + 1, -43, 2, 32, BRICK_HI);
+// 地图南侧「荣誉长廊」入口牌坊（同画风红砖绿瓦金饰冒险像素风格，地图仅呈现宏伟入口并向南延展红毯石阶）
+export function drawHonorCorridorEntrance(c, x, y, { time = 0, hovered = false } = {}) {
+  const pulse = 0.72 + 0.28 * Math.sin(time * 3.4);
+  const lift = hovered ? -2 : 0;
+  const outline = '#261a20';
+  const tileDark = '#174843';
+  const tileMid = '#24665d';
+  const tileLight = '#3c8c7e';
+  const tileSun = '#6cb7a6';
+  const brickDark = '#7c3029';
+  const brickMid = '#a54336';
+  const brickLight = '#cb634e';
+  const stoneDark = '#989488';
+  const stoneMid = '#d0ccc0';
+  const stoneLight = '#f2eee2';
+
+  c.save();
+  c.translate(Math.round(x), Math.round(y));
+
+  // 1. 通向南侧荣誉长廊深处的仪式石阶与金边绯红长毯（直接延伸至地图下边缘，暗示下方宏伟殿堂）
+  rect(c, -46, -14, 92, 40, stoneDark);
+  rect(c, -44, -12, 88, 38, stoneMid);
+  rect(c, -44, -12, 88, 3, stoneLight);
+  rect(c, -40, -5, 80, 2, stoneDark);
+  rect(c, -30, -10, 60, 36, '#6e1424');
+  rect(c, -28, -10, 56, 36, CRIMSON);
+  rect(c, -26, -10, 2, 36, GOLD);
+  rect(c, 24, -10, 2, 36, GOLD);
+  // 红毯中央暗金菱纹
+  for (let ry = -6; ry <= 18; ry += 10) {
+    rect(c, -3, ry, 6, 2, '#d89b38');
+    rect(c, -1, ry - 2, 2, 6, '#d89b38');
   }
-  // 亭内石桌长凳与温暖小灯笼
-  sjtuStone(c, -26, -15, 52, 4);
-  box(c, -10, -21, 20, 6, '#8f5939', BRICK_OUT);
-  rect(c, -9, -20, 18, 2, '#c88e5a');
-  // 左右汉白玉低矮护栏
+
+  // 入口暖金光晕（悬停更璀璨）
+  c.save();
+  c.globalAlpha *= (hovered ? 0.34 : 0.18) * pulse;
+  oval(c, 0, -14, 52, 16, GOLD);
+  c.restore();
+
+  c.save();
+  c.translate(0, lift);
+
+  // 2. 左右双侧红砖汉白玉雕柱（仿交大庙门红砖白石语言，严丝合缝）
   for (const side of [-1, 1]) {
-    const rx = side < 0 ? -36 : 16;
-    sjtuStone(c, rx, -19, 20, 3);
-    sjtuStone(c, rx + 3, -16, 3, 6);
-    sjtuStone(c, rx + 13, -16, 3, 6);
+    const px = side < 0 ? -58 : 34;
+    // 白石柱础
+    box(c, px - 2, -14, 28, 12, stoneMid, outline);
+    rect(c, px, -13, 24, 2, stoneLight);
+    rect(c, px, -4, 24, 2, stoneDark);
+    // 红砖方柱身
+    box(c, px + 1, -58, 22, 45, brickMid, outline);
+    for (let by = -55; by <= -17; by += 6) {
+      rect(c, px + 2, by, 20, 1, brickDark);
+      rect(c, px + (by % 12 === 0 ? 7 : 13), by, 1, 5, brickDark);
+      rect(c, px + 3, by + 1, 6, 1, brickLight);
+    }
+    // 柱侧白石饰边与朱红雕柱
+    rect(c, side < 0 ? px + 18 : px + 2, -56, 4, 42, '#7d1b2c');
+    rect(c, side < 0 ? px + 19 : px + 3, -56, 2, 42, '#b83244');
+    // 柱头青金斗拱装饰
+    box(c, px - 1, -64, 26, 7, '#223854', outline);
+    rect(c, px + 1, -63, 22, 2, GOLD);
+    rect(c, px + 2, -60, 20, 2, '#3d7c74');
+    // 柱顶暖光宫灯（左右对称呼吸发光）
+    const lx = side < 0 ? px - 4 : px + 20;
+    rect(c, lx + 3, -53, 2, 5, outline);
+    c.save();
+    c.globalAlpha *= (hovered ? 0.42 : 0.24) * pulse;
+    oval(c, lx + 4, -42, 9, 9, '#ffcf5c');
+    c.restore();
+    box(c, lx, -48, 8, 11, '#8c222e', outline);
+    rect(c, lx + 1, -47, 6, 9, hovered ? '#fff6bd' : '#ffcf5c');
+    rect(c, lx + 2, -46, 3, 5, '#ffffff');
+    rect(c, lx - 1, -49, 10, 2, GOLD);
+    rect(c, lx + 3, -37, 2, 4, CRIMSON);
   }
-  // 亭内悬垂暖黄宫灯
-  rect(c, 0, -40, 1, 5, TILE_OUT);
-  box(c, -3, -36, 7, 7, '#a83428', BRICK_OUT);
-  rect(c, -2, -35, 5, 5, '#ffe078');
-  rect(c, -1, -34, 2, 2, '#fffef0');
-  // 彩绘檐梁 + 琉璃绿瓦亭顶
-  sjtuCornice(c, -36, -48, 72);
-  sjtuRoof(c, 0, -48, 42, 22, true);
+
+  // 3. 顶部跨廊门楣 + 琉璃绿瓦飞檐屋顶（与北侧交大庙门完美呼应！）
+  box(c, -62, -74, 124, 14, '#243a56', outline);
+  for (let dx = -56; dx <= 52; dx += 12) {
+    rect(c, dx, -72, 8, 3, '#3b8278');
+    rect(c, dx + 2, -68, 4, 2, GOLD);
+  }
+  // 琉璃绿瓦飞檐
+  const roofOuter = [
+    [-76, -73], [-80, -80], [-66, -84], [-52, -96],
+    [52, -96], [66, -84], [80, -80], [76, -73]
+  ];
+  const roofInner = [
+    [-73, -74], [-76, -79], [-64, -83], [-50, -94],
+    [50, -94], [64, -83], [76, -79], [73, -74]
+  ];
+  poly(c, roofOuter, outline);
+  poly(c, roofInner, tileMid);
+  // 瓦垄横纹与日照高光
+  rect(c, -56, -91, 112, 2, tileSun);
+  rect(c, -64, -85, 128, 2, tileLight);
+  rect(c, -70, -79, 140, 2, tileDark);
+  for (let tx = -54; tx <= 54; tx += 9) {
+    line(c, tx * 0.88, -94, tx * 1.18, -74, tileDark, 1);
+    line(c, tx * 0.88 + 1, -93, tx * 1.18 + 1, -75, tileLight, 1);
+  }
+  // 正脊与左右鸱吻金饰
+  box(c, -53, -99, 106, 5, tileLight, outline);
+  rect(c, -51, -98, 102, 1, tileSun);
+  for (const side of [-1, 1]) {
+    const fx = side * 50;
+    box(c, fx - 4, -105, 8, 8, tileDark, outline);
+    rect(c, fx - 2, -104, 4, 4, GOLD);
+  }
+  // 正中金色火炬奖杯顶饰
+  box(c, -6, -107, 12, 9, '#a66d18', outline);
+  rect(c, -4, -105, 8, 5, GOLD);
+  rect(c, -2, -104, 4, 2, '#fffbe0');
+
+  // 4. 居中深靛金边「荣誉长廊」像素牌匾
+  box(c, -34, -77, 68, 19, '#192236', outline);
+  rect(c, -32, -75, 64, 15, '#1d2942');
+  rect(c, -32, -75, 64, 1, GOLD);
+  rect(c, -32, -61, 64, 1, GOLD);
+  rect(c, -32, -75, 1, 15, GOLD);
+  rect(c, 31, -75, 1, 15, GOLD);
+  text(c, '荣誉长廊', 0, -67, 11, '#ffe280');
+
+  // 5. 升腾的金色荣耀星尘
+  for (let i = 0; i < 4; i++) {
+    const prog = (time * 0.42 + i * 0.25) % 1;
+    const sx = Math.sin(i * 2.1 + time * 1.3) * 28;
+    const sy = -10 - prog * 54;
+    sparkle(c, sx, sy, time + i, hovered ? '#ffffff' : GOLD);
+  }
+
+  c.restore();
+  c.restore();
+}
+
+export function drawCampTent(c, x, y) {
+  atFeet(c, x, y, 45, 7);
+  poly(c, [[-48,0],[-20,-49],[10,-57],[42,-10],[31,0]], '#54362f');
+  poly(c, [[-46,-1],[-20,-47],[9,-55],[40,-10],[30,-1]], '#ef9855');
+  poly(c, [[-46,-1],[-20,-47],[7,-1]], '#de7040');
+  poly(c, [[-33,-1],[-20,-40],[-6,-1]], '#593832');
+  poly(c, [[-28,-1],[-20,-31],[-12,-1]], '#9d5d3e');
+  rect(c, -25, -7, 11, 2, GOLD);
+  line(c, -20, -47, 9, -55, '#ffd08b', 2);
+  line(c, 9, -54, 39, -10, '#c16c40');
+  line(c, 12, -49, 46, -1, '#9d674a');
+  rect(c, 45, -4, 2, 4, WOOD);
+  for (const [px, py, w] of [[18,-23,19],[12,-13,20],[31,-11,17]]) {
+    wood(c, px, py, w, 12);
+    line(c, px + 2, py + 2, px + w - 3, py + 9, '#805139', 2);
+    rect(c, px + 2, py + 8, 2, 1, '#f0b678');
+  }
   c.restore();
 }
 
