@@ -828,7 +828,7 @@ function getNpcAnimSheet(variant = 'mentor') {
   if (!img && typeof Image !== 'undefined') {
     img = new Image();
     img.decoding = 'async';
-    img.src = new URL(`./${file}`, import.meta.url).href;
+    img.src = new URL(`./${file}?v=20261211`, import.meta.url).href;
     npcAnimCache.set(variant, img);
   }
   return img || null;
