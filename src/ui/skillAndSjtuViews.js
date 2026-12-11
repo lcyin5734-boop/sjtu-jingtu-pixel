@@ -268,12 +268,9 @@ export function renderAnalysisView(container, state, actions) {
             const tier = pct >= 65 ? 'is-top' : pct >= 35 ? 'is-mid' : 'is-low';
             const totalCells = 24;
             const filledCells = s.count > 0 ? Math.max(1, Math.min(totalCells, Math.round((pct / 100) * totalCells))) : 0;
-            const cellsHtml = Array.from({ length: totalCells }, (_, ci) => {
-              const active = ci < filledCells;
-              return `<span class="bar-cell ${active ? 'is-filled' : ''}" style="--cell-idx:${ci};"></span>`;
-            }).join('');
+            const cellsHtml = Array.from({ length: totalCells }, () => '<span class="bar-cell"></span>').join('');
             return `
-              <button type="button" class="bar-row ${tier}" data-bar-course="${escapeHtml(s.name)}" style="--bar-idx:${idx};" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
+              <button type="button" class="bar-row ${tier}" data-bar-course="${escapeHtml(s.name)}" data-filled-cells="${filledCells}" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
                 <span class="bar-label">${escapeHtml(s.name)}</span>
                 <div class="bar-track" aria-hidden="true">
                   ${cellsHtml}
@@ -323,22 +320,39 @@ export function renderAnalysisView(container, state, actions) {
     layoutCompactWordCloud(cloudStage, container.querySelector('#cloudResetViewBtn'));
   }
 
-  // 柱状图数字动态递增滚动动效
-  const barCounts = container.querySelectorAll('.bar-count[data-count-target]');
-  if (barCounts.length) {
+  // 柱状图确定性逐粒点亮加载动效（rAF 精确逐格点亮，无半粒、无闪动、绝不漏格）
+  const barRows = Array.from(container.querySelectorAll('.bar-row[data-filled-cells]'));
+  if (barRows.length) {
+    const rowMeta = barRows.map((row, idx) => ({
+      cells: Array.from(row.querySelectorAll('.bar-cell')),
+      targetCells: Number(row.dataset.filledCells || 0),
+      lit: 0,
+      countEl: row.querySelector('.bar-count[data-count-target]'),
+      targetCount: Number(row.querySelector('.bar-count[data-count-target]')?.dataset.countTarget || 0),
+      delay: Math.min(idx * 16, 260)
+    }));
     const startTs = performance.now();
-    const animDur = 540;
-    const stepCount = (now) => {
-      const t = Math.min(1, (now - startTs) / animDur);
-      const eased = 1 - Math.pow(1 - t, 3);
-      barCounts.forEach(el => {
-        const target = Number(el.dataset.countTarget || 0);
-        const cur = t >= 1 ? target : Math.max(0, Math.round(target * eased));
-        el.textContent = `${cur} 项`;
-      });
-      if (t < 1 && container.isConnected) requestAnimationFrame(stepCount);
+    const rowDur = 640;
+    const stepBars = (now) => {
+      if (!container.isConnected) return;
+      const elapsed = now - startTs;
+      let allDone = true;
+      for (const r of rowMeta) {
+        const localT = Math.max(0, Math.min(1, (elapsed - r.delay) / rowDur));
+        if (localT < 1) allDone = false;
+        const wantCells = localT >= 1 ? r.targetCells : Math.floor(localT * r.targetCells);
+        while (r.lit < wantCells && r.lit < r.cells.length) {
+          r.cells[r.lit].classList.add('is-lit');
+          r.lit += 1;
+        }
+        if (r.countEl) {
+          const cur = localT >= 1 ? r.targetCount : Math.round(r.targetCount * localT);
+          r.countEl.textContent = `${cur} 项`;
+        }
+      }
+      if (!allDone) requestAnimationFrame(stepBars);
     };
-    requestAnimationFrame(stepCount);
+    requestAnimationFrame(stepBars);
   }
 }
 
