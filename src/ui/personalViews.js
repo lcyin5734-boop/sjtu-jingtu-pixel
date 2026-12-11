@@ -2,8 +2,8 @@
 
 import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
-import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js';
-import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js';
+import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261211b';
+import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261211b';
 import { escapeHtml } from './exploreView.js';
 
 export function renderCustomizeView(container, state, actions) {

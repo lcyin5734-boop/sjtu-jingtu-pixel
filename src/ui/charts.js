@@ -1,7 +1,7 @@
 // 纯 SVG 交互图表组件：六维能力雷达图、课程-赛事径向脑图、交大获奖环形图、左上角像素骑士头像
 
 import { RADAR_AXES } from '../data/courses.js';
-import { drawHero, drawPet, getHeroSprite, onHeroSpriteReady } from '../engine/pixelArt.js';
+import { drawHero, drawPet, getHeroSprite, onHeroSpriteReady } from '../engine/pixelArt.js?v=20261211b';
 
 const customImgCache = new Map();
 
