@@ -266,8 +266,8 @@ export function renderAnalysisView(container, state, actions) {
           ${stats.map((s, idx) => {
             const pct = (s.count / maxCount) * 100;
             const tier = pct >= 65 ? 'is-top' : pct >= 35 ? 'is-mid' : 'is-low';
-            const totalCells = 24;
-            const filledCells = s.count > 0 ? Math.max(1, Math.min(totalCells, Math.round((pct / 100) * totalCells))) : 0;
+            const totalCells = 80;
+            const filledCells = s.count > 0 ? Math.max(3, Math.min(totalCells, Math.round((pct / 100) * totalCells))) : 0;
             const cellsHtml = Array.from({ length: totalCells }, () => '<span class="bar-cell"></span>').join('');
             return `
               <button type="button" class="bar-row ${tier}" data-bar-course="${escapeHtml(s.name)}" data-filled-cells="${filledCells}" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
@@ -1081,6 +1081,78 @@ export function renderParticipationView(container, state, actions) {
   });
 
   bindCommonCardEvents(container, state, actions, () => renderParticipationView(container, state, actions));
+}
+
+// ==================== 7. 南侧「荣誉长廊」专属殿堂视图 (#honorCorridor) ====================
+export function renderHonorCorridorView(container, state, actions) {
+  const years = ['全部年份', ...[...new Set(SJTU_AWARDS_34.map(a => a.year))].sort((a, b) => b - a)];
+  const selYear = state.honorYear || '全部年份';
+  const list = selYear === '全部年份'
+    ? SJTU_AWARDS_34
+    : SJTU_AWARDS_34.filter(a => a.year === selYear);
+  const goldCount = list.filter(a => /冠军|特等|一等|金奖|第一/.test(a.award)).length;
+  const uniqueContests = new Set(list.map(a => a.contestId)).size;
+
+  container.innerHTML = `
+    <div class="honor-hall-hero">
+      <div class="honor-hall-crest" aria-hidden="true">🏛</div>
+      <div class="honor-hall-meta">
+        <div class="honor-hall-kicker">SJTU CS · HALL OF HONOR · 穿过交大庙门 · 荣耀之路</div>
+        <h3 class="honor-hall-title">上海交通大学计算机学院 · 学科竞赛荣誉长廊</h3>
+        <p class="honor-hall-desc">收录交大学子在全国顶尖学科竞赛中的公开获奖铭牌档案，点击任意铭牌可直达对应竞赛副本与备赛资料。</p>
+      </div>
+      <div class="honor-hall-stats">
+        <div class="honor-stat-box"><strong>${list.length}</strong><span>荣耀铭牌</span></div>
+        <div class="honor-stat-box"><strong>${goldCount}</strong><span>金/一等/特等</span></div>
+        <div class="honor-stat-box"><strong>${uniqueContests}</strong><span>覆盖赛事</span></div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="honor-year-pills">
+        ${years.map(y => `
+          <button type="button" class="px-btn px-btn-sm ${String(selYear) === String(y) ? 'px-btn-amber' : 'px-btn-ghost'}" data-honor-year="${y}">
+            ${y === '全部年份' ? '全部年份' : `${y} 年`}
+          </button>
+        `).join('')}
+      </div>
+      <span style="margin-left:auto;font-size:12px;font-weight:800;color:#8a4f12;">
+        当前陈列 ${list.length} / ${SJTU_AWARDS_34.length} 枚公开荣誉铭牌
+      </span>
+    </div>
+
+    <div class="honor-corridor-grid">
+      ${list.map((a, idx) => {
+        const isGold = /冠军|特等|一等|金奖|第一/.test(a.award);
+        return `
+          <article class="honor-plaque-card ${isGold ? 'is-gold' : ''}">
+            <div class="honor-plaque-top">
+              <span class="honor-plaque-medal">${isGold ? '🏆' : '🎖'} ${escapeHtml(a.award)}</span>
+              <span class="honor-plaque-year">${a.year}</span>
+            </div>
+            <h4 class="honor-plaque-name">${escapeHtml(a.contestName)}</h4>
+            <div class="honor-plaque-team">获奖队伍：${escapeHtml(a.team)}</div>
+            <p class="honor-plaque-note">${escapeHtml(a.note)}</p>
+            <div class="honor-plaque-actions">
+              <button type="button" class="px-btn px-btn-sm px-btn-blue" data-open-detail="${a.contestId}">进入对应副本 →</button>
+              <a class="px-btn px-btn-ghost px-btn-sm" href="${a.source}" target="_blank" rel="noopener noreferrer">溯源新闻 ↗</a>
+            </div>
+            <span class="honor-plaque-no">#${String(idx + 1).padStart(2, '0')}</span>
+          </article>
+        `;
+      }).join('')}
+    </div>
+  `;
+
+  container.querySelectorAll('[data-honor-year]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.honorYear;
+      state.honorYear = val === '全部年份' ? '全部年份' : Number(val);
+      renderHonorCorridorView(container, state, actions);
+    });
+  });
+
+  bindCommonCardEvents(container, state, actions, () => renderHonorCorridorView(container, state, actions));
 }
 
 function bindCommonCardEvents(container, state, actions, rerender) {
