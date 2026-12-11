@@ -1763,9 +1763,9 @@ html, body {
   100% { transform: translateY(var(--float-amp, 2px)); }
 }
 
-/* 复古像素颗粒状动态课程柱状图（保留原版像素块分段质感 + 阶梯弹射伸长 + 流光扫掠 + 悬停聚光） */
+/* 复古像素颗粒状逐粒加载柱状图（1 粒 = 1 场竞赛，像进度条一样逐粒点亮，加载后保持稳定不闪动） */
 .bar-chart-list:hover .bar-row:not(:hover) {
-  opacity: 0.66;
+  opacity: 0.72;
 }
 
 .bar-row {
@@ -1786,8 +1786,8 @@ html, body {
 
 .bar-row:hover {
   background: #e8f0de;
-  border-color: rgba(53, 71, 57, 0.36);
-  transform: translateX(5px);
+  border-color: rgba(53, 71, 57, 0.38);
+  transform: translateX(4px);
   opacity: 1 !important;
 }
 
@@ -1801,60 +1801,62 @@ html, body {
 }
 
 .bar-row.is-top .bar-label {
-  color: #2c5f34;
+  color: #24572c;
 }
 
 .bar-track {
   position: relative;
-  height: 17px;
-  background:
-    repeating-linear-gradient(90deg, #dfe5d5 0 10px, #d2dac6 10px 12px);
+  height: 18px;
+  padding: 2px 3px;
+  background: #dfe5d5;
   border: 2px solid #354739;
   border-radius: 2px;
-  overflow: hidden;
   box-shadow: inset 0 2px 0 rgba(53, 71, 57, 0.08);
 }
 
-.bar-fill {
-  position: relative;
-  width: var(--bar-w, 0%);
+.bar-grain-track {
+  display: grid;
+  grid-template-columns: repeat(var(--bar-max, 21), minmax(0, 1fr));
+  gap: 3px;
+  align-items: stretch;
+}
+
+.bar-grain {
+  display: block;
   height: 100%;
-  transform-origin: left center;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0 3px, transparent 3px 100%),
-    repeating-linear-gradient(90deg, #4e8f55 0 9px, #354739 9px 11px, #60a967 11px 12px);
-  animation: barGrowIn 0.68s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--bar-idx, 0) * 26ms) both;
-  overflow: hidden;
+  border-radius: 1px;
 }
 
-.bar-row.is-top .bar-fill {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0 3px, transparent 3px 100%),
-    repeating-linear-gradient(90deg, #3e8747 0 9px, #253b29 9px 11px, #58a661 11px 12px);
+.bar-grain.is-empty {
+  background: rgba(53, 71, 57, 0.09);
 }
 
-.bar-row.is-mid .bar-fill {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0 3px, transparent 3px 100%),
-    repeating-linear-gradient(90deg, #56995d 0 9px, #354739 9px 11px, #6db574 11px 12px);
+.bar-grain.is-filled {
+  background: #4e8f55;
+  border: 1px solid #2b4431;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.34);
+  opacity: 0;
+  transform: scale(0.45);
+  animation: barGrainLoad 0.15s cubic-bezier(0.22, 1, 0.36, 1) var(--grain-delay, 0ms) forwards;
 }
 
-.bar-row.is-low .bar-fill {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0 3px, transparent 3px 100%),
-    repeating-linear-gradient(90deg, #6fa874 0 9px, #465c4b 9px 11px, #85bf8a 11px 12px);
+.bar-row.is-top .bar-grain.is-filled {
+  background: #3d8546;
+  border-color: #203824;
 }
 
-.bar-shimmer {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 232, 0.48) 48%, transparent 74%);
-  transform: translateX(-120%);
-  animation: barShimmer 2.8s ease-in-out calc(var(--bar-idx, 0) * 90ms) infinite;
+.bar-row.is-mid .bar-grain.is-filled {
+  background: #55995c;
+  border-color: #2e4833;
 }
 
-.bar-row:hover .bar-fill {
-  filter: brightness(1.1);
+.bar-row.is-low .bar-grain.is-filled {
+  background: #6da873;
+  border-color: #3d5942;
+}
+
+.bar-row:hover .bar-grain.is-filled {
+  filter: brightness(1.08);
 }
 
 .bar-count {
@@ -1867,17 +1869,18 @@ html, body {
 }
 
 .bar-row:hover .bar-count {
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 
-@keyframes barGrowIn {
-  0% { transform: scaleX(0); }
-  100% { transform: scaleX(1); }
-}
-
-@keyframes barShimmer {
-  0%, 18% { transform: translateX(-120%); }
-  62%, 100% { transform: translateX(160%); }
+@keyframes barGrainLoad {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .mindmap-link {
