@@ -12,11 +12,30 @@ export function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+const STAR_FULL_PATH = 'M12 2 L14.9 8.6 L22 9.3 L16.6 14 L18.2 21 L12 17.3 L5.8 21 L7.4 14 L2 9.3 L9.1 8.6 Z';
+const STAR_LEFT_HALF_PATH = 'M12 2 L9.1 8.6 L2 9.3 L7.4 14 L5.8 21 L12 17.3 Z';
+
+function starSvg(kind) {
+  if (kind === 'full') {
+    return `<svg class="rating-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_FULL_PATH}" fill="#d97706" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+  }
+  if (kind === 'half') {
+    return `<svg class="rating-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_FULL_PATH}" fill="#e6dec3" stroke="#c8a86b" stroke-width="1.4" stroke-linejoin="round"/><path d="${STAR_LEFT_HALF_PATH}" fill="#d97706"/><path d="${STAR_LEFT_HALF_PATH}" fill="none" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+  }
+  return `<svg class="rating-star-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_FULL_PATH}" fill="#e6dec3" stroke="#c8a86b" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+}
+
 export function renderStars(score) {
-  const full = Math.floor(score);
-  const half = score - full >= 0.5 ? 1 : 0;
-  const empty = 5 - full - half;
-  return `${'★'.repeat(full)}${half ? '⯨' : ''}${'☆'.repeat(empty)} <span style="font-size:12px;color:#4a5568;">${score.toFixed(1)}</span>`;
+  const rounded = Math.round(score * 2) / 2;
+  const full = Math.floor(rounded);
+  const half = rounded - full >= 0.5 ? 1 : 0;
+  const empty = Math.max(0, 5 - full - half);
+  const icons = [
+    ...Array.from({ length: full }, () => starSvg('full')),
+    ...(half ? [starSvg('half')] : []),
+    ...Array.from({ length: empty }, () => starSvg('empty'))
+  ].join('');
+  return `<span class="star-rating-row" aria-label="${score.toFixed(1)} 星">${icons}<span class="star-rating-num">${score.toFixed(1)}</span></span>`;
 }
 
 export function getFilteredContests(state) {
@@ -278,12 +297,19 @@ function renderContestDetailHtml(c, state) {
     <!-- 1. 头部元信息（左侧标题简介 + 右侧合并后的三维评分块） -->
     <div class="detail-hero-row">
       <div class="detail-hero-main">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;">
-          <span class="pill" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${c.dir}</span>
-          <span class="pill" style="background:#edf2ff;color:#364fc7;">CATALOG / ${c.catalogNo}</span>
-          <span class="pill" style="background:#fff3bf;color:#ad5700;">${c.level}</span>
-          <span class="pill">${c.grades.join(' / ')}</span>
-          <span class="pill">${c.format} · ${c.teamSize}</span>
+        <div class="detail-meta-cards">
+          <div class="detail-meta-card detail-meta-card-cat">
+            <span class="dmc-accent" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${c.dir}</span>
+            <span class="dmc-sep" aria-hidden="true">·</span>
+            <span class="dmc-code">CATALOG / ${c.catalogNo}</span>
+            <span class="dmc-sep" aria-hidden="true">·</span>
+            <span class="dmc-level">${escapeHtml(c.level)}</span>
+          </div>
+          <div class="detail-meta-card detail-meta-card-scope">
+            <span class="dmc-grades">${escapeHtml(c.grades.join(' / '))}</span>
+            <span class="dmc-sep" aria-hidden="true">·</span>
+            <span class="dmc-format">${escapeHtml(c.format)} · ${escapeHtml(c.teamSize)}</span>
+          </div>
         </div>
         <h3 style="margin:4px 0;font-size:20px;font-weight:900;color:#182338;">${escapeHtml(c.name)}</h3>
         <p style="margin:6px 0 10px;font-size:13.5px;color:#4a5568;line-height:1.55;">${escapeHtml(c.brief)}</p>
@@ -338,11 +364,10 @@ function renderContestDetailHtml(c, state) {
       `).join('')}
     </div>
 
-    <!-- 6. 交大计算机学院 · 报名提示（资料状态改为无框小字） -->
+    <!-- 6. 交大计算机学院 · 报名与推免提示 -->
     <div class="section-card" style="background:#fff9f5;border-color:#c98a8a;">
       <div class="section-card-title">
         <span style="color:#a71930;">🏛 交大计算机学院 · 报名与推免提示</span>
-        <span class="sjtu-status-note">${escapeHtml(c.sjtuStatus)}</span>
       </div>
       <p style="margin:0 0 8px;font-size:13px;line-height:1.55;">${escapeHtml(c.sjtuTip)}</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;">
