@@ -9,7 +9,6 @@ import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
-  renderHonorCorridorView,
   renderLearningMatchView,
   renderParticipationView,
   renderSjtuGuideView
@@ -358,15 +357,6 @@ const MODAL_CONFIGS = {
       { id: 'participation', label: '🏆 全国成绩核查', hash: '#participation' }
     ]
   },
-  honor: {
-    icon: '🏆',
-    subtitle: 'HALL OF HONOR · 南侧荣誉长廊',
-    title: '交大竞途 · 历年国奖荣誉长廊',
-    tabs: [
-      { id: 'honorCorridor', label: '🏛 荣誉长廊铭牌', hash: '#honorCorridor' },
-      { id: 'participation', label: '📜 49 项成绩核查', hash: '#participation' }
-    ]
-  },
   profile: {
     icon: '🎒',
     subtitle: 'PLAYER HUD · 个人形象、收藏与偏好',
@@ -433,7 +423,6 @@ function renderActiveModal() {
   else if (tab === 'gradeRoutes') renderGradeRoutesView(modalBody, state, actions);
   else if (tab === 'sjtuGuide') renderSjtuGuideView(modalBody, state, actions);
   else if (tab === 'participation') renderParticipationView(modalBody, state, actions);
-  else if (tab === 'honorCorridor') renderHonorCorridorView(modalBody, state, actions);
   else if (tab === 'customize') renderCustomizeView(modalBody, state, actions);
   else if (tab === 'saved') renderSavedContestsView(modalBody, state, actions);
   else if (tab === 'filter') renderGlobalFilterView(modalBody, state, actions);
@@ -489,8 +478,6 @@ function handleArriveHotspot(hotspot) {
     openModal('sjtu', 'sjtuGuide', '#sjtuGuide');
   } else if (hotspot.id === 'sjtu-results') {
     openModal('sjtu', 'participation', '#participation');
-  } else if (hotspot.id === 'honor-corridor') {
-    openModal('honor', 'honorCorridor', '#honorCorridor');
   }
 }
 
@@ -516,7 +503,6 @@ function applyInitialHash() {
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
     '#sjtuGuide': ['sjtu-board', 'sjtu', 'sjtuGuide'],
     '#participation': ['sjtu-results', 'sjtu', 'participation'],
-    '#honorCorridor': ['honor-corridor', 'honor', 'honorCorridor'],
     '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']
   };
