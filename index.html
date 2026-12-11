@@ -114,6 +114,10 @@
   <!-- 主功能弹窗容器（小人走到目标板块触发后弹出） -->
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div id="modalWindow" class="modal-window">
+      <button id="modalCloseBtn" class="modal-close-penguin" type="button" aria-label="关闭弹窗 (ESC)" title="点击呆呆鹅关闭 [ESC]">
+        <span class="penguin-close-tip" aria-hidden="true">✕ 关闭 [ESC]</span>
+        <img class="penguin-close-img" src="./src/ui/close-penguin.png" alt="关闭" draggable="false" />
+      </button>
       <header class="modal-header">
         <div class="modal-header-left">
           <span id="modalIcon" class="modal-pixel-icon">✦</span>
@@ -121,7 +125,6 @@
         </div>
         <div class="modal-header-right">
           <div id="modalTabs" class="modal-tabs"></div>
-          <button id="modalCloseBtn" class="px-btn px-btn-danger modal-close-btn" type="button" aria-label="关闭弹窗">✕ 关闭 [ESC]</button>
         </div>
       </header>
       <main id="modalBody" class="modal-body"></main>
@@ -131,6 +134,10 @@
   <!-- 二级浮层弹窗（赛事并排对比、往届赛题与答案、评分口径浮层、小地图/设置） -->
   <div id="subModalBackdrop" class="sub-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="subModalTitle">
     <div id="subModalWindow" class="sub-modal-window">
+      <button id="subModalCloseBtn" class="modal-close-penguin" type="button" aria-label="关闭二级弹窗 (ESC)" title="点击呆呆鹅关闭 [ESC]">
+        <span class="penguin-close-tip" aria-hidden="true">✕ 关闭 [ESC]</span>
+        <img class="penguin-close-img" src="./src/ui/close-penguin.png" alt="关闭" draggable="false" />
+      </button>
       <header class="modal-header sub-modal-header">
         <div class="modal-header-left">
           <span id="subModalIcon" class="modal-pixel-icon">◈</span>
@@ -139,7 +146,6 @@
             <h3 id="subModalTitle" class="modal-title" tabindex="-1">详情弹窗</h3>
           </div>
         </div>
-        <button id="subModalCloseBtn" class="px-btn px-btn-danger modal-close-btn" type="button" aria-label="关闭二级弹窗">✕</button>
       </header>
       <div id="subModalBody" class="modal-body sub-modal-body"></div>
     </div>
