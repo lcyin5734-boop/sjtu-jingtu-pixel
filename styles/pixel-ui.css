@@ -1806,9 +1806,9 @@ html, body {
 
 .bar-track {
   display: grid;
-  grid-template-columns: repeat(24, 1fr);
+  grid-template-columns: repeat(80, 1fr);
   gap: 2px;
-  height: 18px;
+  height: 22px;
   padding: 2px;
   background: #dfe5d5;
   border: 2px solid #354739;
@@ -2042,6 +2042,208 @@ html, body {
   background: #c92a2a;
   pointer-events: none;
   z-index: 3;
+}
+
+/* ==================== 南侧「荣誉长廊」殿堂视图 (#honorCorridor) ==================== */
+.honor-hall-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 224, 130, 0.06) 0 4px, transparent 4px 12px),
+    linear-gradient(135deg, #6e1526 0%, #981d33 52%, #6d2224 100%);
+  border: 3px solid #2d181e;
+  border-radius: 3px;
+  color: #fff9ec;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 215, 104, 0.45),
+    4px 4px 0 rgba(36, 20, 24, 0.32);
+  flex-wrap: wrap;
+}
+
+.honor-hall-crest {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  background: #222c44;
+  border: 2.5px solid #ffd45a;
+  border-radius: 3px;
+  box-shadow: 3px 3px 0 #2d181e;
+  flex-shrink: 0;
+}
+
+.honor-hall-meta {
+  flex: 1 1 280px;
+}
+
+.honor-hall-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffe285;
+  margin-bottom: 3px;
+}
+
+.honor-hall-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fffef4;
+  text-shadow: 2px 2px 0 #3a0d17;
+}
+
+.honor-hall-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: #f8e5d0;
+  line-height: 1.45;
+}
+
+.honor-hall-stats {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.honor-stat-box {
+  min-width: 78px;
+  padding: 8px 10px;
+  text-align: center;
+  background: rgba(24, 28, 44, 0.72);
+  border: 2px solid #f5cb5c;
+  border-radius: 2px;
+}
+
+.honor-stat-box strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffe078;
+  line-height: 1.1;
+}
+
+.honor-stat-box span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f4ead6;
+}
+
+.honor-year-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.honor-corridor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.honor-plaque-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 15px 13px;
+  background: linear-gradient(180deg, #fffdf6 0%, #f8f1df 100%);
+  border: 2.5px solid #593b25;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    3px 3px 0 rgba(59, 38, 22, 0.25);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.honor-plaque-card.is-gold {
+  border-color: #a16514;
+  background: linear-gradient(180deg, #fffdf2 0%, #fbf0ce 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(245, 203, 92, 0.42),
+    3px 3px 0 rgba(122, 72, 14, 0.28);
+}
+
+.honor-plaque-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 2px rgba(245, 203, 92, 0.55),
+    4px 5px 0 rgba(59, 38, 22, 0.3);
+}
+
+.honor-plaque-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.honor-plaque-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #8f1a2d;
+  background: #ffe9b8;
+  border: 1.5px solid #b87814;
+  border-radius: 2px;
+}
+
+.honor-plaque-year {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #5c4632;
+  background: #ece3cc;
+  padding: 2px 7px;
+  border-radius: 2px;
+}
+
+.honor-plaque-name {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #241a18;
+  line-height: 1.35;
+}
+
+.honor-plaque-team {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7c3824;
+}
+
+.honor-plaque-note {
+  margin: 0;
+  font-size: 12px;
+  color: #4a413b;
+  line-height: 1.5;
+}
+
+.honor-plaque-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.honor-plaque-no {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: rgba(110, 82, 54, 0.45);
 }
 
 /* ==================== 交大参考留言板 (#sjtuGuide) ==================== */
