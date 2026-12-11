@@ -262,23 +262,23 @@ export function renderAnalysisView(container, state, actions) {
         <div class="section-card-title">
           <span>📊 课程关联赛事频次排行（点击任意条柱自动展开径向脑图）</span>
         </div>
-        <div class="bar-chart-list" style="--bar-max:${maxCount};">
+        <div class="bar-chart-list">
           ${stats.map((s, idx) => {
             const pct = (s.count / maxCount) * 100;
             const tier = pct >= 65 ? 'is-top' : pct >= 35 ? 'is-mid' : 'is-low';
-            const rowDelay = Math.min(idx * 24, 360);
-            const grains = Array.from({ length: maxCount }, (_, gIdx) => {
-              if (gIdx < s.count) {
-                const gDelay = rowDelay + gIdx * 32;
-                return `<span class="bar-grain is-filled" style="--grain-delay:${gDelay}ms;"></span>`;
-              }
-              return '<span class="bar-grain is-empty"></span>';
+            const totalCells = 24;
+            const filledCells = s.count > 0 ? Math.max(1, Math.min(totalCells, Math.round((pct / 100) * totalCells))) : 0;
+            const cellsHtml = Array.from({ length: totalCells }, (_, ci) => {
+              const active = ci < filledCells;
+              return `<span class="bar-cell ${active ? 'is-filled' : ''}" style="--cell-idx:${ci};"></span>`;
             }).join('');
             return `
               <button type="button" class="bar-row ${tier}" data-bar-course="${escapeHtml(s.name)}" style="--bar-idx:${idx};" aria-label="${s.name}：${s.count}项关联赛事, 点击筛选">
                 <span class="bar-label">${escapeHtml(s.name)}</span>
-                <div class="bar-track bar-grain-track" aria-hidden="true">${grains}</div>
-                <strong class="bar-count" data-count-target="${s.count}" data-row-delay="${rowDelay}">0 项</strong>
+                <div class="bar-track" aria-hidden="true">
+                  ${cellsHtml}
+                </div>
+                <strong class="bar-count" data-count-target="${s.count}">0 项</strong>
               </button>
             `;
           }).join('')}
@@ -323,28 +323,20 @@ export function renderAnalysisView(container, state, actions) {
     layoutCompactWordCloud(cloudStage, container.querySelector('#cloudResetViewBtn'));
   }
 
-  // 柱状图数字与像素颗粒加载节奏一一同步（每加载 1 粒，计数同步 +1，加载完毕后保持稳定不闪烁）
+  // 柱状图数字动态递增滚动动效
   const barCounts = container.querySelectorAll('.bar-count[data-count-target]');
   if (barCounts.length) {
     const startTs = performance.now();
-    const grainStepMs = 32;
+    const animDur = 540;
     const stepCount = (now) => {
-      const elapsed = now - startTs;
-      let anyPending = false;
+      const t = Math.min(1, (now - startTs) / animDur);
+      const eased = 1 - Math.pow(1 - t, 3);
       barCounts.forEach(el => {
         const target = Number(el.dataset.countTarget || 0);
-        const rowDelay = Number(el.dataset.rowDelay || 0);
-        if (target <= 0) {
-          el.textContent = '0 项';
-          return;
-        }
-        const loaded = elapsed < rowDelay
-          ? 0
-          : Math.min(target, Math.floor((elapsed - rowDelay) / grainStepMs) + 1);
-        el.textContent = `${loaded} 项`;
-        if (loaded < target) anyPending = true;
+        const cur = t >= 1 ? target : Math.max(0, Math.round(target * eased));
+        el.textContent = `${cur} 项`;
       });
-      if (anyPending && container.isConnected) requestAnimationFrame(stepCount);
+      if (t < 1 && container.isConnected) requestAnimationFrame(stepCount);
     };
     requestAnimationFrame(stepCount);
   }
