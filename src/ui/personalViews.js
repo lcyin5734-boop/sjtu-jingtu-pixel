@@ -516,13 +516,6 @@ const TREASURE_GROUPS = [
     subtitle: '公告板与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
-  },
-  {
-    key: 'honor',
-    title: '南门外 · 荣誉长廊',
-    subtitle: '穿过交大庙门直达国奖殿堂',
-    color: '#e6a23c',
-    filter: h => h.id === 'honor-corridor'
   }
 ];
 
@@ -538,8 +531,7 @@ const TREASURE_PIN_SHORT = {
   'skill-analysis': '星图',
   'skill-routes': '导师',
   'sjtu-board': '留言板',
-  'sjtu-results': '奖杯柜',
-  'honor-corridor': '荣誉长廊'
+  'sjtu-results': '奖杯柜'
 };
 
 function treasurePinIcon(h) {
@@ -591,18 +583,6 @@ function treasurePinIcon(h) {
       <rect x="6" y="11" width="7" height="2" fill="#e8f5e9"/>
       <rect x="6" y="6" width="1" height="1" fill="#e03131"/>
       <rect x="13" y="5" width="1" height="1" fill="#2d7ff9"/>
-    </svg>`;
-  }
-  if (h.id === 'honor-corridor') {
-    return `<svg ${common}>
-      <rect x="2" y="8" width="16" height="11" fill="#8f2928"/>
-      <rect x="7" y="10" width="6" height="9" fill="#c92a42"/>
-      <rect x="8" y="10" width="4" height="9" fill="#ffd452" opacity=".45"/>
-      <polygon points="1,8 19,8 16,4 4,4" fill="#24665d"/>
-      <rect x="3" y="3" width="14" height="2" fill="#3c8c7e"/>
-      <rect x="8" y="1" width="4" height="2" fill="#ffd452"/>
-      <rect x="5" y="7" width="10" height="3" fill="#192236"/>
-      <rect x="7" y="8" width="6" height="1" fill="#ffd452"/>
     </svg>`;
   }
   if (h.id === 'sjtu-results') {
