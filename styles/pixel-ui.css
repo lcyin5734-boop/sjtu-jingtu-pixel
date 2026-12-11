@@ -1763,9 +1763,9 @@ html, body {
   100% { transform: translateY(var(--float-amp, 2px)); }
 }
 
-/* 复古像素颗粒状逐粒加载柱状图（1 粒 = 1 场竞赛，像进度条一样逐粒点亮，加载后保持稳定不闪动） */
+/* 复古像素颗粒状逐格加载柱状图（无闪动流光，像像素进度条一样一粒一粒依次点亮加载） */
 .bar-chart-list:hover .bar-row:not(:hover) {
-  opacity: 0.72;
+  opacity: 0.68;
 }
 
 .bar-row {
@@ -1786,7 +1786,7 @@ html, body {
 
 .bar-row:hover {
   background: #e8f0de;
-  border-color: rgba(53, 71, 57, 0.38);
+  border-color: rgba(53, 71, 57, 0.36);
   transform: translateX(4px);
   opacity: 1 !important;
 }
@@ -1801,61 +1801,50 @@ html, body {
 }
 
 .bar-row.is-top .bar-label {
-  color: #24572c;
+  color: #2c5f34;
 }
 
 .bar-track {
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
   height: 18px;
-  padding: 2px 3px;
+  padding: 2px;
   background: #dfe5d5;
   border: 2px solid #354739;
   border-radius: 2px;
   box-shadow: inset 0 2px 0 rgba(53, 71, 57, 0.08);
 }
 
-.bar-grain-track {
-  display: grid;
-  grid-template-columns: repeat(var(--bar-max, 21), minmax(0, 1fr));
-  gap: 3px;
-  align-items: stretch;
-}
-
-.bar-grain {
+.bar-cell {
   display: block;
   height: 100%;
   border-radius: 1px;
+  background: rgba(53, 71, 57, 0.08);
 }
 
-.bar-grain.is-empty {
-  background: rgba(53, 71, 57, 0.09);
-}
-
-.bar-grain.is-filled {
+.bar-cell.is-filled {
   background: #4e8f55;
-  border: 1px solid #2b4431;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 2px 0 rgba(210, 246, 206, 0.55),
+    inset 0 -1px 0 rgba(34, 62, 38, 0.35);
   opacity: 0;
-  transform: scale(0.45);
-  animation: barGrainLoad 0.15s cubic-bezier(0.22, 1, 0.36, 1) var(--grain-delay, 0ms) forwards;
+  animation: barCellLoad 0.01s steps(1, end) calc(var(--bar-idx, 0) * 18ms + var(--cell-idx, 0) * 30ms) forwards;
 }
 
-.bar-row.is-top .bar-grain.is-filled {
+.bar-row.is-top .bar-cell.is-filled {
   background: #3d8546;
-  border-color: #203824;
 }
 
-.bar-row.is-mid .bar-grain.is-filled {
-  background: #55995c;
-  border-color: #2e4833;
+.bar-row.is-mid .bar-cell.is-filled {
+  background: #579b5e;
 }
 
-.bar-row.is-low .bar-grain.is-filled {
-  background: #6da873;
-  border-color: #3d5942;
+.bar-row.is-low .bar-cell.is-filled {
+  background: #6ea873;
 }
 
-.bar-row:hover .bar-grain.is-filled {
+.bar-row:hover .bar-cell.is-filled {
   filter: brightness(1.08);
 }
 
@@ -1869,18 +1858,12 @@ html, body {
 }
 
 .bar-row:hover .bar-count {
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 
-@keyframes barGrainLoad {
-  0% {
-    opacity: 0;
-    transform: scale(0.45);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+@keyframes barCellLoad {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 .mindmap-link {
