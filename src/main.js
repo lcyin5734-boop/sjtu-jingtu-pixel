@@ -1,9 +1,9 @@
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
-import { MarioLoader } from './engine/marioLoader.js';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261211a';
-import { drawHudAvatar } from './ui/charts.js';
+import { MarioLoader } from './engine/marioLoader.js?v=20261211b';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261211b';
+import { drawHudAvatar } from './ui/charts.js?v=20261211b';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261211a';
 import {
   renderAnalysisView,
@@ -19,7 +19,12 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js';
+} from './ui/personalViews.js?v=20261211b';
+import {
+  closeAllPixelSelects,
+  initPixelSelectObserver,
+  upgradePixelSelects
+} from './ui/pixelSelect.js?v=20261211b';
 
 const STORAGE_SAVED = 'jingtu_pixel_saved_v1';
 const STORAGE_CHECKS = 'jingtu_pixel_checks_v1';
@@ -427,10 +432,12 @@ function renderActiveModal() {
   else if (tab === 'saved') renderSavedContestsView(modalBody, state, actions);
   else if (tab === 'filter') renderGlobalFilterView(modalBody, state, actions);
   else if (tab === 'progress') renderProgressAndSettingsView(modalBody, state, actions);
+  upgradePixelSelects(modalBody);
 }
 
 function closeModal() {
   if (!state.activeModal) return;
+  closeAllPixelSelects();
   state.activeModal = null;
   modalBackdrop.classList.add('hidden');
   syncDialogInertState();
@@ -447,6 +454,7 @@ function closeModal() {
 
 function closeSubModal() {
   if (subModalBackdrop.classList.contains('hidden')) return;
+  closeAllPixelSelects();
   subModalBackdrop.classList.add('hidden');
   subModalWindow.classList.remove('sub-modal-wide');
   syncDialogInertState();
@@ -564,6 +572,7 @@ function refreshHudProfile() {
 
 refreshHudProfile();
 updateHud();
+initPixelSelectObserver([modalBody, subModalBody], { sfx });
 
 // 填充右上角独立日历卡片的上海当日日期与最近赛程节点
 {
