@@ -47,19 +47,22 @@ function cloud(c, x, y) {
   rect(c, x + 16, y - 2, 14, 9, '#fff6e8');
 }
 
-function backdrop(c, time, camera, left, right, top, bottom) {
+function skyAndFixedGate(c, time, camera, left, right, top, bottom) {
   rect(c, left - 1, top - 1, right - left + 2, bottom - top + 2, SKY);
   const cloudOffset = Math.round(time * 8 + camera * .2);
   for (let x = Math.floor((left + cloudOffset - 50) / 110) * 110; x < right + cloudOffset; x += 110) {
     cloud(c, x - cloudOffset, 30 + (Math.abs(x / 110) % 3) * 12);
   }
+  // 远景交通大学校门完全固定（不随镜头平移，也不随顶砖震动晃动）
   c.save();
-  c.translate(158 - Math.round(camera * .35), FLOOR);
-  c.scale(.75, .75);
-  c.globalAlpha = .4;
+  c.translate(156, FLOOR - 1);
+  c.scale(.58, .58);
+  c.globalAlpha = .46;
   drawSiyuanGate(c, 0, 0);
   c.restore();
+}
 
+function foregroundGround(c, camera, left, right, bottom) {
   for (let x = Math.floor((left + camera * .65 - 55) / 65) * 65; x < right + camera * .65; x += 65) {
     const px = x - Math.round(camera * .65);
     rect(c, px, FLOOR - 9, 51, 9, '#318d5b');
@@ -307,9 +310,11 @@ export class MarioLoader {
 
     c.save();
     c.setTransform(scale, 0, 0, scale, offsetX, offsetY);
-    c.translate(0, shakeY);
     c.imageSmoothingEnabled = false;
-    backdrop(c, time, camera, left, right, top, bottom);
+    // 天空与远景交通大学校门完全静止，不受顶砖微震影响
+    skyAndFixedGate(c, time, camera, left, right, top, bottom);
+    c.translate(0, shakeY);
+    foregroundGround(c, camera, left, right, bottom);
     flag(c, Math.min(pipeX + 16, WIDTH - 47));
     for (const block of BLOCKS) {
       questionBlock(c, block.x - camera, time - block.hit);

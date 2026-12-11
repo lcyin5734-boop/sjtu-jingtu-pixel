@@ -1238,15 +1238,25 @@ export class CampScene {
   _drawSiyuanPlazaEmblem(c) {
     const center = tileToPixel(20, 15);
     c.save();
-    c.strokeStyle = 'rgba(167, 25, 48, 0.32)';
+    // 交大思源广场地面汉白玉与琉璃青/绯红石雕徽环（与新红砖绿瓦校园石板路完美融合）
+    c.fillStyle = 'rgba(244, 238, 224, 0.42)';
+    c.beginPath();
+    c.ellipse(center.x, center.y, 60, 38, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = 'rgba(44, 107, 101, 0.45)';
     c.lineWidth = 3;
     c.beginPath();
     c.ellipse(center.x, center.y, 58, 36, 0, 0, Math.PI * 2);
     c.stroke();
-    c.strokeStyle = 'rgba(255, 212, 59, 0.45)';
+    c.strokeStyle = 'rgba(173, 64, 51, 0.42)';
     c.lineWidth = 2;
     c.beginPath();
     c.ellipse(center.x, center.y, 44, 26, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(244, 204, 108, 0.52)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(center.x, center.y, 30, 18, 0, 0, Math.PI * 2);
     c.stroke();
     c.restore();
   }
