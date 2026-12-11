@@ -29,7 +29,7 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js';
+} from './pixelArt.js?v=20261211b';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -584,7 +584,15 @@ export class CampScene {
   }
 
   _hitTestHotspot(wx, wy) {
-    // 按绘制层级从前到后（Y大优先）命中功能贴图
+    // 1. 优先命中贴图上方铭牌文字框与「[E / 点击] 进入」提示框（渲染在最顶层，按逆绘制序优先）
+    for (let i = this.hotspots.length - 1; i >= 0; i--) {
+      const h = this.hotspots[i];
+      const lr = h._labelRect;
+      if (lr && wx >= lr.x0 && wx <= lr.x1 && wy >= lr.y0 && wy <= lr.y1) {
+        return h;
+      }
+    }
+    // 2. 按绘制层级从前到后（Y大优先）命中功能贴图本体
     const sorted = [...this.hotspots].sort((a, b) => b.y - a.y);
     for (const h of sorted) {
       const box = h.hitBox;
@@ -1236,16 +1244,23 @@ export class CampScene {
       c.fillRect(Math.round(lf.x + 2), Math.round(lf.y + 2), 2, 2);
     }
 
-    // 6. 最顶层清晰像素地标铭牌（绝不被树冠或建筑遮挡）
+    // 6. 最顶层清晰像素地标铭牌（绝不被树冠或建筑遮挡，同时记录点击命中框使点击文字框亦可进入界面）
     for (const h of this.hotspots) {
       const isNear = this.nearbyHotspot?.id === h.id && this.player.state !== 'interact';
       const hovered = this.hoveredHotspot?.id === h.id || this.targetHotspot?.id === h.id || isNear;
       const bobY = isNear ? Math.round(Math.sin(this.elapsed * 6) * 2) : 0;
-      drawSignLabel(c, h.x, h.y + h.labelOffsetY + bobY, h.label, hovered ? h.sublabel : '', {
+      const rect = drawSignLabel(c, h.x, h.y + h.labelOffsetY + bobY, h.label, hovered ? h.sublabel : '', {
         hovered,
         accent: h.color,
         prompt: isNear ? '[E / 点击] 进入' : ''
       });
+      // 消除上下微浮动造成的边缘抖动，使悬停与点击贴图上方文字框更跟手
+      h._labelRect = {
+        x0: rect.x0,
+        y0: rect.y0 - Math.abs(bobY),
+        x1: rect.x1,
+        y1: rect.y1 + Math.abs(bobY)
+      };
     }
 
     // 思源广场起点文字提示（悬于放大版红砖庙门琉璃顶饰正上方，清晰大气不遮挡）

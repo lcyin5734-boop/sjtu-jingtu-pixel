@@ -1,5 +1,5 @@
 // 精细 16-bit 像素风入场动画（480×270 高细度画布 + 完全固定的远景交通大学红砖庙门 + 严丝合缝 0 穿模顶砖与入管物理轨迹）
-import { drawHero, drawSiyuanGate, drawTree } from './pixelArt.js';
+import { drawHero, drawSiyuanGate, drawTree } from './pixelArt.js?v=20261211b';
 
 const WIDTH = 480;
 const HEIGHT = 270;

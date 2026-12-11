@@ -1412,9 +1412,12 @@ export function drawPet(c, x, y, { dir = 'right', moving = false, time = 0, bubb
 }
 
 export function drawSignLabel(c, x, y, title, sub = '', { hovered = false, accent = '#2d7ff9', prompt = '' } = {}) {
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  const scale = hovered ? 1.06 : 1;
   c.save();
-  c.translate(Math.round(x), Math.round(y));
-  if (hovered) c.scale(1.06, 1.06);
+  c.translate(rx, ry);
+  if (hovered) c.scale(scale, scale);
   const font = 'px ui-monospace, "PingFang SC", "Microsoft YaHei", monospace';
   c.font = 'bold 12' + font;
   const titleWidth = c.measureText(title).width;
@@ -1430,11 +1433,20 @@ export function drawSignLabel(c, x, y, title, sub = '', { hovered = false, accen
   rect(c, left + 6, top + 9, 4, 4, accent);
   text(c, title, 4, top + 11, 12, '#fff');
   if (sub) text(c, sub, 0, top + 25, 9, '#c4cddb');
+  let promptHalf = 0;
   if (prompt) {
-    const half = Math.ceil(c.measureText(prompt).width / 2) + 7;
-    box(c, -half, -15, half * 2, 15, '#ffd460', '#6d471e');
-    rect(c, 1 - half, -14, half * 2 - 2, 1, '#fff1a3');
+    promptHalf = Math.ceil(c.measureText(prompt).width / 2) + 7;
+    box(c, -promptHalf, -15, promptHalf * 2, 15, '#ffd460', '#6d471e');
+    rect(c, 1 - promptHalf, -14, promptHalf * 2 - 2, 1, '#fff1a3');
     text(c, prompt, 0, -7, 9, '#442d23');
   }
   c.restore();
+
+  const halfW = Math.max(width / 2, promptHalf) * scale;
+  return {
+    x0: rx - halfW - 3,
+    y0: ry + top * scale - 3,
+    x1: rx + halfW + 3,
+    y1: ry + 4
+  };
 }
