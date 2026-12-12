@@ -513,7 +513,7 @@ const TREASURE_GROUPS = [
   {
     id: 'sjtu',
     title: '东岗 · 交流与荣誉',
-    subtitle: '公告板与荣誉奖杯柜',
+    subtitle: '留言墙与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
   }
@@ -530,7 +530,7 @@ const TREASURE_PIN_SHORT = {
   'skill-match': '书摊',
   'skill-analysis': '星图',
   'skill-routes': '导师',
-  'sjtu-board': '留言板',
+  'sjtu-board': '留言墙',
   'sjtu-results': '奖杯柜'
 };
 
