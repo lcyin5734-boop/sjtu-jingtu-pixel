@@ -3418,16 +3418,62 @@ html, body {
   }
 }
 
-.camp-board { max-width:760px; margin:auto; color:#482e20; font-size:14px; }
-.camp-board form,.camp-board article { background:#fff9e8; border:2px solid #744627; box-shadow:0 3px #b58350; padding:14px; margin-bottom:16px; }
-.camp-board .post-line { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
-.camp-board img,.camp-board canvas { width:44px; height:44px; background:#ffdf91; border:2px solid #744627; image-rendering:pixelated; }
-.camp-board textarea { display:block; width:100%; min-height:94px; box-sizing:border-box; resize:vertical; border:2px solid #b78450; padding:10px; margin:10px 0; font:inherit; color:inherit; background:#fffef8; }
-.camp-board button { font:inherit; font-weight:bold; color:#492707; background:#ffd065; padding:6px 13px; border:2px solid #693d20; box-shadow:0 2px #975523; cursor:pointer; }
-.camp-board button:disabled { opacity:.55; cursor:default; }
-.camp-board form button { background:#276347; color:white; }
-.camp-board output,.camp-board time,#refreshPosts { margin-left:auto; }
-.camp-board time,.camp-board small,.camp-board output { font-size:12px; color:#765338; }
-.camp-board p { white-space:pre-wrap; margin:10px 0 0; line-height:1.7; }
-.camp-board p,.camp-board strong { overflow-wrap:anywhere; }
-.camp-board [role=status]:not(:empty),#postList { margin-top:12px; }
+/* 营地留言墙 */
+.camp-board { max-width:800px; margin:auto; font-size:14px; color:#26332a; }
+.camp-board [hidden] { display:none!important; }
+.wall-line { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.wall-icon { width:16px; height:16px; vertical-align:-3px; flex:none; shape-rendering:crispEdges; }
+.camp-board .px-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:6px 13px; font:800 13px var(--font-ui); cursor:pointer; transition:transform 80ms steps(2),filter 90ms; }
+.camp-board .px-btn:not(.px-btn-blue) { color:#23304a; background:#faf3d9; border-color:#182338; }
+.camp-board .px-btn:hover:not(:disabled) { filter:brightness(1.06); }
+.camp-board .px-btn:disabled { opacity:.6; cursor:default; }
+.camp-board :focus-visible { outline:3px solid #3879bb; outline-offset:3px; }
+.camp-board .wall-editor { border-color:#24344c; padding:14px 16px 16px; box-shadow:3px 3px #b5ad92,inset 0 3px #fff,inset 0 -4px #ede1c2; }
+.wall-line canvas,.wall-line img { width:42px;height:42px; border:2px solid #182338; box-shadow:2px 2px #a8956e; background:#f9d47c; image-rendering:pixelated; }
+.wall-line strong { min-width:0; overflow-wrap:anywhere; flex:1; color:#223552; }
+.wall-tag { border:2px solid #24344c; color:#fff; background:#48678f; box-shadow:inset 0 2px #7697be; padding:4px 9px; font-size:12px; }
+.camp-board textarea { display:block; width:100%; min-height:83px; padding:11px; margin:11px 0; border:2px solid #79694c; border-radius:2px; background:#fffef8; box-shadow:inset 3px 3px #eee7d8; color:#242e3c; font:14px/1.6 var(--font-ui); resize:vertical; }
+.camp-board output,.wall-tools small { font:700 12px var(--font-mono); margin-left:auto; }
+.camp-board time,.camp-board small,.camp-board output { font-size:12px; color:#6c6048; }
+.camp-board [role=status]:not(:empty) { font-size:13px; margin-top:10px; color:#754718; }
+.wall-heading { margin:19px 0 12px; }
+.wall-heading b { font-size:16px; color:#203753; }
+.wall-heading .i-flag { color:#be3c32; filter:drop-shadow(1px 1px #5d3323); }
+.wall-heading span { flex:1; border-top:2px dashed #ab9b76; }
+.camp-board .wall-refresh.px-btn { background:#f2cf66; }
+.wall-refresh:disabled svg { animation:wall-spin .65s steps(8) infinite; }
+.wall-post p { margin:11px 0; line-height:1.75; overflow-wrap:anywhere; white-space:pre-wrap; }
+.wall-tools { border-top:2px dashed #d5c8aa; padding-top:10px; }
+.wall-like .i-heart { color:#b04443; }
+.camp-board .wall-like[aria-pressed=true] { background:#ffddd3; color:#982e30; border-color:#873835; }
+.wall-like[aria-pressed=true] .i-heart { color:#e43a43; filter:drop-shadow(1px 1px #882027); }
+.camp-board .wall-toggle[aria-expanded=true] { background:#48678f; color:#fff; }
+.wall-thread { background:#f1ebd7; border:2px solid #c2b495; margin-top:13px; padding:12px; animation:wall-in .2s steps(4); }
+.wall-comments { font-size:13px; color:#434436; overflow-wrap:anywhere; }
+.wall-comment { padding:8px 0; border-bottom:1px dashed #aa9975; }
+.wall-comment p { margin:5px 0 0 42px; }
+.wall-comment img,.wall-reply canvas { width:32px;height:32px; }
+.wall-reply { margin-top:14px; }
+.wall-reply textarea { min-height:60px; }
+.wall-empty { display:grid; justify-items:center; gap:8px; border:2px dashed #ae9b75; padding:21px 10px; text-align:center; background:#faf5e1a6; }
+.wall-empty b { font-size:15px;color:#354739; }
+.wall-empty .i-flag { color:#b54336; width:27px; height:27px; filter:drop-shadow(2px 2px #d2b374); animation:wall-float 1.7s steps(4) infinite; }
+.wall-burst { position:absolute; left:40%; top:0; pointer-events:none; color:#ffda42; filter:drop-shadow(1px 1px #8a4916); animation:wall-win .85s steps(9) forwards; }
+.wall-post { animation:wall-in .2s steps(4); }
+@keyframes wall-in { from {opacity:.35;transform:translateY(6px)} }
+@keyframes wall-float { 50% {transform:translateY(-3px)} }
+@keyframes wall-win { 0% {transform:scale(.6)} 50% {transform:translateY(-23px) scale(1.5)} 100% {transform:translateY(-38px);opacity:0} }
+@keyframes wall-spin { to { transform:rotate(360deg) } }
+@media(max-width:560px){
+  .camp-board .section-card { padding:11px; }
+  .camp-board .px-btn { min-height:38px;padding:7px 10px; }
+  .wall-actions small { width:100%; }
+  .wall-actions output { margin-left:0;margin-right:auto; }
+  .wall-thread { padding:8px; }
+  .wall-line { gap:8px; }
+  .wall-comment p { margin-left:0; }
+}
+@media(prefers-reduced-motion:reduce){
+  .camp-board * { animation:none!important; transition:none!important; }
+  .camp-board .wall-burst { display:none; }
+}
