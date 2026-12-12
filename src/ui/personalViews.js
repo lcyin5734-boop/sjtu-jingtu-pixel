@@ -2,8 +2,8 @@
 
 import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
-import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261211c';
-import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261211c';
+import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261212e';
+import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
 
 export function renderCustomizeView(container, state, actions) {
@@ -512,8 +512,8 @@ const TREASURE_GROUPS = [
   },
   {
     id: 'sjtu',
-    title: '东岗 · 交大参考',
-    subtitle: '公告板与荣誉奖杯柜',
+    title: '东岗 · 交流与荣誉',
+    subtitle: '留言墙与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
   }
@@ -530,7 +530,7 @@ const TREASURE_PIN_SHORT = {
   'skill-match': '书摊',
   'skill-analysis': '星图',
   'skill-routes': '导师',
-  'sjtu-board': '留言板',
+  'sjtu-board': '留言墙',
   'sjtu-results': '奖杯柜'
 };
 
@@ -777,7 +777,7 @@ export function renderMinimapHtml(hotspots) {
               <g fill="#6b4a2d" opacity="0.42" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-weight="700">
                 <text x="23.4" y="12.2" font-size="0.88" letter-spacing="0.18">北岭 · 副本回廊</text>
                 <text x="4.7" y="15.2" font-size="0.78" letter-spacing="0.14" transform="rotate(-90 4.7 15.2)">西林 · 技能库</text>
-                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 参考区</text>
+                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 交流区</text>
                 <text x="23.8" y="18.9" font-size="0.72" letter-spacing="0.12">思源广场</text>
               </g>
 

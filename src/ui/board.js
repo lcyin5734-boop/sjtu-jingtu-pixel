@@ -1,4 +1,4 @@
-import { drawHudAvatar } from './charts.js?v=20261212c';
+import { drawHudAvatar } from './charts.js?v=20261212e';
 import { sfx } from '../engine/sfx.js';
 
 const endpoint = 'https://jingtu-board.t5472k6b62.workers.dev/posts';
