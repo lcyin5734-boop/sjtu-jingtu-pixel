@@ -26,10 +26,11 @@ import {
   drawSiyuanGate,
   drawSkillStall,
   drawStarTable,
+  stampPlaza,
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=camp5';
+} from './pixelArt.js?v=grove6';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -182,13 +183,13 @@ export const HOTSPOTS = [
   }
 ];
 
-// 红瓦书亭，使用 2px 像素网格绘制瓦檐、灯笼、书架和翻开的书徽。
+// 红瓦书亭，使用 1px 像素网格绘制瓦檐、灯笼、书架和翻开的书徽。
 function drawGuideHouse(c,x,y,hovered,time) {
   c.save();
   c.translate(x,y);
-  c.scale(2,2);
+  const p=(a,b,w,h,k)=>{c.fillStyle=k;c.fillRect(a,b,w,h)};
   const ink='#382634',wood='#92502d',gold='#ffc65a',paper='#fff2bf';
-  const r=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+  const r=(x,y,w,h,color)=>{p(x*2,y*2,w*2,h*2,color)};
   r(-22,-4,44,6,'#25432666');
   r(-19,-27,38,27,ink);
   r(-17,-24,34,21,wood);
@@ -220,6 +221,14 @@ function drawGuideHouse(c,x,y,hovered,time) {
     r(-w,-34+i*2,2*w,2,i%2?'#af302b':'#de4932');
     for(let k=-w;k<w;k+=4)r(k,-34+i*2,2,1,'#ff9557');
   }
+  // 柱脚、瓦缝、页边及窗棂按角色的 1:1 像素网格绘制。
+  for(let i=0;i<5;i++){
+    const w=24+i*4, y=-68+i*4;
+    for(let a=-w;a<w;a+=8){
+      p(a,y,1,4,'#752a32');p(a+1,y,1,3,'#fb9a4c');
+      p(a+2,y+3,5,1,'#84232b');
+    }
+  }
   r(-23,-26,46,3,ink);r(-22,-26,44,1,gold);
   for(const side of [-1,1]){
     r(side*22-1,-29,3,4,ink);r(side*22,-28,1,2,gold);
@@ -229,6 +238,29 @@ function drawGuideHouse(c,x,y,hovered,time) {
     r(b,-30,7,1,gold);
   }
   r(-1,-39,2,2,'#d94432');r(2,-32,1,5,'#e13030');
+  for(const s of [-1,1]){
+    const a=s<0?-14:0;
+    p(a+2,-76,10,1,'#fffdeb');p(a+3,-71,7,1,'#b27847');
+    p(a+3,-68,6,1,'#b27847');p(a+2,-63,10,1,'#d59b51');
+    p(a+1,-76,1,15,'#a54a29');
+    const b=s<0?-30:12;
+    for(let i=0;i<4;i++)for(let row=0;row<2;row++){
+      const base=-26+14*row,h=8+2*((i+row)%3);
+      p(b+4*i,base-h,1,h,'#392639');p(b+4*i+1,base-h+1,1,h-2,'#ffefae75');
+      p(b+4*i+1,base-3,3,1,'#ffe29d');
+    }
+    p(s*34-2,-43,1,38,'#723229');p(s*34,-42,1,35,'#ffbc61');
+    for(const y of [-38,-31,-17,-10])p(s*34-1,y,3,1,gold);
+    p(s*42-2,-38,1,10,'#ae2931');p(s*42+2,-38,1,10,'#912635');
+    p(s*42-2,-29,6,1,gold);p(s*42,-25,1,6,'#ffab34');
+    const d=s<0?-8:2;
+    p(d,-32,6,1,paper);p(d+2,-32,1,12,'#84302b');
+    p(d,-24,6,1,'#84302b');p(d,-18,6,1,gold);p(d,-16,6,7,'#883529');
+    p(s*3,-14,1,2,paper);
+  }
+  p(-45,-51,90,1,'#fff0a6');p(-37,-46,74,1,'#ad4529');
+  p(-12,-5,24,1,'#b38463');p(-12,-1,24,1,'#947357');
+
   if(hovered){
     const v=Math.round(Math.sin(time*5));
     r(11,-40+v,1,5,paper);r(9,-38+v,5,1,paper);
@@ -1173,7 +1205,7 @@ export class CampScene {
     c.translate(-Math.round(this.camX), -Math.round(this.camY));
 
     // 1. 阳光草地与暖沙土道路底层
-    drawTerrain(c, this.grid);
+    drawTerrain(c, this.grid, this.hotspots);
 
     // 2. 交大起点广场石纹徽记（地面层，不挡路、不穿模）
     this._drawSiyuanPlazaEmblem(c);
@@ -1372,19 +1404,8 @@ export class CampScene {
   }
 
   _drawSiyuanPlazaEmblem(c) {
-    const center = tileToPixel(20, 15);
-    c.save();
-    c.strokeStyle = 'rgba(167, 25, 48, 0.32)';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.ellipse(center.x, center.y, 58, 36, 0, 0, Math.PI * 2);
-    c.stroke();
-    c.strokeStyle = 'rgba(255, 212, 59, 0.45)';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.ellipse(center.x, center.y, 44, 26, 0, 0, Math.PI * 2);
-    c.stroke();
-    c.restore();
+    const center=tileToPixel(20,15);
+    stampPlaza(c,center.x,center.y);
   }
 
   _drawPathOverlay(c) {

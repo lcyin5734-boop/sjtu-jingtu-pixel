@@ -14,7 +14,7 @@ import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/con
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=camp5';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=grove6';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261212j';
 import {
