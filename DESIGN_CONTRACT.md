@@ -20,13 +20,13 @@
 | `skill-match` | 紫篷魔法书摊 | 多课程匹配 (31门) | 西侧上 | `#learningMatch` | — |
 | `skill-analysis` | 星图沙盘桌 | 课程与赛事分析 | 西侧中 | `#analysis` | — |
 | `skill-routes` | 进阶导师 | 大一至大四路线 | 西侧下 | `#gradeRoutes` | — |
-| `sjtu-board` | 营地留言板 | 发帖 / 找队友 | 东侧上 | `#board` | — |
+| `sjtu-board` | 营地留言墙 | 发帖 / 评论 / 点赞 | 东侧上 | `#board` | — |
 | `sjtu-results` | 荣誉奖杯柜 | 交大参考 / 全国成绩 | 东侧下 | `#participation`、`#sjtuGuide` | — |
 
 ## 3. 模块职责分工
 - **Codex 负责 `src/engine/`**：
   - `src/engine/sfx.js`: 轻量 WebAudio 8-bit 音效器（无需外部音频文件）
-  - `src/engine/pixelArt.js`: 离屏缓存程序化像素精灵渲染器（主角4方向walk/run/idle/interact、校园猫宠物、NPC、蓝光及6色漩涡传送门、紫篷书摊、星图桌、木质留言板、奖杯柜、营地帐篷、交大思源门、松树与银杏树、超级玛丽素材）
+  - `src/engine/pixelArt.js`: 离屏缓存程序化像素精灵渲染器（主角4方向walk/run/idle/interact、校园猫宠物、NPC、蓝光及6色漩涡传送门、紫篷书摊、星图桌、木质留言墙、奖杯柜、营地帐篷、交大思源门、松树与银杏树、超级玛丽素材）
   - `src/engine/pathfinding.js`: 32×18 带权网格（土路 `cost=0.7`、草地 `cost=1.2`、障碍 `blocked`）与 A* 寻路 + 碰撞检测
   - `src/engine/marioLoader.js`: 超级玛丽风格像素加载页（跑动→顶开3个问号砖块弹出 `49 项竞赛` / `31 门课程` / `34 条交大战绩` → 跳进绿色管道 → 圆形虹膜转场），支持 `skip()`
   - `src/engine/campScene.js`: 元气骑士风格户外像素营地引擎（点击寻路、双击冲刺、WASD/虚拟摇杆漫游、动态路径足迹虚线、严格 `到达 → 260ms INTERACT 跳跃+感叹号 → 触发 onArriveHotspot(hotspot)` 状态机、移动端视口跟随）
