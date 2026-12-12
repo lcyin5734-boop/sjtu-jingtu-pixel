@@ -931,7 +931,7 @@ export function renderSjtuGuideView(container, state, actions) {
 
   container.innerHTML = `
     <div class="bulletin-board-banner">
-      <div style="font-weight:900;font-size:15px;color:#7c4a12;margin-bottom:4px;">📌 交大计算机学院 · 竞赛公告与学长留言板</div>
+      <div style="font-weight:900;font-size:15px;color:#7c4a12;margin-bottom:4px;">📌 交大计算机学院 · 竞赛公告与参赛参考</div>
       <div style="font-size:12.5px;color:#5c3a14;">聚合交大校内科创平台、2027 届推免特长生与学院认定政策、34 条可核实全国赛战绩与 13 项溯源档案。</div>
     </div>
 
