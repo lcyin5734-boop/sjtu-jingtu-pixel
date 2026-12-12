@@ -33,7 +33,8 @@ export function renderCustomizeView(container, state, actions) {
         ${loggedIn ? `
           <button id="customLogoutBtn" class="px-btn px-btn-sm px-btn-ghost" type="button">🚪 退出登录</button>
         ` : `
-          <button id="customLoginBtn" class="px-btn px-btn-sm px-btn-blue" type="button">🔑 登录 / 注册</button>
+          <button id="customLoginBtn" class="px-btn px-btn-sm px-btn-blue" type="button">🔑 登录</button>
+          <button id="customRegisterBtn" class="px-btn px-btn-sm px-btn-amber" type="button">✨ 注册</button>
         `}
       </div>
     </div>
@@ -160,9 +161,12 @@ export function renderCustomizeView(container, state, actions) {
     requestAnimationFrame(tick);
   }
 
-  // 事件绑定：云端账号登录 / 退出
+  // 事件绑定：云端账号登录 / 注册 / 退出
   container.querySelector('#customLoginBtn')?.addEventListener('click', () => {
     actions.openAuthModal?.({ mode: 'login' });
+  });
+  container.querySelector('#customRegisterBtn')?.addEventListener('click', () => {
+    actions.openAuthModal?.({ mode: 'register' });
   });
   container.querySelector('#customLogoutBtn')?.addEventListener('click', () => {
     clearSession();

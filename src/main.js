@@ -642,21 +642,23 @@ function refreshHudProfile() {
 }
 
 function refreshHudAuth() {
-  const btn = document.getElementById('hudAuthBtn');
-  if (!btn) return;
+  const loginBtn = document.getElementById('hudLoginBtn');
+  const regBtn = document.getElementById('hudRegisterBtn');
+  const acctBtn = document.getElementById('hudAccountBtn');
   const user = getAuthUser();
-  if (user?.username) {
-    const admin = user.role === 'admin';
-    btn.classList.add('is-logged-in');
-    btn.classList.toggle('is-admin', admin);
-    btn.textContent = admin ? `👑 ${user.username}` : `👤 ${user.username}`;
-    btn.title = admin
-      ? `已登录管理员账号 @${user.username}（点击查看通行证或退出）`
-      : `已登录账号 @${user.username}（点击查看通行证或退出）`;
-  } else {
-    btn.classList.remove('is-logged-in', 'is-admin');
-    btn.textContent = '🔑 登录 / 注册';
-    btn.title = '登录或注册营地账号（发帖必须登录，资料云端同步）';
+  const loggedIn = Boolean(user?.username);
+  loginBtn?.classList.toggle('hidden', loggedIn);
+  regBtn?.classList.toggle('hidden', loggedIn);
+  if (acctBtn) {
+    acctBtn.classList.toggle('hidden', !loggedIn);
+    if (loggedIn) {
+      const admin = user.role === 'admin';
+      acctBtn.classList.toggle('is-admin', admin);
+      acctBtn.textContent = admin ? `👑 ${user.username}` : `👤 ${user.username}`;
+      acctBtn.title = admin
+        ? `已登录管理员账号 @${user.username}（点击查看通行证或退出）`
+        : `已登录账号 @${user.username}（点击查看通行证或退出）`;
+    }
   }
 }
 
@@ -665,10 +667,17 @@ refreshHudAuth();
 updateHud();
 initPixelSelectObserver([modalBody, subModalBody], { sfx });
 
-document.getElementById('hudAuthBtn')?.addEventListener('click', () => {
+document.getElementById('hudLoginBtn')?.addEventListener('click', () => {
   sfx.playClick();
-  if (isLoggedIn()) actions.openAccountModal();
-  else actions.openAuthModal({ mode: 'login' });
+  actions.openAuthModal({ mode: 'login' });
+});
+document.getElementById('hudRegisterBtn')?.addEventListener('click', () => {
+  sfx.playClick();
+  actions.openAuthModal({ mode: 'register' });
+});
+document.getElementById('hudAccountBtn')?.addEventListener('click', () => {
+  sfx.playClick();
+  actions.openAccountModal();
 });
 
 window.addEventListener('jingtu:auth-changed', () => {

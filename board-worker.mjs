@@ -117,8 +117,10 @@ async function getSigningKey(env) {
   return crypto.subtle.importKey('raw', digest, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 
-async function signToken(env, username, role) {
-  const payload = base64UrlEncode(JSON.stringify({ u: username, r: role, exp: Date.now() + TOKEN_TTL_MS }));
+async function signToken(env, username, role, issueNumber = null) {
+  const payload = base64UrlEncode(
+    JSON.stringify({ u: username, r: role, i: issueNumber || 0, exp: Date.now() + TOKEN_TTL_MS })
+  );
   const key = await getSigningKey(env);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
   return `${payload}.${toHex(new Uint8Array(sig))}`;
@@ -136,7 +138,11 @@ async function verifyToken(env, token) {
   try {
     const data = JSON.parse(base64UrlDecode(payload));
     if (!data?.u || typeof data.exp !== 'number' || Date.now() > data.exp) return null;
-    return { username: String(data.u).toLowerCase(), role: data.r === 'admin' ? 'admin' : 'user' };
+    return {
+      username: String(data.u).toLowerCase(),
+      role: data.r === 'admin' ? 'admin' : 'user',
+      issueNumber: Number.isSafeInteger(data.i) && data.i > 0 ? data.i : null
+    };
   } catch {
     return null;
   }
@@ -246,6 +252,13 @@ export default {
 
     const usersCacheKey = url.origin + '/__internal/users';
 
+    const writeUsersCache = async (map) => {
+      await cache.put(
+        usersCacheKey,
+        Response.json([...map.values()], { headers: { 'Cache-Control': 'public, max-age=15' } })
+      );
+    };
+
     const loadUsersMap = async (bypassCache = false) => {
       if (!bypassCache) {
         const cached = await cache.match(usersCacheKey);
@@ -265,13 +278,28 @@ export default {
         }
         if (!more) break;
       }
-      ctx.waitUntil(
-        cache.put(
-          usersCacheKey,
-          Response.json([...map.values()], { headers: { 'Cache-Control': 'public, max-age=15' } })
-        )
-      );
+      await writeUsersCache(map);
       return map;
+    };
+
+    const resolveSessionUser = async (session, bypassCache = false) => {
+      if (!session) return null;
+      let usersMap = await loadUsersMap(bypassCache);
+      let user = usersMap.get(session.username);
+      if (!user && !bypassCache) {
+        usersMap = await loadUsersMap(true);
+        user = usersMap.get(session.username);
+      }
+      if (!user && session.issueNumber) {
+        const issue = await ghGet(`/${session.issueNumber}`).then((r) => r.rows).catch(() => null);
+        const decoded = decodeUserIssue(issue);
+        if (decoded && decoded.username === session.username) {
+          user = decoded;
+          usersMap.set(user.username, user);
+          await writeUsersCache(usersMap);
+        }
+      }
+      return user ? { user, usersMap } : null;
     };
 
     const invalidateFeedCaches = async (postId = null) => {
@@ -416,6 +444,7 @@ export default {
           updatedAt: now
         };
         const created = await saveUserIssue(record);
+        record.issueNumber = created.number;
 
         // 并发注册防重：若存在更早的同名账号 Issue，关闭本次重复项
         const verifyMap = await loadUsersMap(true);
@@ -425,8 +454,9 @@ export default {
           return reply({ error: '该账号已被注册，请更换账号' }, 409);
         }
 
-        await cache.delete(usersCacheKey);
-        const token = await signToken(env, username, 'user');
+        verifyMap.set(username, record);
+        await writeUsersCache(verifyMap);
+        const token = await signToken(env, username, 'user', created.number);
         return reply({ token, user: publicUser(record) }, 201);
       }
 
@@ -476,10 +506,12 @@ export default {
               createdAt: now,
               updatedAt: now
             };
-            await saveUserIssue(adminRecord);
-            await cache.delete(usersCacheKey);
+            const created = await saveUserIssue(adminRecord);
+            adminRecord.issueNumber = created.number;
+            usersMap.set(ADMIN_USERNAME, adminRecord);
+            await writeUsersCache(usersMap);
           }
-          const token = await signToken(env, ADMIN_USERNAME, 'admin');
+          const token = await signToken(env, ADMIN_USERNAME, 'admin', adminRecord.issueNumber);
           return reply({ token, user: publicUser({ ...adminRecord, role: 'admin' }) }, 200);
         }
 
@@ -497,21 +529,16 @@ export default {
         if (!safeEqual(computed, user.passHash)) {
           return reply({ error: '账号或密码错误' }, 401);
         }
-        const token = await signToken(env, user.username, user.role);
+        const token = await signToken(env, user.username, user.role, user.issueNumber);
         return reply({ token, user: publicUser(user) }, 200);
       }
 
       if (pathname === '/auth/me' && req.method === 'GET') {
         const session = await getAuthSession();
         if (!session) return reply({ error: '登录已失效，请重新登录' }, 401);
-        let usersMap = await loadUsersMap(false);
-        let user = usersMap.get(session.username);
-        if (!user) {
-          usersMap = await loadUsersMap(true);
-          user = usersMap.get(session.username);
-        }
-        if (!user) return reply({ error: '账号不存在，请重新登录' }, 401);
-        return reply({ user: publicUser(user) }, 200);
+        const resolved = await resolveSessionUser(session, false);
+        if (!resolved) return reply({ error: '账号不存在，请重新登录' }, 401);
+        return reply({ user: publicUser(resolved.user) }, 200);
       }
 
       if (pathname === '/profile' && (req.method === 'PUT' || req.method === 'POST')) {
@@ -523,8 +550,9 @@ export default {
         const body = await req.json().catch(() => null);
         if (!body) return reply({ error: '无效的资料参数' }, 400);
 
-        let usersMap = await loadUsersMap(true);
-        let user = usersMap.get(session.username);
+        const resolved = await resolveSessionUser(session, true);
+        let usersMap = resolved?.usersMap || (await loadUsersMap(true));
+        let user = resolved?.user || null;
         if (!user && session.username === ADMIN_USERNAME) {
           const now = new Date().toISOString();
           user = {
@@ -559,8 +587,11 @@ export default {
         if (VALID_PET_SKINS.has(body.petSkin)) user.petSkin = body.petSkin;
         user.updatedAt = new Date().toISOString();
 
-        await saveUserIssue(user, user.issueNumber);
+        const saved = await saveUserIssue(user, user.issueNumber);
+        if (!user.issueNumber && saved?.number) user.issueNumber = saved.number;
         await invalidateFeedCaches();
+        usersMap.set(user.username, user);
+        await writeUsersCache(usersMap);
         ctx.waitUntil(backfillAuthorPosts(user));
         return reply({ user: publicUser(user) }, 200);
       }
@@ -720,9 +751,9 @@ export default {
           return reply({ error: '操作太快，请稍后再试' }, 429);
         }
 
-        const usersMap = await loadUsersMap(false);
-        const liveUser = usersMap.get(session.username) || (await loadUsersMap(true)).get(session.username);
-        if (!liveUser) return reply({ error: '登录信息已失效，请重新登录' }, 401);
+        const resolved = await resolveSessionUser(session, false);
+        if (!resolved) return reply({ error: '登录信息已失效，请重新登录' }, 401);
+        const { user: liveUser, usersMap } = resolved;
 
         if (id) {
           const issue = (await ghGet(`/${id}`)).rows;

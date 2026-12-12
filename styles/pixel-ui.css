@@ -3502,9 +3502,23 @@ html, body {
 .hud-auth-pill:active {
   transform: translateY(1px);
 }
+.hud-auth-pill.hud-login-pill {
+  background: linear-gradient(180deg, #5da2f2, #2d7ff9);
+  color: #fffef4;
+}
+.hud-auth-pill.hud-register-pill {
+  background: linear-gradient(180deg, #ffe066, #f2b72d);
+  color: #2b1e10;
+}
 .hud-auth-pill.is-logged-in {
   background: linear-gradient(180deg, #e8f5ff, #cfe7ff);
   color: #163a70;
+}
+.customize-cloud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .hud-auth-pill.is-admin {
   background: linear-gradient(180deg, #fff0a8, #f2b72d);
