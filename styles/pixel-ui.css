@@ -3424,7 +3424,7 @@ html, body {
 .wall-line { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .wall-icon { width:16px; height:16px; vertical-align:-3px; flex:none; shape-rendering:crispEdges; }
 .camp-board .px-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:6px 13px; font:800 13px var(--font-ui); cursor:pointer; transition:transform 80ms steps(2),filter 90ms; }
-.camp-board .px-btn:not(.px-btn-blue) { color:#23304a; background:#faf3d9; border-color:#182338; }
+.camp-board .px-btn:not(.px-btn-blue):not(.px-btn-amber):not(.px-btn-green):not(.px-btn-danger) { color:#23304a; background:#faf3d9; border-color:#182338; }
 .camp-board .px-btn:hover:not(:disabled) { filter:brightness(1.06); }
 .camp-board .px-btn:disabled { opacity:.6; cursor:default; }
 .camp-board :focus-visible { outline:3px solid #3879bb; outline-offset:3px; }
@@ -3439,7 +3439,7 @@ html, body {
 .wall-heading { margin:19px 0 12px; }
 .wall-heading b { font-size:16px; color:#203753; }
 .wall-heading .i-flag { color:#be3c32; filter:drop-shadow(1px 1px #5d3323); }
-.wall-heading span { flex:1; border-top:2px dashed #ab9b76; }
+.wall-heading .wall-heading-rule { flex:1; border-top:2px dashed #ab9b76; }
 .camp-board .wall-refresh.px-btn { background:#f2cf66; }
 .wall-refresh:disabled svg { animation:wall-spin .65s steps(8) infinite; }
 .wall-post p { margin:11px 0; line-height:1.75; overflow-wrap:anywhere; white-space:pre-wrap; }
@@ -3476,4 +3476,453 @@ html, body {
 @media(prefers-reduced-motion:reduce){
   .camp-board * { animation:none!important; transition:none!important; }
   .camp-board .wall-burst { display:none; }
+}
+
+/* ==================== 弹窗式登录注册 & 账号 HUD & 管理员留言墙 ==================== */
+.hud-auth-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: 3px solid #182338;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffe066, #f2b72d);
+  color: #2b1e10;
+  font: 800 12.5px var(--font-ui);
+  cursor: pointer;
+  box-shadow: 0 3px 0 #182338, inset 0 2px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 80ms steps(2), filter 90ms;
+  white-space: nowrap;
+}
+.hud-auth-pill:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+.hud-auth-pill:active {
+  transform: translateY(1px);
+}
+.hud-auth-pill.is-logged-in {
+  background: linear-gradient(180deg, #e8f5ff, #cfe7ff);
+  color: #163a70;
+}
+.hud-auth-pill.is-admin {
+  background: linear-gradient(180deg, #fff0a8, #f2b72d);
+  color: #5c2800;
+  border-color: #6b2f00;
+}
+
+.px-btn-danger {
+  background: #ffe3e3 !important;
+  color: #a61e22 !important;
+  border-color: #9e1b32 !important;
+  box-shadow: 0 2px 0 #7a1426 !important;
+}
+.px-btn-danger:hover:not(:disabled) {
+  background: #ffc9c9 !important;
+}
+.px-btn-danger.is-confirming {
+  background: #c92a2a !important;
+  color: #fff !important;
+  border-color: #5c1010 !important;
+}
+
+.auth-modal {
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.auth-reason-banner {
+  padding: 10px 12px;
+  border: 2px solid #b5651d;
+  background: #fff4d6;
+  color: #6b3a16;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 4px;
+}
+.auth-tab-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.auth-tab-btn {
+  padding: 10px 12px;
+  border: 3px solid #24344c;
+  border-radius: 6px;
+  background: #f5eed8;
+  color: #3a4a63;
+  font: 800 13.5px var(--font-ui);
+  cursor: pointer;
+  box-shadow: 0 3px 0 #24344c;
+  transition: transform 80ms steps(2), background 90ms;
+}
+.auth-tab-btn.active {
+  background: #2d7ff9;
+  color: #fff;
+  box-shadow: 0 3px 0 #182338, inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 3px solid #24344c;
+  border-radius: 6px;
+  background: #fffdf5;
+  box-shadow: 3px 3px 0 #c6bc9e;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #20324d;
+}
+.auth-field small {
+  font-weight: 600;
+  color: #6c6048;
+  font-size: 11.5px;
+}
+.auth-field .px-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.auth-avatar-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 2px dashed #b7a885;
+  background: #f9f3df;
+  border-radius: 4px;
+}
+.auth-avatar-preview-bar canvas {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 2px solid #182338;
+  background: #edf6ff;
+  image-rendering: pixelated;
+}
+.auth-avatar-preview-bar strong {
+  display: block;
+  font-size: 13px;
+  color: #1f3352;
+}
+.auth-avatar-preview-bar small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #5b6d5b;
+  line-height: 1.45;
+}
+.auth-form-status {
+  min-height: 18px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5b6d5b;
+}
+.auth-form-status.is-error {
+  padding: 8px 10px;
+  border: 2px solid #c92a2a;
+  background: #fff0f0;
+  color: #a61e22;
+  border-radius: 4px;
+}
+.auth-submit-row {
+  display: flex;
+}
+.auth-submit-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 40px;
+  font-size: 14px;
+}
+.auth-switch-tip {
+  text-align: center;
+  font-size: 12.5px;
+  color: #5c6370;
+}
+.auth-link-btn {
+  background: none;
+  border: none;
+  padding: 0 2px;
+  color: #1b56b8;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.auth-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 2px solid #2b5a8c;
+  border-radius: 4px;
+  background: #e7f1ff;
+  color: #1b56b8;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.auth-role-badge.is-admin {
+  border-color: #8c4a00;
+  background: #ffe066;
+  color: #5c2800;
+}
+
+.auth-account-card {
+  max-width: 460px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.auth-account-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 3px solid #24344c;
+  border-radius: 6px;
+  background: #fffdf5;
+  box-shadow: 3px 3px 0 #c6bc9e;
+}
+.auth-account-head canvas {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border: 3px solid #182338;
+  background: #edf6ff;
+  image-rendering: pixelated;
+}
+.auth-account-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.auth-account-name-row strong {
+  font-size: 16px;
+  color: #182338;
+}
+.auth-account-sub {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  color: #5a6a82;
+}
+.auth-account-sync {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #2b7a4b;
+  font-weight: 700;
+}
+.auth-admin-tip {
+  padding: 10px 12px;
+  border: 2px solid #c98e46;
+  background: #fff6d1;
+  color: #6b3a16;
+  font-size: 12.5px;
+  border-radius: 4px;
+  line-height: 1.5;
+}
+.auth-account-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* 个人中心云端同步状态条 */
+.customize-cloud-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 3px solid #24344c;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 #c6bc9e;
+}
+.customize-cloud-banner.is-online {
+  background: #edf9f0;
+  border-color: #2b7a4b;
+}
+.customize-cloud-banner.is-guest {
+  background: #fff7df;
+  border-color: #b5651d;
+}
+.customize-cloud-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.customize-cloud-copy strong {
+  font-size: 13.5px;
+  color: #182338;
+}
+.customize-cloud-copy span {
+  font-size: 12px;
+  color: #4a5568;
+}
+
+/* 留言墙认证门禁、置顶高亮与管理员操作栏 */
+.wall-auth-gate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 6px 2px;
+}
+.wall-auth-gate-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  border: 2px solid #24344c;
+  background: #fff4c2;
+  box-shadow: 2px 2px 0 #b8a472;
+  flex: none;
+}
+.wall-auth-gate-copy {
+  flex: 1;
+  min-width: 210px;
+}
+.wall-auth-gate-copy strong {
+  display: block;
+  font-size: 15px;
+  color: #1f3352;
+}
+.wall-auth-gate-copy p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #5b6254;
+  line-height: 1.5;
+}
+.wall-auth-gate-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wall-auth-gate-inline {
+  padding: 8px 10px;
+  border: 2px dashed #b7a885;
+  background: #faf5e1;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5b4927;
+}
+.wall-auth-gate-inline span {
+  flex: 1;
+}
+
+.wall-editor-identity {
+  flex: 1;
+  min-width: 0;
+}
+.wall-editor-name-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.wall-editor-name-line strong {
+  flex: 0 1 auto;
+}
+.wall-user-handle {
+  font: 700 12px var(--font-mono);
+  color: #6c6048;
+}
+.wall-cloud-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: #2b7a4b !important;
+  font-weight: 700;
+}
+.wall-editor-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wall-heading-rule {
+  flex: 1;
+  border-top: 2px dashed #ab9b76;
+}
+.wall-admin-indicator {
+  padding: 2px 8px;
+  border: 2px solid #8c4a00;
+  background: #ffe066;
+  color: #5c2800;
+  font-size: 11.5px;
+  font-weight: 800;
+  border-radius: 4px;
+}
+
+.wall-author-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.wall-author-meta .wall-author-name {
+  flex: 0 1 auto;
+}
+.wall-role-pill {
+  padding: 1px 6px;
+  border: 2px solid #8c4a00;
+  background: #ffe066;
+  color: #5c2800;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 3px;
+}
+.wall-pin-pill {
+  padding: 1px 7px;
+  border: 2px solid #a61e22;
+  background: #ffece6;
+  color: #a61e22;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 3px;
+}
+.wall-post.is-pinned {
+  border-color: #c97a16;
+  background: linear-gradient(180deg, #fffdf0 0%, #fff8dc 100%);
+  box-shadow: 3px 3px 0 #c99748, inset 0 3px 0 #fff;
+}
+.wall-admin-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.camp-board .wall-pin-btn.is-active {
+  background: #ffe066;
+  color: #5c2800;
+  border-color: #8c4a00;
+}
+
+@media (max-width: 720px) {
+  .hud-counter-pill {
+    display: none;
+  }
+  .hud-auth-pill {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
 }

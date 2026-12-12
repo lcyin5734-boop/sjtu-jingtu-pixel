@@ -1,4 +1,14 @@
-import { renderBoard } from './ui/board.js?v=20261212e';
+import {
+  applyCloudUserToPrefs,
+  friendlyError,
+  getAuthUser,
+  isLoggedIn,
+  openAccountModal,
+  openAuthModal,
+  restoreCloudSession,
+  syncCloudProfile
+} from './ui/auth.js?v=20261212f';
+import { renderBoard } from './ui/board.js?v=20261212f';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
@@ -20,7 +30,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261212e';
+} from './ui/personalViews.js?v=20261212f';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -300,6 +310,29 @@ const actions = {
     saveState();
     showToast('偏好设置已保存');
   },
+  closeSubModal,
+  openAuthModal(opts = {}) {
+    openAuthModal({ actions, state, ...opts });
+  },
+  openAccountModal() {
+    openAccountModal({ actions, state });
+  },
+  openBoardModal() {
+    openModal('board', 'board', '#board');
+  },
+  onAuthChanged(user) {
+    if (user) {
+      applyCloudUserToPrefs(user, state.prefs);
+      campScene?.setHeroSkin(state.prefs.heroSkin);
+      campScene?.setPetSkin(state.prefs.petSkin);
+      saveState();
+    }
+    refreshHudProfile();
+    refreshHudAuth();
+    if (state.activeModal?.tab === 'customize') {
+      renderActiveModal();
+    }
+  },
   setAppearance(patch, toastMsg) {
     Object.assign(state.prefs, patch);
     if ('heroSkin' in patch) campScene?.setHeroSkin(state.prefs.heroSkin);
@@ -307,6 +340,30 @@ const actions = {
     refreshHudProfile();
     saveState();
     sfx.playClick();
+    if (isLoggedIn()) {
+      const affectsCloudIdentity =
+        'nickname' in patch ||
+        'avatarMode' in patch ||
+        'avatarPreset' in patch ||
+        'customAvatarDataUrl' in patch ||
+        'heroSkin' in patch ||
+        'petSkin' in patch;
+      if (affectsCloudIdentity) {
+        if (toastMsg) showToast(`${toastMsg}（正在同步云端…）`);
+        syncCloudProfile(state.prefs)
+          .then((cloudUser) => {
+            if (cloudUser) {
+              refreshHudProfile();
+              refreshHudAuth();
+              showToast('☁ 头像与昵称已同步云端，历史帖子已更新');
+            }
+          })
+          .catch((err) => {
+            showToast(`云端同步失败：${friendlyError(err)}`);
+          });
+        return;
+      }
+    }
     if (toastMsg) showToast(toastMsg);
   },
   openCustomizeTab() {
@@ -429,7 +486,7 @@ function renderActiveModal() {
   });
 
   modalBody.scrollTop = 0;
-  if (tab === 'board') stopBoard = renderBoard(modalBody, state.prefs);
+  if (tab === 'board') stopBoard = renderBoard(modalBody, state.prefs, actions);
   else if (tab === 'explore') renderExploreView(modalBody, state, actions);
   else if (tab === 'calendar') renderCalendarView(modalBody, state, actions);
   else if (tab === 'learningMatch') renderLearningMatchView(modalBody, state, actions);
@@ -578,13 +635,59 @@ function refreshHudProfile() {
   drawHudAvatar(document.getElementById('hudAvatarCanvas'), state.prefs);
   const nameEl = document.getElementById('hudProfileName');
   if (nameEl) {
-    nameEl.textContent = (state.prefs.nickname || '').trim() || '交大 CS · 探索者';
+    const user = getAuthUser();
+    const baseName = (state.prefs.nickname || '').trim() || '交大 CS · 探索者';
+    nameEl.textContent = user?.role === 'admin' ? `👑 ${baseName}` : baseName;
+  }
+}
+
+function refreshHudAuth() {
+  const btn = document.getElementById('hudAuthBtn');
+  if (!btn) return;
+  const user = getAuthUser();
+  if (user?.username) {
+    const admin = user.role === 'admin';
+    btn.classList.add('is-logged-in');
+    btn.classList.toggle('is-admin', admin);
+    btn.textContent = admin ? `👑 ${user.username}` : `👤 ${user.username}`;
+    btn.title = admin
+      ? `已登录管理员账号 @${user.username}（点击查看通行证或退出）`
+      : `已登录账号 @${user.username}（点击查看通行证或退出）`;
+  } else {
+    btn.classList.remove('is-logged-in', 'is-admin');
+    btn.textContent = '🔑 登录 / 注册';
+    btn.title = '登录或注册营地账号（发帖必须登录，资料云端同步）';
   }
 }
 
 refreshHudProfile();
+refreshHudAuth();
 updateHud();
 initPixelSelectObserver([modalBody, subModalBody], { sfx });
+
+document.getElementById('hudAuthBtn')?.addEventListener('click', () => {
+  sfx.playClick();
+  if (isLoggedIn()) actions.openAccountModal();
+  else actions.openAuthModal({ mode: 'login' });
+});
+
+window.addEventListener('jingtu:auth-changed', () => {
+  refreshHudProfile();
+  refreshHudAuth();
+});
+
+// 页面加载时恢复并校验云端登录态，同步最新头像与昵称
+restoreCloudSession().then((cloudUser) => {
+  if (cloudUser) {
+    applyCloudUserToPrefs(cloudUser, state.prefs);
+    campScene?.setHeroSkin(state.prefs.heroSkin);
+    campScene?.setPetSkin(state.prefs.petSkin);
+    saveState();
+  }
+  refreshHudProfile();
+  refreshHudAuth();
+  if (state.activeModal?.tab === 'customize') renderActiveModal();
+});
 
 // 填充右上角独立日历卡片的上海当日日期与最近赛程节点
 {
