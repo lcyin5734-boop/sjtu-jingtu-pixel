@@ -301,14 +301,14 @@ function renderContestDetailHtml(c, state) {
           <div class="detail-meta-card detail-meta-card-cat">
             <span class="dmc-accent" style="background:${meta.bg};color:${meta.color};">${meta.icon} ${c.dir}</span>
             <span class="dmc-sep" aria-hidden="true">·</span>
-            <span class="dmc-code">CATALOG / ${c.catalogNo}</span>
+            <span class="dmc-code">${c.catalogNo}</span>
             <span class="dmc-sep" aria-hidden="true">·</span>
             <span class="dmc-level">${escapeHtml(c.level)}</span>
           </div>
           <div class="detail-meta-card detail-meta-card-scope">
             <span class="dmc-grades">${escapeHtml(c.grades.join(' / '))}</span>
             <span class="dmc-sep" aria-hidden="true">·</span>
-            <span class="dmc-format">${escapeHtml(c.format)} · ${escapeHtml(c.teamSize)}</span>
+            <span class="dmc-format">${escapeHtml(c.format)}</span>
           </div>
         </div>
         <h3 style="margin:4px 0;font-size:20px;font-weight:900;color:#182338;">${escapeHtml(c.name)}</h3>
@@ -342,7 +342,16 @@ function renderContestDetailHtml(c, state) {
       </div>
     </div>
 
+    <section class="section-card">
+      <h4 class="section-card-title">赛事介绍</h4>
+      <p class="contest-summary">${escapeHtml(c.brief)}</p>
+    </section>
+    <nav class="contest-jumps" aria-label="赛事详情板块">
+      ${['赛制介绍','赛事经验谈','发展参考','备赛资源','报名渠道','关联课程'].map((label, i) =>
+        `<button type="button" class="px-btn" data-detail-jump="${i}">${label}</button>`).join('')}
+    </nav>
     <!-- 2. 关键参赛信息四宫格 -->
+    <h4 id="contest-section-0" tabindex="-1">赛制介绍</h4>
     <div class="info-quad-grid">
       <div class="info-quad-card"><div class="q-label">报名时间（${c.regEdition}）</div><div class="q-val">${escapeHtml(c.regWindow)}</div></div>
       <div class="info-quad-card"><div class="q-label">建议备赛起点</div><div class="q-val">${escapeHtml(c.startHint)}</div></div>
@@ -351,9 +360,9 @@ function renderContestDetailHtml(c, state) {
     </div>
 
     <!-- 5. 交互式备赛练习清单（本机持久化） -->
-    <div class="section-card">
+    <div id="contest-section-1" tabindex="-1" class="section-card">
       <div class="section-card-title">
-        <span>📋 备赛练习清单</span>
+        <span>赛事经验谈 · 备赛练习清单</span>
         <span style="font-size:12px;color:#2b8a3e;">进度 ${doneCount} / 3 · 已保存于本机浏览器</span>
       </div>
       ${c.checklist.map((step, i) => `
@@ -364,58 +373,35 @@ function renderContestDetailHtml(c, state) {
       `).join('')}
     </div>
 
+    <section class="section-card" id="contest-section-2" tabindex="-1">
+      <h4 class="section-card-title">发展参考</h4>
+      <p>${escapeHtml(c.positioning)} · ${escapeHtml(c.csFocus)}</p>
+    </section>
+
+    <!-- 7. 往届赛题与答案 -->
+    <div id="contest-section-3" tabindex="-1" class="section-card">
+      <h4 class="section-card-title">备赛资源 · 往届原题</h4>
+      ${c.id === 'icpc' ? `
+        <p>第 47 届 ICPC 全球总决赛 · 卢克索</p>
+        <a class="px-btn px-btn-sm" target="_blank" rel="noopener noreferrer"
+          href="https://icpc.global/worldfinals/problems/2023-ICPC-World-Finals/icpc2023.pdf#page=1">A · Riddle of the Sphinx ↗</a>
+        <a class="px-btn px-btn-sm" target="_blank" rel="noopener noreferrer"
+          href="https://icpc.global/worldfinals/problems/2023-ICPC-World-Finals/icpc2023.pdf#page=19">J · Bridging the Gap ↗</a>
+      ` : `<p>暂无已核实出处的原题。</p>
+        <a class="px-btn px-btn-sm" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看赛事官网 ↗</a>`}
+
+    </div>
+
     <!-- 6. 交大计算机学院 · 报名与推免提示 -->
-    <div class="section-card" style="background:#fff9f5;border-color:#c98a8a;">
+    <div id="contest-section-4" tabindex="-1" class="section-card" style="background:#fff9f5;border-color:#c98a8a;">
       <div class="section-card-title">
-        <span style="color:#a71930;">🏛 交大计算机学院 · 报名与推免提示</span>
+        <span style="color:#a71930;">报名渠道 · 交大计算机学院</span>
       </div>
       <p style="margin:0 0 8px;font-size:13px;line-height:1.55;">${escapeHtml(c.sjtuTip)}</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;">
         <span style="font-weight:700;color:#495057;">认定参考：${escapeHtml(c.sjtuRecognition)}</span>
         <a class="px-btn px-btn-sm" href="https://scscontest.sjtu.edu.cn/" target="_blank" rel="noopener noreferrer">计算机学院科创赛事平台 ↗</a>
       </div>
-    </div>
-
-    <!-- 7. 往届赛题与答案 -->
-    <div class="section-card">
-      <div class="section-card-title">
-        <span>🧩 往届赛题与答案</span>
-        <span style="font-size:12px;color:#4a5568;">收录 ${c.qa.length} 道代表赛题 · 核对至 2026-12-04</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="font-size:13px;color:#4a5568;">${escapeHtml(c.qa[0]?.title || '查看代表真题与高分思路解析')}</span>
-        <button id="openQaModalBtn" class="px-btn px-btn-blue px-btn-sm" type="button">查看题目与答案 ↗</button>
-      </div>
-    </div>
-
-    <!-- 8. 关联课程与同课赛事原位展开 -->
-    <div class="section-card">
-      <div class="section-card-title">
-        <span>📚 关联课程（点击课程原位展开同课竞赛）</span>
-        <span style="font-size:12px;color:#4a5568;">共关联 ${c.courses.length} 门</span>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:7px;">
-        ${c.courses.map(course => `
-          <button type="button" class="pill pill-btn ${expandedCourse === course ? 'active' : ''}"
-            data-inline-course="${escapeHtml(course)}" aria-pressed="${expandedCourse === course}">
-            ${escapeHtml(course)}
-          </button>
-        `).join('')}
-      </div>
-      ${expandedCourse ? `
-        <div class="inline-course-panel">
-          <div style="font-size:12.5px;font-weight:800;color:#1b56b8;margin-bottom:8px;">
-            同样用到「${escapeHtml(expandedCourse)}」的赛事（${peerContests.length} 项）：
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${peerContests.map(p => `
-              <button type="button" class="px-btn px-btn-sm ${p.id === c.id ? 'px-btn-amber' : ''}" data-jump-contest="${p.id}">
-                ${escapeHtml(p.name)}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
     </div>
 
     <!-- 9. 赛程时间轴（上海时间） -->
@@ -447,10 +433,48 @@ function renderContestDetailHtml(c, state) {
         `).join('')}
       </div>
     </div>
+    <!-- 8. 关联课程与同课赛事原位展开 -->
+    <div id="contest-section-5" tabindex="-1" class="section-card">
+      <div class="section-card-title">
+        <span>📚 关联课程（点击课程原位展开同课竞赛）</span>
+        <span style="font-size:12px;color:#4a5568;">共关联 ${c.courses.length} 门</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;">
+        ${c.courses.map(course => `
+          <button type="button" class="pill pill-btn ${expandedCourse === course ? 'active' : ''}"
+            data-inline-course="${escapeHtml(course)}" aria-pressed="${expandedCourse === course}">
+            ${escapeHtml(course)}
+          </button>
+        `).join('')}
+      </div>
+      ${expandedCourse ? `
+        <div class="inline-course-panel">
+          <div style="font-size:12.5px;font-weight:800;color:#1b56b8;margin-bottom:8px;">
+            同样用到「${escapeHtml(expandedCourse)}」的赛事（${peerContests.length} 项）：
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${peerContests.map(p => `
+              <button type="button" class="px-btn px-btn-sm ${p.id === c.id ? 'px-btn-amber' : ''}" data-jump-contest="${p.id}">
+                ${escapeHtml(p.name)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+
   `;
 }
 
 function bindDetailEvents(container, c, state, actions) {
+  container.querySelectorAll('[data-detail-jump]').forEach(button => {
+    button.addEventListener('click', () => {
+      const section = container.querySelector(`#contest-section-${button.dataset.detailJump}`);
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    });
+  });
+
   container.querySelector('#detailSaveBtn')?.addEventListener('click', () => {
     actions.toggleSave(c.id);
     renderExploreView(container, state, actions);
@@ -485,26 +509,6 @@ function bindDetailEvents(container, c, state, actions) {
           </div>
         `
       });
-    });
-  });
-
-  container.querySelector('#openQaModalBtn')?.addEventListener('click', () => {
-    const html = c.qa.map((item, idx) => `
-      <div class="section-card">
-        <div style="font-size:11.5px;color:#4a5568;font-weight:700;margin-bottom:4px;">${escapeHtml(item.meta)}</div>
-        <h4 style="margin:0 0 8px;font-size:15px;">${idx + 1}. ${escapeHtml(item.title)}</h4>
-        <p style="margin:0 0 10px;font-size:13.5px;line-height:1.6;">${escapeHtml(item.desc)}</p>
-        <details style="background:#ebfbee;border:1.5px solid #8ce99a;border-radius:8px;padding:8px 12px;">
-          <summary style="font-weight:800;color:#2b8a3e;cursor:pointer;">查看参考思路与解析</summary>
-          <p style="margin:8px 0 0;font-size:13px;line-height:1.65;color:#1e2430;">${escapeHtml(item.answer)}</p>
-        </details>
-      </div>
-    `).join('');
-    actions.openSubModal({
-      icon: '🧩',
-      subtitle: 'PAST PROBLEMS & SOLUTIONS',
-      title: `${c.name} · 往届赛题与解析`,
-      html
     });
   });
 

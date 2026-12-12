@@ -16,7 +16,7 @@ import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261212e';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261211a';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261212j';
 import {
   renderAnalysisView,
   renderCalendarView,
@@ -168,7 +168,7 @@ function updateHud() {
   // 备赛进度：统计已收藏与已打卡赛事的「起步/练习/自验」完成步骤数
   const trackedIds = new Set(state.savedIds);
   for (const [cid, arr] of Object.entries(state.checklists || {})) {
-    if (Array.isArray(arr) && arr.some(Boolean)) trackedIds.add(cid);
+    if (Array.isArray(arr)) trackedIds.add(cid);
   }
   let prepDone = 0;
   for (const cid of trackedIds) {
@@ -177,7 +177,7 @@ function updateHud() {
   }
   const prepTotal = trackedIds.size * 3;
   const prepPct = prepTotal > 0 ? Math.round((prepDone / prepTotal) * 100) : 0;
-  if (hudPrepFill) hudPrepFill.style.width = prepDone > 0 ? `${Math.max(8, Math.min(100, prepPct))}%` : '0%';
+  if (hudPrepFill) hudPrepFill.style.width = prepDone > 0 ? `${prepPct}%` : '0%';
   if (hudPrepText) hudPrepText.textContent = prepTotal > 0 ? `备赛进度 ${prepDone} / ${prepTotal}` : '备赛进度 0 / 0';
 
   const activeFilterCount = [

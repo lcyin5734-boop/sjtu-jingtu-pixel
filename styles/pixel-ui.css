@@ -4055,3 +4055,10 @@ html, body {
     font-size: 12px;
   }
 }
+
+.contest-summary { margin: 0; line-height: 1.65; }
+.contest-jumps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 22px; }
+.contest-jumps .px-btn { min-height: 48px; white-space: normal; }
+@media (max-width: 560px) {
+  .contest-jumps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
