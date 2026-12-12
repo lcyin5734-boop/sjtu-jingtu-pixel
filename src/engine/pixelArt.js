@@ -901,7 +901,43 @@ export const PET_SKINS = [
   { id: 'reindeer', name: '围巾驯鹿', tag: '红绿围巾', lines: ['叮铃~ 赛程别忘啦!', '全速奔向国奖!', '哒哒哒~ 出发!', '看看赛程日历吧!'] },
   { id: 'penguin', name: '粉围巾企鹅', tag: '粉红围巾', lines: ['啪嗒啪嗒~', '写代码手不冷!', '一起去星图沙盘!', '双击加速冲刺!'] },
   { id: 'silverfox', name: '蓝围巾小银狐', tag: '钴蓝围巾', lines: ['嗷呜~ 算法AC!', '敏锐锁定目标!', '去课程技能库看看!', '双击加速冲刺!'] },
-  { id: 'samoyed', name: '绿围巾白柴', tag: '青绿围巾', lines: ['汪! 今天也要开心!', '贴贴~ 一起备赛!', '交大银杏真好看!', '双击加速冲刺!'] }
+  { id: 'samoyed', name: '绿围巾白柴', tag: '青绿围巾', lines: ['汪! 今天也要开心!', '贴贴~ 一起备赛!', '交大银杏真好看!', '双击加速冲刺!'] },
+  { id: 'piglet', name: '粉耳小猪', tag: '软萌猪猪', lines: ['哼哼~ 一起备赛!', '小猪陪你冲国奖!', '别忘看赛程日历哦!', '双击加速冲刺!'] }
+];
+
+const PIGLET_PALETTE = {
+  '#': INK,
+  'K': '#34242a',
+  'B': '#fad3ae',
+  'R': '#e35782',
+  'P': '#f98287'
+};
+
+const PIGLET_ROWS = [
+  '...........######..............',
+  '........###BBBBBR###...........',
+  '###.####BBBBBBBBBBBR##..###....',
+  '#PB#BBBBBBBBBBBBBBBBBR##BRR##..',
+  '.##B#BBBBBBBBBBBBBBBBBBBBBBRR#.',
+  '..#PBBBBBBBBBBBBBBBBBBBBBBBBR#.',
+  '...#BBBBBBBBBBBBBBBBBBBBBPRR#..',
+  '..#BBBBBBBBBBBBBRBBBBBBBBBB#...',
+  '..#BBBBBBBBBRBBBRBBBBBBBBBBB#..',
+  '..#BBBBBBBBBRBBRRBBBBBBBBBBBB#.',
+  '..#BBBBBBBBBRBRRBBBBBBBBBBBBB#.',
+  '..#BBBBBBBBBBRRBBBBBBBBBBKKBBB#',
+  '..#BBBBBBBBBBBBBBBKKBBBBBKKBBB#',
+  '...#BBBBBBBBBBBBBBKKBBBBBBBBBB#',
+  '...#BBBBBBBBBBBBBBBBBBPPPPPBBB#',
+  '....#BBBBBBBBBBBBBBBBPPKPKPPBB#',
+  '.....#BBBBBBBBBBBBBBBPPKPKPPB#.',
+  '.....#BBBBBBBBBBBBBBBBPPPPPBB#.',
+  '.....#BBBBPPBBBBBBBBBBBBBBBB#..',
+  '.....#BBBBPPPBBBBBBBBBBBBBB#...',
+  '......#BB##PPBBBB#BBBBBBBPP#...',
+  '.......##..##BBBB######PPPP#...',
+  '.............#BB#......#PP#....',
+  '..............##........##.....'
 ];
 
 const HERO_SPRITE_FILES = {
@@ -1367,6 +1403,28 @@ export function drawPet(c, x, y, { dir = 'right', moving = false, time = 0, bubb
     rect(c, -1, -8, 3, 2, '#7ce3da');
     rect(c, 5, -8, 3, 2, '#7ce3da');
     box(c, 3, -6, 4, 4, '#228780');
+  } else if (skin === 'piglet') {
+    // 粉耳小猪（严格还原 31×24 像素小猪点阵，带卷尾轻摇、耳尖微动与小蹄子交替奔跑动画）
+    const ox = -15;
+    const oy = -24;
+    for (let r = 0; r < PIGLET_ROWS.length; r++) {
+      const row = PIGLET_ROWS[r];
+      for (let col = 0; col < row.length; col++) {
+        const sym = row[col];
+        if (sym === '.') continue;
+        let dy = 0;
+        if (r >= 2 && r <= 5 && col <= 2) {
+          dy = wag;
+        } else if (ear && r >= 2 && r <= 3 && col >= 24) {
+          dy = -1;
+        } else if (r >= 21 && col >= 21 && paw > 0) {
+          dy = -1;
+        } else if (r >= 21 && col <= 17 && paw < 0) {
+          dy = -1;
+        }
+        rect(c, ox + col, oy + r + dy, 1, 1, PIGLET_PALETTE[sym]);
+      }
+    }
   } else {
     // 默认：围巾橘猫（橘白狸花 + 斑纹翘尾 + 暖黄格纹围巾）
     const fur = '#e89546';
