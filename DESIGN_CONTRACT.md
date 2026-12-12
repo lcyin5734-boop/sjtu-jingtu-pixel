@@ -20,8 +20,8 @@
 | `skill-match` | 紫篷魔法书摊 | 多课程匹配 (31门) | 西侧上 | `#learningMatch` | — |
 | `skill-analysis` | 星图沙盘桌 | 课程与赛事分析 | 西侧中 | `#analysis` | — |
 | `skill-routes` | 进阶导师 | 大一至大四路线 | 西侧下 | `#gradeRoutes` | — |
-| `sjtu-board` | 交大参考留言板 | 推免 / 34条战绩 | 东侧上 | `#sjtuGuide` | — |
-| `sjtu-results` | 荣誉奖杯柜 | 49项全国成绩核查 | 东侧下 | `#participation` | — |
+| `sjtu-board` | 营地留言板 | 发帖 / 找队友 | 东侧上 | `#board` | — |
+| `sjtu-results` | 荣誉奖杯柜 | 交大参考 / 全国成绩 | 东侧下 | `#participation`、`#sjtuGuide` | — |
 
 ## 3. 模块职责分工
 - **Codex 负责 `src/engine/`**：
