@@ -29,7 +29,7 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=20261212e';
+} from './pixelArt.js?v=original5026';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
