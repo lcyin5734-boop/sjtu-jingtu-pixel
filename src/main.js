@@ -4,6 +4,7 @@ import {
   getAuthUser,
   isLoggedIn,
   openAccountModal,
+  openAdminManageModal,
   openAuthModal,
   restoreCloudSession,
   syncCloudProfile
@@ -316,6 +317,9 @@ const actions = {
   },
   openAccountModal() {
     openAccountModal({ actions, state });
+  },
+  openAdminManageModal() {
+    openAdminManageModal({ actions });
   },
   openBoardModal() {
     openModal('board', 'board', '#board');

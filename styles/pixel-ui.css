@@ -3898,22 +3898,100 @@ html, body {
 .wall-role-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  justify-content: center;
   flex: none;
   padding: 2px 7px;
-  border: 2px solid #8c4a00;
-  background: linear-gradient(180deg, #fff0a0 0%, #ffd43b 100%);
-  color: #5c2800;
-  font-size: 11.5px;
-  font-weight: 800;
-  line-height: 1.25;
-  border-radius: 3px;
-  box-shadow: 2px 2px 0 #c99748;
+  border: 2px solid #7d2e00;
+  background: linear-gradient(180deg, #ffe778 0%, #f5b922 100%);
+  color: #5c1f00;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 #fff8cc, 2px 2px 0 #7d2e00;
   white-space: nowrap;
 }
 .is-admin-author > .wall-author-row .wall-author-avatar {
   border-color: #8c4a00;
   box-shadow: 2px 2px 0 #d4a13c;
+}
+
+/* 主管理员任免中心弹窗 */
+.admin-mgr-shell {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-mgr-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-mgr-bar .px-input {
+  flex: 1;
+}
+.admin-mgr-summary {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #4a5568;
+}
+.admin-mgr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.admin-mgr-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 2px solid #24344c;
+  background: #fffdf5;
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 #c6bc9e;
+}
+.admin-mgr-avatar {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 2px solid #182338;
+  background: #edf6ff;
+  image-rendering: pixelated;
+}
+.admin-mgr-info {
+  flex: 1;
+  min-width: 0;
+}
+.admin-mgr-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.admin-mgr-action {
+  flex: none;
+}
+.admin-mgr-locked {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #8c4a00;
+  padding: 4px 8px;
+  border: 2px dashed #c99748;
+  background: #fff8dc;
+  border-radius: 3px;
+}
+.admin-mgr-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: #6c6048;
+  font-size: 13px;
+  border: 2px dashed #c2b495;
+  background: #faf5e1;
 }
 .wall-pin-pill {
   padding: 1px 7px;

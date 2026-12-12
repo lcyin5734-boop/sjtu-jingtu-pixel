@@ -149,15 +149,18 @@ async function verifyToken(env, token) {
 }
 
 function publicUser(record) {
+  const isSuperAdmin = record.username === ADMIN_USERNAME;
   return {
     username: record.username,
-    role: record.username === ADMIN_USERNAME ? 'admin' : (record.role === 'admin' ? 'admin' : 'user'),
+    role: isSuperAdmin ? 'admin' : (record.role === 'admin' ? 'admin' : 'user'),
+    isSuperAdmin,
     nickname: record.nickname,
     avatar: record.avatar,
     avatarMode: VALID_AVATAR_MODES.has(record.avatarMode) ? record.avatarMode : 'sync',
     avatarPreset: isValidAvatarPreset(record.avatarPreset) ? record.avatarPreset : 'hero:knight',
     heroSkin: VALID_HERO_SKINS.has(record.heroSkin) ? record.heroSkin : 'knight',
-    petSkin: VALID_PET_SKINS.has(record.petSkin) ? record.petSkin : 'tabby'
+    petSkin: VALID_PET_SKINS.has(record.petSkin) ? record.petSkin : 'tabby',
+    createdAt: record.createdAt || ''
   };
 }
 
@@ -167,10 +170,12 @@ function decodeUserIssue(issue) {
   const p = parseBody(issue, PREFIX_USER);
   if (!p || !isValidUsername(p.username) || !isValidNickname(p.nickname) || !isValidAvatar(p.avatar)) return null;
   const username = p.username.trim().toLowerCase();
+  const isSuperAdmin = username === ADMIN_USERNAME;
   return {
     issueNumber: issue.number,
     username,
-    role: username === ADMIN_USERNAME ? 'admin' : 'user',
+    role: isSuperAdmin ? 'admin' : (p.role === 'admin' ? 'admin' : 'user'),
+    isSuperAdmin,
     nickname: p.nickname.trim(),
     avatar: p.avatar,
     avatarMode: VALID_AVATAR_MODES.has(p.avatarMode) ? p.avatarMode : 'sync',
@@ -341,7 +346,7 @@ export default {
       const body = PREFIX_USER + JSON.stringify({
         v: 1,
         username: record.username,
-        role: record.username === ADMIN_USERNAME ? 'admin' : 'user',
+        role: record.username === ADMIN_USERNAME ? 'admin' : (record.role === 'admin' ? 'admin' : 'user'),
         nickname: record.nickname,
         avatar: record.avatar,
         avatarMode: record.avatarMode,
@@ -373,7 +378,7 @@ export default {
             const p = parseBody(issue, PREFIX_POST);
             if (!p || typeof p.author !== 'string') continue;
             if (p.author.trim().toLowerCase() !== user.username) continue;
-            if (p.nickname === user.nickname && p.avatar === user.avatar) continue;
+            if (p.nickname === user.nickname && p.avatar === user.avatar && p.authorRole === user.role) continue;
             const nextBody = PREFIX_POST + JSON.stringify({
               ...p,
               nickname: user.nickname,
@@ -596,14 +601,66 @@ export default {
         return reply({ user: publicUser(user) }, 200);
       }
 
-      // ==================== 2. 管理员置顶 / 删除接口 ====================
+      // ==================== 2. 主管理员任免管理员接口 ====================
+      if (pathname === '/admin/users' && req.method === 'GET') {
+        const session = await getAuthSession();
+        if (!session) return reply({ error: '请先登录主管理员账号' }, 401);
+        if (session.username !== ADMIN_USERNAME) return reply({ error: '仅主管理员可查看和任免管理员' }, 403);
+
+        const usersMap = await loadUsersMap(true);
+        const users = [...usersMap.values()]
+          .map((u) => publicUser(u))
+          .sort((a, b) => {
+            if (a.isSuperAdmin !== b.isSuperAdmin) return a.isSuperAdmin ? -1 : 1;
+            if ((a.role === 'admin') !== (b.role === 'admin')) return a.role === 'admin' ? -1 : 1;
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          });
+        return reply({ users }, 200);
+      }
+
+      const roleMatch = pathname.match(/^\/admin\/users\/([a-zA-Z0-9_-]{3,24})\/role$/);
+      if (roleMatch && (req.method === 'POST' || req.method === 'PUT')) {
+        const guard = checkWriteGuards();
+        if (guard) return guard;
+        const session = await getAuthSession();
+        if (!session) return reply({ error: '请先登录主管理员账号' }, 401);
+        if (session.username !== ADMIN_USERNAME) return reply({ error: '仅主管理员可任免管理员' }, 403);
+
+        const targetUsername = roleMatch[1].toLowerCase();
+        if (targetUsername === ADMIN_USERNAME) {
+          return reply({ error: '主管理员权限不可变更' }, 400);
+        }
+
+        const body = await req.json().catch(() => null);
+        if (!body || !['admin', 'user'].includes(body.role)) {
+          return reply({ error: '无效的角色参数，仅支持 admin 或 user' }, 400);
+        }
+
+        const usersMap = await loadUsersMap(true);
+        const target = usersMap.get(targetUsername);
+        if (!target) return reply({ error: '目标账号不存在' }, 404);
+
+        target.role = body.role;
+        target.updatedAt = new Date().toISOString();
+        await saveUserIssue(target, target.issueNumber);
+        await invalidateFeedCaches();
+        usersMap.set(target.username, target);
+        await writeUsersCache(usersMap);
+        ctx.waitUntil(backfillAuthorPosts(target));
+        return reply({ user: publicUser(target) }, 200);
+      }
+
+      // ==================== 3. 管理员置顶 / 删除接口（实时核验云端角色） ====================
       const pinMatch = pathname.match(/^\/posts\/([1-9]\d{0,8})\/pin$/);
       if (pinMatch && req.method === 'POST') {
         const guard = checkWriteGuards();
         if (guard) return guard;
         const session = await getAuthSession();
         if (!session) return reply({ error: '请先登录管理员账号' }, 401);
-        if (session.role !== 'admin') return reply({ error: '仅管理员可执行置顶操作' }, 403);
+        const resolved = await resolveSessionUser(session, false);
+        if (!resolved || resolved.user.role !== 'admin') {
+          return reply({ error: '仅管理员可执行置顶操作' }, 403);
+        }
 
         const id = pinMatch[1];
         const body = await req.json().catch(() => null);
@@ -626,7 +683,10 @@ export default {
         if (guard) return guard;
         const session = await getAuthSession();
         if (!session) return reply({ error: '请先登录管理员账号' }, 401);
-        if (session.role !== 'admin') return reply({ error: '仅管理员可删除帖子' }, 403);
+        const resolved = await resolveSessionUser(session, false);
+        if (!resolved || resolved.user.role !== 'admin') {
+          return reply({ error: '仅管理员可删除帖子' }, 403);
+        }
 
         const id = deleteMatch[1];
         const issue = (await ghGet(`/${id}`)).rows;

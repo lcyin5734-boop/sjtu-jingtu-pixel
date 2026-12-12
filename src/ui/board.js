@@ -5,7 +5,8 @@ import {
   friendlyError,
   getAuthUser,
   isAdmin,
-  isLoggedIn
+  isLoggedIn,
+  isSuperAdmin
 } from './auth.js?v=20261212f';
 import { drawHudAvatar } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
@@ -82,7 +83,7 @@ function applyIdentity(row, p) {
 const authorMarkup = (isPost) => `
   <div class="wall-line wall-author-row">
     <img class="wall-author-avatar" alt="">
-    <span class="wall-role-pill" hidden>👑 管理员</span>
+    <span class="wall-role-pill" hidden>管理员</span>
     <div class="wall-author-meta">
       <strong class="wall-author-name"></strong>
       ${isPost ? '<span class="wall-pin-pill" hidden>📌 置顶</span>' : ''}
@@ -97,7 +98,8 @@ export function renderBoard(root, prefs, actions = {}) {
     <div class="wall-editor section-card"></div>
     <div class="wall-line wall-heading">
       <b>${icon('flag')} 营地动态</b>
-      <span class="wall-admin-indicator" hidden>👑 管理员模式</span>
+      <span class="wall-admin-indicator" hidden>管理员模式</span>
+      <button type="button" class="px-btn px-btn-sm px-btn-amber wall-manage-admins" hidden>🛡 任免管理员</button>
       <span class="wall-heading-rule"></span>
       <button type="button" class="px-btn wall-refresh">${icon('refresh')} 刷新</button>
     </div>
@@ -114,6 +116,7 @@ export function renderBoard(root, prefs, actions = {}) {
   const refresh = find('.wall-refresh');
   const stateEl = find('.wall-state');
   const adminBadge = find('.wall-admin-indicator');
+  const manageAdminsBtn = find('.wall-manage-admins');
 
   const cards = new Map();
   let disposed = false;
@@ -124,8 +127,13 @@ export function renderBoard(root, prefs, actions = {}) {
     if (e.target.closest('button')) sfx.playClick();
   });
 
+  manageAdminsBtn?.addEventListener('click', () => {
+    actions.openAdminManageModal?.();
+  });
+
   function syncAdminHeader() {
     if (adminBadge) adminBadge.hidden = !isAdmin();
+    if (manageAdminsBtn) manageAdminsBtn.hidden = !isSuperAdmin();
   }
 
   function renderComposer(host, postId, done) {
@@ -167,7 +175,7 @@ export function renderBoard(root, prefs, actions = {}) {
     host.innerHTML = `<form>
       <div class="wall-line">
         <canvas width="48" height="48"></canvas>
-        ${user.role === 'admin' ? '<span class="wall-role-pill">👑 管理员</span>' : ''}
+        ${user.role === 'admin' ? '<span class="wall-role-pill">管理员</span>' : ''}
         <div class="wall-editor-identity">
           <div class="wall-editor-name-line">
             <strong>${escapeHtml(nickname)}</strong>

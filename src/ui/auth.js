@@ -58,6 +58,10 @@ export function isAdmin() {
   return isLoggedIn() && cachedUser?.role === 'admin';
 }
 
+export function isSuperAdmin() {
+  return isLoggedIn() && (cachedUser?.isSuperAdmin === true || cachedUser?.username === 'seanluo0813');
+}
+
 export function setSession(token, user) {
   cachedToken = token || '';
   cachedUser = user || null;
@@ -102,7 +106,7 @@ export async function apiRequest(path, { method = 'GET', body = undefined, auth 
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 404 && (path.startsWith('/auth/') || path === '/profile' || path.endsWith('/pin'))) {
+    if (res.status === 404 && (path.startsWith('/auth/') || path.startsWith('/admin/') || path === '/profile' || path.endsWith('/pin'))) {
       throw Object.assign(
         new Error('云端认证接口尚未启用：请先将新版 board-worker.mjs 部署至 Cloudflare Worker。'),
         { status: 404, code: 'WORKER_OUTDATED' }
@@ -486,9 +490,12 @@ export function openAccountModal({ actions, state } = {}) {
     openAuthModal({ actions, state, mode: 'login' });
     return;
   }
-  const adminBadge = user.role === 'admin'
-    ? '<span class="auth-role-badge is-admin">👑 管理员</span>'
-    : '<span class="auth-role-badge">🎒 营地探索者</span>';
+  const superAdmin = isSuperAdmin();
+  const adminBadge = superAdmin
+    ? '<span class="auth-role-badge is-admin">👑 主管理员</span>'
+    : user.role === 'admin'
+      ? '<span class="auth-role-badge is-admin">管理员</span>'
+      : '<span class="auth-role-badge">🎒 营地探索者</span>';
 
   actions.openSubModal({
     icon: user.role === 'admin' ? '👑' : '🪪',
@@ -509,18 +516,22 @@ export function openAccountModal({ actions, state } = {}) {
         </div>
         ${user.role === 'admin' ? `
           <div class="auth-admin-tip">
-            👑 当前已启用管理员权限：可在「营地留言墙」对任意帖子执行<strong>置顶 / 取消置顶</strong>与<strong>删除</strong>操作。
+            👑 当前已启用${superAdmin ? '<strong>主管理员</strong>' : '<strong>管理员</strong>'}权限：可在「营地留言墙」对任意帖子执行<strong>置顶 / 取消置顶</strong>与<strong>删除</strong>操作${superAdmin ? '，并可<strong>任免其他账号成为管理员</strong>' : ''}。
           </div>
         ` : ''}
         <div class="auth-account-actions">
+          ${superAdmin ? '<button id="acctManageAdminsBtn" type="button" class="px-btn px-btn-amber">🛡 任免管理员</button>' : ''}
           <button id="acctEditProfileBtn" type="button" class="px-btn px-btn-blue">🎨 修改头像与昵称</button>
-          <button id="acctGoBoardBtn" type="button" class="px-btn px-btn-amber">📌 前往留言墙</button>
+          <button id="acctGoBoardBtn" type="button" class="px-btn">📌 前往留言墙</button>
           <button id="acctLogoutBtn" type="button" class="px-btn px-btn-danger">🚪 退出登录</button>
         </div>
       </div>
     `,
     onMount: (body) => {
       drawHudAvatar(body.querySelector('#accountModalAvatar'), state.prefs);
+      body.querySelector('#acctManageAdminsBtn')?.addEventListener('click', () => {
+        openAdminManageModal({ actions });
+      });
       body.querySelector('#acctEditProfileBtn')?.addEventListener('click', () => {
         actions.closeSubModal?.();
         actions.openCustomizeTab?.();
@@ -535,6 +546,161 @@ export function openAccountModal({ actions, state } = {}) {
         actions.closeSubModal?.();
         actions.showToast('已退出登录');
       });
+    }
+  });
+}
+
+/**
+ * 主管理员专属：任免其他注册账号成为或取消管理员
+ */
+export function openAdminManageModal({ actions } = {}) {
+  if (!isSuperAdmin()) {
+    actions.showToast?.('仅主管理员可执行管理员任免');
+    return;
+  }
+
+  let allUsers = [];
+  let keyword = '';
+
+  const renderRows = (body) => {
+    const listEl = body.querySelector('#adminMgrList');
+    const summaryEl = body.querySelector('#adminMgrSummary');
+    if (!listEl) return;
+
+    const kw = keyword.trim().toLowerCase();
+    const filtered = allUsers.filter((u) => {
+      if (!kw) return true;
+      return `${u.username} ${u.nickname}`.toLowerCase().includes(kw);
+    });
+
+    const adminCount = allUsers.filter((u) => u.role === 'admin').length;
+    if (summaryEl) summaryEl.textContent = `共 ${allUsers.length} 个云端账号 · 管理员 ${adminCount} 人`;
+
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="admin-mgr-empty">暂无匹配的注册账号</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((u) => {
+        const isSuper = Boolean(u.isSuperAdmin || u.username === 'seanluo0813');
+        const isAdm = u.role === 'admin';
+        const badge = isSuper
+          ? '<span class="auth-role-badge is-admin">主管理员</span>'
+          : isAdm
+            ? '<span class="wall-role-pill">管理员</span>'
+            : '<span class="auth-role-badge">普通成员</span>';
+
+        const actionBtn = isSuper
+          ? '<span class="admin-mgr-locked">固定主管理员</span>'
+          : isAdm
+            ? `<button type="button" class="px-btn px-btn-sm px-btn-danger" data-set-role="${escapeHtml(u.username)}" data-next-role="user">罢免管理员</button>`
+            : `<button type="button" class="px-btn px-btn-sm px-btn-amber" data-set-role="${escapeHtml(u.username)}" data-next-role="admin">设为管理员</button>`;
+
+        return `
+          <div class="admin-mgr-row">
+            <img class="admin-mgr-avatar" src="${escapeHtml(u.avatar)}" alt="" />
+            <div class="admin-mgr-info">
+              <div class="admin-mgr-name-line">
+                ${badge}
+                <strong>${escapeHtml(u.nickname)}</strong>
+                <span class="wall-user-handle">@${escapeHtml(u.username)}</span>
+              </div>
+            </div>
+            <div class="admin-mgr-action">${actionBtn}</div>
+          </div>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('[data-set-role]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = btn.dataset.setRole;
+        const nextRole = btn.dataset.nextRole;
+        const statusEl = body.querySelector('#adminMgrStatus');
+        btn.disabled = true;
+        btn.textContent = '同步中…';
+        if (statusEl) statusEl.textContent = '';
+        try {
+          const res = await apiRequest(`/admin/users/${encodeURIComponent(target)}/role`, {
+            method: 'POST',
+            auth: true,
+            body: { role: nextRole }
+          });
+          const updated = res.user;
+          allUsers = allUsers.map((u) => (u.username === updated.username ? { ...u, ...updated } : u));
+          allUsers.sort((a, b) => {
+            if (Boolean(a.isSuperAdmin) !== Boolean(b.isSuperAdmin)) return a.isSuperAdmin ? -1 : 1;
+            if ((a.role === 'admin') !== (b.role === 'admin')) return a.role === 'admin' ? -1 : 1;
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          });
+          sfx.playCoin();
+          window.dispatchEvent(new CustomEvent('jingtu:profile-synced', { detail: { user: updated } }));
+          actions.showToast?.(
+            nextRole === 'admin'
+              ? `已任命 @${updated.username} 为管理员`
+              : `已罢免 @${updated.username} 的管理员权限`
+          );
+          renderRows(body);
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = friendlyError(err);
+            statusEl.classList.add('is-error');
+          }
+          btn.disabled = false;
+          btn.textContent = nextRole === 'admin' ? '设为管理员' : '罢免管理员';
+        }
+      });
+    });
+  };
+
+  actions.openSubModal({
+    icon: '🛡',
+    subtitle: 'SUPER ADMIN · 管理员任免中心',
+    title: '任免营地管理员',
+    html: `
+      <div class="admin-mgr-shell">
+        <div class="admin-mgr-bar">
+          <input id="adminMgrSearch" class="px-input" type="search" placeholder="搜索账号或昵称…" />
+          <button id="adminMgrRefresh" type="button" class="px-btn px-btn-sm">↻ 刷新列表</button>
+        </div>
+        <div id="adminMgrSummary" class="admin-mgr-summary">正在从 GitHub 云端加载账号列表…</div>
+        <div id="adminMgrStatus" class="auth-form-status" role="status"></div>
+        <div id="adminMgrList" class="admin-mgr-list"></div>
+      </div>
+    `,
+    onMount: (body) => {
+      const searchEl = body.querySelector('#adminMgrSearch');
+      const refreshBtn = body.querySelector('#adminMgrRefresh');
+      const statusEl = body.querySelector('#adminMgrStatus');
+      const loadUsers = async () => {
+        if (refreshBtn) refreshBtn.disabled = true;
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.classList.remove('is-error');
+        }
+        try {
+          const res = await apiRequest('/admin/users', { method: 'GET', auth: true });
+          allUsers = res.users || [];
+          renderRows(body);
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = friendlyError(err);
+            statusEl.classList.add('is-error');
+          }
+        } finally {
+          if (refreshBtn) refreshBtn.disabled = false;
+        }
+      };
+      searchEl?.addEventListener('input', () => {
+        keyword = searchEl.value || '';
+        renderRows(body);
+      });
+      refreshBtn?.addEventListener('click', () => {
+        sfx.playClick();
+        loadUsers();
+      });
+      loadUsers();
     }
   });
 }
