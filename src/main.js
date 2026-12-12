@@ -1,10 +1,10 @@
-import { renderBoard } from './ui/board.js';
+import { renderBoard } from './ui/board.js?v=20261212d';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
-import { MarioLoader } from './engine/marioLoader.js?v=20261212c';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261212c';
-import { drawHudAvatar } from './ui/charts.js?v=20261212c';
+import { MarioLoader } from './engine/marioLoader.js?v=20261212d';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261212d';
+import { drawHudAvatar } from './ui/charts.js?v=20261212d';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261211a';
 import {
   renderAnalysisView,
@@ -13,19 +13,19 @@ import {
   renderLearningMatchView,
   renderParticipationView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=20261212c';
+} from './ui/skillAndSjtuViews.js?v=20261212d';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261212c';
+} from './ui/personalViews.js?v=20261212d';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
   upgradePixelSelects
-} from './ui/pixelSelect.js?v=20261212c';
+} from './ui/pixelSelect.js?v=20261212d';
 
 const STORAGE_SAVED = 'jingtu_pixel_saved_v1';
 const STORAGE_CHECKS = 'jingtu_pixel_checks_v1';
@@ -355,8 +355,8 @@ const MODAL_CONFIGS = {
     ]
   },
   board: {
-    icon: '📌', title: '营地留言板',
-    tabs: [{ id: 'board', label: '全站留言', hash: '#board' }]
+    icon: '📌', title: '营地留言墙',
+    tabs: [{ id: 'board', label: '全站动态', hash: '#board' }]
   },
   sjtu: {
     icon: '🏆',
