@@ -1,10 +1,9 @@
-import { renderBoard } from './ui/board.js?v=20261212d';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
-import { MarioLoader } from './engine/marioLoader.js?v=20261212d';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261212d';
-import { drawHudAvatar } from './ui/charts.js?v=20261212d';
+import { MarioLoader } from './engine/marioLoader.js?v=20261211c';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261211c';
+import { drawHudAvatar } from './ui/charts.js?v=20261211c';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261211a';
 import {
   renderAnalysisView,
@@ -13,19 +12,19 @@ import {
   renderLearningMatchView,
   renderParticipationView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=20261212d';
+} from './ui/skillAndSjtuViews.js';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261212d';
+} from './ui/personalViews.js?v=20261211c';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
   upgradePixelSelects
-} from './ui/pixelSelect.js?v=20261212d';
+} from './ui/pixelSelect.js?v=20261211b';
 
 const STORAGE_SAVED = 'jingtu_pixel_saved_v1';
 const STORAGE_CHECKS = 'jingtu_pixel_checks_v1';
@@ -354,14 +353,10 @@ const MODAL_CONFIGS = {
       { id: 'gradeRoutes', label: '🎓 年级备赛路线', hash: '#gradeRoutes' }
     ]
   },
-  board: {
-    icon: '📌', title: '营地留言墙',
-    tabs: [{ id: 'board', label: '全站动态', hash: '#board' }]
-  },
   sjtu: {
-    icon: '🏆',
-    subtitle: 'HONORS · 荣誉奖杯柜',
-    title: '荣誉奖杯柜 · 交大参考与全国成绩',
+    icon: '📌',
+    subtitle: 'SJTU BULLETIN · 交大参考留言板',
+    title: '交大参赛参考与全国成绩档案',
     tabs: [
       { id: 'sjtuGuide', label: '🏛 交大参赛参考', hash: '#sjtuGuide' },
       { id: 'participation', label: '🏆 全国成绩核查', hash: '#participation' }
@@ -404,10 +399,7 @@ function openModal(group, tab, explicitHash) {
   modalTitle.focus();
 }
 
-let stopBoard;
 function renderActiveModal() {
-  stopBoard?.();
-  stopBoard = null;
   if (!state.activeModal) return;
   const { group, tab } = state.activeModal;
   const cfg = MODAL_CONFIGS[group];
@@ -429,8 +421,7 @@ function renderActiveModal() {
   });
 
   modalBody.scrollTop = 0;
-  if (tab === 'board') stopBoard = renderBoard(modalBody, state.prefs);
-  else if (tab === 'explore') renderExploreView(modalBody, state, actions);
+  if (tab === 'explore') renderExploreView(modalBody, state, actions);
   else if (tab === 'calendar') renderCalendarView(modalBody, state, actions);
   else if (tab === 'learningMatch') renderLearningMatchView(modalBody, state, actions);
   else if (tab === 'analysis') renderAnalysisView(modalBody, state, actions);
@@ -447,8 +438,6 @@ function renderActiveModal() {
 function closeModal() {
   if (!state.activeModal) return;
   closeAllPixelSelects();
-  stopBoard?.();
-  stopBoard = null;
   state.activeModal = null;
   modalBackdrop.classList.add('hidden');
   syncDialogInertState();
@@ -494,7 +483,7 @@ function handleArriveHotspot(hotspot) {
   } else if (hotspot.id === 'skill-routes') {
     openModal('skill', 'gradeRoutes', '#gradeRoutes');
   } else if (hotspot.id === 'sjtu-board') {
-    openModal('board', 'board', '#board');
+    openModal('sjtu', 'sjtuGuide', '#sjtuGuide');
   } else if (hotspot.id === 'sjtu-results') {
     openModal('sjtu', 'participation', '#participation');
   }
@@ -520,8 +509,7 @@ function applyInitialHash() {
     '#learningMatch': ['skill-match', 'skill', 'learningMatch'],
     '#analysis': ['skill-analysis', 'skill', 'analysis'],
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
-    '#board': ['sjtu-board', 'board', 'board'],
-    '#sjtuGuide': ['sjtu-results', 'sjtu', 'sjtuGuide'],
+    '#sjtuGuide': ['sjtu-board', 'sjtu', 'sjtuGuide'],
     '#participation': ['sjtu-results', 'sjtu', 'participation'],
     '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']
