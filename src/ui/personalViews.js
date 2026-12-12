@@ -512,7 +512,7 @@ const TREASURE_GROUPS = [
   },
   {
     id: 'sjtu',
-    title: '东岗 · 交大参考',
+    title: '东岗 · 交流与荣誉',
     subtitle: '公告板与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
@@ -777,7 +777,7 @@ export function renderMinimapHtml(hotspots) {
               <g fill="#6b4a2d" opacity="0.42" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-weight="700">
                 <text x="23.4" y="12.2" font-size="0.88" letter-spacing="0.18">北岭 · 副本回廊</text>
                 <text x="4.7" y="15.2" font-size="0.78" letter-spacing="0.14" transform="rotate(-90 4.7 15.2)">西林 · 技能库</text>
-                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 参考区</text>
+                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 交流区</text>
                 <text x="23.8" y="18.9" font-size="0.72" letter-spacing="0.12">思源广场</text>
               </g>
 

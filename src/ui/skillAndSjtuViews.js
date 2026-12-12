@@ -1,4 +1,4 @@
-// 课程技能库 (#learningMatch / #analysis / #gradeRoutes)、交大参考留言板 (#sjtuGuide / #participation)、报名与赛程日历 (#calendar)
+// 课程技能库 (#learningMatch / #analysis / #gradeRoutes)、荣誉奖杯柜 (#sjtuGuide / #participation)、报名与赛程日历 (#calendar)
 
 import { CONTESTS_49, computeCourseMatches, computeCourseStats, getShanghaiTodayStr } from '../data/contests.js';
 import { COURSES_31, DIRECTIONS, DIRECTION_META, GRADE_ROUTES, GRADES, MATCH_EXPERIENCES, MATCH_GOALS } from '../data/courses.js';
@@ -68,7 +68,7 @@ export function renderLearningMatchView(container, state, actions) {
               <button type="button" class="pill pill-btn ${m.goals.includes(g.id) ? 'active' : ''}" data-toggle-goal="${g.id}" title="${g.tip}">${g.label}</button>
             `).join('')}
           </div>
-          ${m.goals.includes('保研加分') ? '<div style="margin-top:6px;font-size:11.5px;color:#a71930;">💡 已选保研加分：可前往东侧「交大参考留言板」查阅 2027 届推免办法。</div>' : ''}
+          ${m.goals.includes('保研加分') ? '<div style="margin-top:6px;font-size:11.5px;color:#a71930;">💡 已选保研加分：可前往东侧「荣誉奖杯柜」查阅 2027 届推免办法。</div>' : ''}
         </div>
         <div>
           <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:#4a5568;">参赛经验（单选）</div>
@@ -921,7 +921,7 @@ export function renderCalendarView(container, state, actions) {
   bindCommonCardEvents(container, state, actions, () => renderCalendarView(container, state, actions));
 }
 
-// ==================== 5. 交大参考留言板：Tab 1 交大参赛参考 (#sjtuGuide) ====================
+// ==================== 5. 荣誉奖杯柜：Tab 1 交大参赛参考 (#sjtuGuide) ====================
 export function renderSjtuGuideView(container, state, actions) {
   const years = ['全部年份', 2026, 2025, 2024, 2023, 2021];
   const selYear = state.sjtuYear;
@@ -1004,7 +1004,7 @@ export function renderSjtuGuideView(container, state, actions) {
   bindCommonCardEvents(container, state, actions, () => renderSjtuGuideView(container, state, actions));
 }
 
-// ==================== 6. 交大参考留言板：Tab 2 全国竞赛成绩核查 (#participation) ====================
+// ==================== 6. 荣誉奖杯柜：Tab 2 全国竞赛成绩核查 (#participation) ====================
 export function renderParticipationView(container, state, actions) {
   const kw = (state.participationQuery || '').trim().toLowerCase();
   const list = CONTESTS_49.filter(c => !kw || `${c.name} ${c.dir} ${c.resultStatus} ${c.sjtuAwardSummary}`.toLowerCase().includes(kw));
