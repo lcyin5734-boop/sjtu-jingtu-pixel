@@ -139,7 +139,7 @@ function roadField(grid, x, y) {
     .048 * Math.sin(x * .073 + y * .044) + .025 * Math.sin(y * .21 - x * .15);
 }
 
-export function drawTerrain(c, grid, landmarks = []) {
+export function drawTerrain(c, grid) {
   let sheet = groundCache.get(grid);
   if (!sheet) {
     const cols = grid[0].length, rows = grid.length;
@@ -156,154 +156,134 @@ export function drawTerrain(c, grid, landmarks = []) {
         const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE) +
           0.35 * Math.sin(x * .031 + y * .027);
         let color;
-        if (r > .51) color = swath > 1.5 ? '#eeb875' : swath < -1.45 ? '#d59a5c' : '#dfa869';
+        if (r > .51) color = swath > 1.5 ? '#d4a365' : swath < -1.45 ? '#c59250' : '#c89655';
         else if (r > .47) color = '#ba8646';
         else if (r > .445) color = '#9c6c34';
         else if (r > .415) color = '#7c9d42';
-        else if (edgeDist < 2.9) color = swath > 0.6 ? '#397949' : '#306344';
-        else if (edgeDist < 4.2) color = swath > 0.8 ? '#579444' : '#498744';
-        else color = swath > 1.1 ? '#94c856' : swath < -.95 ? '#69a643' : '#80b949';
+        else if (edgeDist < 2.9) color = swath > 0.6 ? '#548234' : '#47722c';
+        else if (edgeDist < 4.2) color = swath > 0.8 ? '#6a9d3a' : '#5e9034';
+        else color = swath > 1.1 ? '#85bc44' : swath < -.95 ? '#76ad38' : '#7db43e';
         rect(g, x, y, 2, 2, color);
       }
     }
-    // 道路边石与草地共用两像素网格，纹理只在地表缓存生成时绘制。
-    g.save();
-    g.scale(2,2);
-    const r=(x,y,w,h,color)=>rect(g,x,y,w,h,color);
-    for(let y=2;y<height/2-2;y+=4){
-      for(let x=2;x<width/2-3;x+=6){
-        const f=roadField(grid,x*2,y*2);
-        if(f<.31||f>.58||rand()<.19)continue;
-        const k=rand()<.55?'#dfb475':'#cca16a';
-        r(x-2,y-1,5,3,'#825339');r(x-1,y-2,3,1,'#825339');
-        r(x-2,y-1,4,2,k);r(x-1,y-1,3,1,'#ffe0a0');
-      }
-    }
-    for(let i=0;i<width*height/270;i++){
-      const x=Math.floor(rand()*width/2),y=Math.floor(rand()*height/2);
-      const f=roadField(grid,2*x,2*y), d=rand();
-      if(f>.62){
-        if(d<.13){
-          const w=5+Math.floor(rand()*6);
-          r(x,y,w,3,'#b67848');r(x,y-1,w-1,3,'#e5b270');r(x+1,y-1,w-3,1,'#f7cd8a');
-        }else r(x,y,2+Math.floor(rand()*3),1,d<.6?'#eebe7d':'#bf834d');
-      }else if(f<.28){
-        if(d<.27){
-          r(x-2,y,5,1,'#568438');r(x-2,y-1,1,1,'#426e37');
-          r(x,y-2,1,3,'#528b3b');r(x+2,y-1,1,1,'#57883a');
-          r(x,y-3,1,1,'#c5df60');r(x+2,y-2,1,1,'#a8d558');
-        }else if(d<.31){
-          const petals=['#fffad0','#ffd455','#ff9b73','#fce2ed'][Math.floor(rand()*4)];
-          for(const [a,b] of [[0,0],[4,Math.floor(rand()*7)-3],[-4,Math.floor(rand()*7)-3]]){
-            r(x+a,y+b,1,3,'#386839');r(x+a-1,y+b+2,3,1,'#609432');
-            r(x+a-1,y+b-1,3,1,petals);r(x+a,y+b-2,1,3,petals);r(x+a,y+b-1,1,1,'#dc7f33');
-          }
-        }else if(d<.37){
-          r(x-2,y,5,2,'#568440');r(x-1,y-1,3,2,'#739b41');r(x-1,y-1,2,1,'#abcf5a');
-        }else r(x,y,2,1,d<.7?'#9dc954':'#71a944');
-      }
-    }
-    // 石阶只铺在地表，不改变寻路与建筑碰撞。
-    for(const h of landmarks){
-      if(h.category!=='dungeon' && h.id!=='sjtu-guide')continue;
-      const cx=h.x/2, cy=h.y/2, main=h.id==='portal-all';
-      const n=main?7:3;
-      for(let step=0;step<n;step++){
-        const w=(main?20:12)+Math.floor(step/2), y=cy+step*5;
-        r(cx-w,y,w*2,5,'#69453a');
-        r(cx-w+1,y,w*2-2,4,'#bf8d68');
-        r(cx-w+1,y,w*2-2,1,'#ffe1a6');
-        r(cx+(step%2?4:-5),y,1,4,'#966348');
-        for(const side of [-1,1]){
-          const a=cx+side*w-1;
-          r(a,y,3,5,'#503549');r(a,y+1,3,3,h.color);r(a,y+1,2,1,'#ffe3a1');
+    for (let i = 0; i < width * height / 118; i++) {
+      const x = Math.floor(rand() * width), y = Math.floor(rand() * height);
+      const field = roadField(grid, x, y), detail = rand();
+      const edgeDist = Math.min(x / TILE, (width - x) / TILE, y / TILE, (height - y) / TILE);
+      if (field > .47) {
+        if (detail < .16) {
+          // 冒险泥土路嵌入式鹅卵石（带深棕像素底边与暖沙高光）
+          rect(g, x, y, 5, 3, '#7b552c');
+          rect(g, x + 1, y, 3, 2, '#c8a87e');
+          rect(g, x + 1, y, 2, 1, '#ead5b4');
+        } else if (detail < .34) {
+          // 踩踏泥土车辙细纹与暖土高光
+          rect(g, x, y, 4 + Math.floor(rand() * 4), 2, '#b48042');
+          rect(g, x + 1, y - 1, 3, 1, '#dfb070');
+        } else if (detail < .74) {
+          rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#d9a968');
         }
-      }
+      } else if (field > .395) {
+        // 路缘泥草交界碎石与小草簇（自然冒险小径收边）
+        rect(g, x, y, 4, 2, '#7d592d');
+        rect(g, x, y, 2, 1, '#cfa361');
+        if (detail < .28) rect(g, x + 2, y - 1, 2, 2, '#6c9d3c');
+      } else if (edgeDist < 3.6) {
+        if (detail < .35) tuft(g, x, y, '#385c27', '#68993b');
+        else if (detail < .52) {
+          oval(g, x, y, 5, 3, '#2f5025');
+          oval(g, x - 1, y - 1, 4, 2, '#477631');
+          rect(g, x - 2, y - 2, 3, 1, '#6ea142');
+        }
+      } else if (detail < .14) tuft(g, x, y, '#689c38', '#a1c958');
+      else if (detail < .18) {
+        rect(g, x - 2, y - 1, 2, 2, '#699e3b');
+        rect(g, x, y - 3, 2, 2, '#98c255');
+        rect(g, x + 2, y - 1, 2, 2, '#81ba48');
+        rect(g, x, y, 1, 2, '#699e3b');
+      } else if (detail < .205) {
+        const color = ['#fff4c5', '#ffdc78', '#fab897', '#dcd2ff'][Math.floor(rand() * 4)];
+        flower(g, x, y, color);
+        flower(g, x + 7, y - 3, color);
+      } else if (detail < .7) rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#8bbd4b');
     }
-    g.restore();
     groundCache.set(grid, sheet);
   }
-  c.drawImage(sheet,0,0);
+  c.drawImage(sheet, 0, 0);
 }
 
-// 从树根向上逐层画枝叶，保留每棵树的固定变体。
-export function drawTree(c,x,y,kind='pine',seed=0){
-  const v=Math.abs(Math.trunc(seed))%8;
-  stamp(c,kind+':'+v,x,y,100,108,50,98,g=>{
-    g.scale(2,2);
-    if(v%2)g.scale(-1,1);
-    const r=(a,b,w,h,k)=>rect(g,a,b,w,h,k), rand=random(v+39);
-    const ink='#392b32', h=v%3;
-    r(-15,-3,30,5,'#25482666');r(-10,2,19,2,'#25482644');
-    r(-4,-26,8,26,ink);r(-3,-24,5,23,'#865035');r(-3,-21,2,19,'#d3813a');
-    for(const s of [-1,1]){
-      for(let j=0;j<5;j++){
-        r(s*(j+2)-1,j-5,4,2,ink);r(s*(j+2),j-5,2,1,'#a06031');
-        r(s*(j+3)-1,-13-j,3,4,ink);r(s*(j+3),-13-j,1,3,'#c88143');
-      }
-    }
-    for(let k=0;k<8;k++){
-      const a=Math.floor(rand()*20)-10,b=Math.floor(rand()*3)-2;
-      r(a,b,3,2,'#365532');r(a,b-1,2,2,'#568037');
-      r(a,b-1,1,1,kind==='pine'?'#88b946':'#e7ad37');
-    }
-    if(kind==='pine'){
-      const green=v%3===0?['#173b36','#205748','#327753','#53a951','#9ac952']:['#203d34','#275c39','#408342','#6aa83d','#b5d852'];
-      for(let layer=0;layer<3;layer++){
-        const base=-7-layer*9, w=17-layer*3-h, height=17+h;
-        for(let a=-w;a<=w;a++){
-          const t=Math.abs(a)/w;
-          const top=base-height+Math.floor(t*(height-4));
-          const bottom=base-Math.floor(t*3)-Math.abs((a+30)%6-3);
-          r(a,top,1,bottom-top+1,green[0]);
-          if(Math.abs(a)>=w-1)continue;
-          for(let b=top+1;b<bottom;b++){
-            const light=(b-top)/(bottom-top)+a*.018+Math.sin(a*1.2)*.09;
-            r(a,b,1,1,green[light<.17?4:light<.42?3:light<.74?2:1]);
-          }
-        }
-      }
-    }else{
-      const colors=['#58362a','#a55627','#d88126','#f5ad29','#ffd54c','#fff18b'];
-      for(const [cx,cy,rad] of [[0,-23,15],[-10,-23,10],[11,-25,10],[6,-31,10],[-5,-33,11+h],[0,-26,9]]){
-        const phase=rand()*6;
-        for(let j=-rad;j<=rad;j++){
-          for(let i=-rad;i<=rad;i++){
-            const d=Math.hypot(i,j*1.12)+.65*Math.sin(i*.8+j*.6+phase)+.7*Math.cos(j*1.2);
-            if(d>rad)continue;
-            const l=(i*.4+j*.9+d*.52)/rad+Math.floor(rand()*3)*.07;
-            const k=d>rad-1?0:l>1.14?1:l>.87?2:l>.55?3:l>.05?4:5;
-            r(cx+i,cy+j,1,1,colors[k]);
-          }
-        }
-      }
-    }
-  });
+function pineTier(c, x, y, w, h, rand, colors) {
+  const [dark, mid, light, sun] = colors;
+  const silhouette = [[x, y - h], [x + 4, y - h + 6]];
+  for (let k = 1; k <= 4; k++) {
+    const right = x + Math.round(w * k / 4), low = y - h + Math.round(h * k / 4);
+    silhouette.push([right - 2, low - 1], [right + 1, low + 2], [right - 6, low + 1]);
+  }
+  silhouette.push([x + 5, y + 5], [x - 3, y + 4], [x - 10, y + 6], [x - w, y + 1]);
+  for (let k = 3; k > 0; k--) {
+    const left = x - Math.round(w * k / 4), low = y - h + Math.round(h * k / 4);
+    silhouette.push([left + 2, low], [left - 2, low], [left + 3, low - 5]);
+  }
+  poly(c, silhouette, '#314732');
+  poly(c, silhouette.map(([a,b]) => [x + (a - x) * .95, b - (b > y - h + 2 ? 2 : -1)]), dark);
+  poly(c, [[x, y-h+2],[x+3,y-h+10],[x+3,y-6],[x+8,y-1],[x-1,y-3],[x-6,y+1],[x-8,y-2],[x-w+4,y]], mid);
+  for (let i = 0; i < 16; i++) {
+    const depth = .23 + .72 * rand(), spread = (rand() * 1.65 - .95) * depth;
+    const px = x + Math.round(spread * w), py = Math.round(y - h + depth * h);
+    const length = 2 + Math.floor(rand() * 5);
+    line(c, px, py, px - length, py + 2, spread < .24 ? light : mid, 2);
+    if (spread < -.03 && i % 3 === 0) rect(c, px - length, py + 1, 3, 1, sun);
+  }
 }
 
-export function stampPlaza(c,x,y){
-  stamp(c,'plaza',x,y,184,116,92,58,g=>{
-    const rand=random(1896);
-    for(let j=-26;j<=26;j+=.5){
-      for(let i=-44;i<=44;i+=.5){
-        const v=j*1.66,d=Math.hypot(i,v),a=Math.atan2(v,i);
-        if(d>43)continue;
-        const spoke=Math.abs(Math.sin(12*a))<.052;
-        const tile=(Math.floor((i+48+Math.floor((j+30)/5)*5)/11)+Math.floor((j+30)/5))%3;
-        let k=['#efc58a','#f4d299','#eac089'][Math.abs(tile)];
-        if((j+30)%5===0||(i+48+Math.floor((j+30)/5)*5)%11===0)k='#dbaf78';
-        if(d>41)k=j>0?'#915833':'#ba8054';
-        else if(d>34)k=spoke?'#9f6442':d>40?'#ffe0a0':d<36?'#ac673e':j<0?'#dba066':'#c98c58';
-        else if(d>31)k=d>32?'#ffe0a6':'#b4764d';
-        else if(d>26&&d<29)k='#cd8756';
-        else if(Math.max(Math.abs(i),Math.abs(v))+Math.min(Math.abs(i),Math.abs(v))*3<27)
-          k=i*v<0?'#ac5941':'#e1985d';
-        else if(Math.abs(Math.abs(i)-Math.abs(v))*3+d<20)k='#b77453';
-        else if(rand()<.02)k='#ffdda5';
-        if(d<7)k=d<5?'#ffda77':'#994f36';
-        rect(g,i*2,j*2,1,1,k);
-      }
-    }
+function pine(c, seed) {
+  const rand = random(776 + seed);
+  shadow(c, 0, 0, 23, 5);
+  box(c, -6, -27, 12, 27, '#825332');
+  rect(c,-4,-26,3,24,'#b18046'); rect(c,2,-14,2,14,'#65442d');
+  line(c,-4,-3,-9,0,'#69502f',2);
+  pineTier(c, 0,-18,32,39,rand,['#365d42','#437c48','#70a34d','#8ec05b']);
+  pineTier(c,-1,-33,26,35,rand,['#376444','#4d8850','#75ad53','#9ac869']);
+  pineTier(c,-1,-48,20,31,rand,['#39704b','#508d50','#83b75b','#b1d16c']);
+  pineTier(c,-2,-61,13,27,rand,['#437849','#619d53','#92c067','#bfd879']);
+}
+
+function leafCluster(c,x,y,r,colors,rand) {
+  // A faceted fan of ascending ginkgo sprays with a shaded underside.
+  const contour = [[-1,-.17],[-.87,-.45],[-.63,-.48],[-.55,-.75],[-.2,-.82],[-.07,-1],
+    [.25,-.98],[.4,-.79],[.62,-.77],[.69,-.55],[.89,-.43],[.86,-.23],[1,-.14],
+    [.93,.12],[.67,.2],[.5,.37],[.22,.34],[.08,.49],[-.21,.45],[-.37,.32],[-.63,.33],[-.73,.17],[-.92,.12]];
+  const points = contour.map(([a,b]) => [Math.round(x+a*r),Math.round(y+b*r)]);
+  poly(c,points,'#69502d');
+  poly(c,points.map(([a,b]) => [x+(a-x)*.95,y+(b-y)*.94-1]),colors[0]);
+  poly(c,points.map(([a,b]) => [x+(a-x)*.91-1,y+(b-y)*.79-4]),colors[1]);
+  for (let i=0;i<15;i++) {
+    const px = x + (rand()-.5)*r*1.35, py = y-r*.55+rand()*r*.58;
+    rect(c,px,py,3,2,colors[2]); rect(c,px+2,py-2,3,2,colors[2]);
+    if(i%4===0) rect(c,px,py-1,2,1,colors[3]);
+  }
+}
+
+function ginkgo(c,seed) {
+  const rand=random(62+seed);
+  shadow(c,2,0,29,5);
+  poly(c,[[-12,0],[-6,-6],[-4,-25],[-11,-33],[-20,-40],[-20,-43],[-8,-37],
+    [-2,-33],[0,-57],[5,-57],[5,-35],[16,-43],[22,-53],[24,-51],[20,-40],[7,-27],[6,-8],[12,0]],'#583f30');
+  line(c,-4,-2,1,-32,'#a16c40',3); line(c,0,-31,2,-54,'#bc8b50',2);
+  line(c,5,-28,19,-42,'#8d603d',2); line(c,-3,-23,-14,-37,'#c19554',2);
+  const ochre=['#bf822f','#dfa538','#f1c447','#ffdc6b'];
+  const yellow=['#cb9231','#e9b541','#fbd054','#ffe389'];
+  leafCluster(c,15,-52,23,ochre,rand); leafCluster(c,-14,-48,22,ochre,rand);
+  leafCluster(c,-25,-56,16,yellow,rand); leafCluster(c,0,-61,27,yellow,rand);
+  leafCluster(c,20,-63,17,yellow,rand); leafCluster(c,-9,-71,18,['#dca439','#f5c44c','#ffdc64','#ffec97'],rand);
+}
+
+export function drawTree(c, x, y, kind = 'pine', seed = 0) {
+  const variant = Math.abs(Math.trunc(seed)) % 8;
+  stamp(c,kind + ':' + variant,x,y,100,108,50,98,g => {
+    if (variant % 2) g.scale(-1,1);
+    if (kind === 'ginkgo') ginkgo(g,variant);
+    else pine(g,variant);
   });
 }
 
@@ -393,11 +373,11 @@ export function drawPortal(c, x, y, { color = CYAN, main = false, time = 0, hove
   const pillarW = main ? 10 : 7;
   const outerW = rx + pillarW + 4;
   const pulse = 0.72 + 0.28 * Math.sin(time * 3.6);
-  const stoneOutline = '#342834';
-  const stoneDark = '#514050';
-  const stoneMid = '#796579';
-  const stoneLight = '#ba98a0';
-  const stoneSun = '#ffe1ba';
+  const stoneOutline = '#1e2738';
+  const stoneDark = '#3f4d63';
+  const stoneMid = '#647691';
+  const stoneLight = '#9ab0c9';
+  const stoneSun = '#cedceb';
 
   atFeet(c, x, y, outerW + 4, 6);
 
@@ -568,168 +548,111 @@ export function drawCalendarKiosk(c, x, y, { badgeText = '赛程日历', time = 
   c.restore();
 }
 
-// 与交大参考共用 1px 网格、深紫褐描边和暖木高光。
-function landmarkPixels(c,x,y,w) {
-  c.save();
-  c.translate(Math.round(x),Math.round(y));
-  const ink='#382634', gold='#ffc65a', light='#fff2bf';
-  // r 使用两像素的布局单位，p 直接绘制原生像素。
-  function p(a,b,u,v,color){ c.fillStyle=color; c.fillRect(a,b,u,v); }
-  function r(a,b,u,v,color){ p(a*2,b*2,u*2,v*2,color); }
-  function beam(a,b,u,v) {
-    r(a,b,u,v,ink);
-    r(a+1,b+1,u-2,v-2,'#89402b');
-    r(a+1,b+1,u-2,1,'#f1a153');
-    r(a+1,b+1,1,v-2,'#cb6c38');
-    p(a*2+1,b*2+1,u*2-2,1,'#6f372e');
-    p(a*2+2,b*2+2,u*2-4,1,'#ffcb74');
-    p(a*2+2,(b+v)*2-3,u*2-4,1,'#642b2c');
-    if(u>8){
-      for(let i=8;i<u*2-9;i+=13)p(a*2+i,b*2+5,5,1,'#b56235');
-      for(const k of [a+2,a+u-3]){
-        p(k*2-1,b*2+3,4,4,ink);r(k,b+2,1,1,gold);p(k*2,b*2+4,1,1,light);
-      }
-    }else p(a*2+3,b*2+4,1,v*2-7,'#ffae52');
-  }
-  function glint(a,b,t) {
-    const n=1+Math.round((1+Math.sin(t*4))/2);
-    p(a*2-n*2,b*2,n*4+1,1,gold);p(a*2,b*2-n*2,1,n*4+1,light);
-    p(a*2-1,b*2-1,3,3,light);p(a*2,b*2,1,1,'#fff');
-  }
-  function books(a,b) {
-    ['#d44b42','#51b4a5','#5f78c1','#c67ac1'].forEach((color,i)=>{
-      const h=[7,6,8,7][i],p=a+3*i;
-      r(p,b-h,2,h,color);r(p,b-h+1,2,1,light);r(p,b-2,2,1,gold);
-      rect(c,p*2+1,(b-h)*2,1,h*2,'#ffffff65');
-      rect(c,p*2+3,(b-h)*2+1,1,h*2-1,'#32132b77');
-    });
-  }
-  r(-w,-3,w*2,4,'#25432666');r(3-w,1,w*2-6,1,'#25432655');
-  return {r,p,beam,glint,books,ink,gold,light};
+function crystal(c, x, y, color) {
+  poly(c, [[x,y-15],[x+6,y-9],[x+4,y-2],[x,y],[x-5,y-3],[x-6,y-9]], INK);
+  poly(c, [[x,y-13],[x+5,y-9],[x+3,y-3],[x,y-1],[x-4,y-4],[x-5,y-9]], color);
+  line(c, x, y - 12, x - 3, y - 6, '#fff2ff');
+  line(c, x, y - 7, x, y - 2, '#ffffff');
 }
 
-export function drawSkillStall(c,x,y,{time=0,hovered=false}={}) {
-  const {r,p,beam,glint,books,ink,gold,light}=landmarkPixels(c,x,y,21);
-  r(-17,-27,34,22,ink);
-  for(const p of [-19,15]) beam(p,-31,5,31);
-  beam(-18,-12,36,12);
-  for(let i=-16;i<16;i+=4) {
-    r(i,-9,3,7,'#ab542d');r(i,-8,1,5,'#d9823d');
+export function drawSkillStall(c, x, y, { time = 0, hovered = false } = {}) {
+  atFeet(c, x, y, 38, 6);
+  wood(c, -34, -59, 68, 42, '#68483e');
+  for (const p of [-32, 28]) wood(c, p, -58, 5, 58);
+  wood(c, -31, -23, 62, 22);
+  for (let i = -23; i < 27; i += 9) rect(c, i, -18, 1, 15, '#8c593f');
+  wood(c, -39, -25, 78, 7, '#c18a53');
+  poly(c, [[-39,-49],[-32,-65],[32,-65],[39,-49],[38,-43],[-38,-43]], '#33243e');
+  poly(c, [[-38,-49],[-31,-64],[31,-64],[38,-49],[37,-45],[-37,-45]], '#854fb2');
+  for (let i = -29; i < 30; i += 15) {
+    poly(c, [[i,-64],[i+7,-64],[i*1.2+8,-49],[i*1.2+7,-45],[i*1.2,-45],[i*1.2-1,-49]], '#c087dc');
   }
-  beam(-21,-14,42,5);
-  books(-4,-14);
-  for(const [a,b,col] of [[-12,-23,'#b47ae8'],[-8,-20,'#41e2db']]){
-    r(a,b,1,2,light);r(a-1,b+2,3,-16-b,col);r(a-1,b+2,1,3,light);r(a-2,-16,5,2,gold);
+  rect(c, -36, -50, 72, 1, '#e1adef');
+  crystal(c, -24, -25, '#b88afb');
+  crystal(c, -15, -25, CYAN);
+  for (const [i, color] of ['#af3c5d','#297e9a','#a976b4'].entries()) {
+    box(c, -4 + i * 7, -37 + i % 2 * 3, 7, 12 - i % 2 * 3, color);
+    rect(c, -2 + i * 7, -32, 3, 1, GOLD);
   }
-  r(9,-17,6,3,light);r(11,-17,1,3,'#d9463f');
-  for(let j=0;j<5;j++){
-    const w=17+j;
-    r(-w-1,-37+j*2,w*2+2,2,ink);
-    for(let k=-w;k<w;k++)r(k,-37+j*2,1,2,Math.floor((k+w)*7/(2*w))%2?'#c791ef':'#8046b1');
-  }
-  r(-21,-28,42,1,gold);
-  for(let i=0;i<7;i++){
-    const a=-21+i*6;
-    r(a,-27,6,3,ink);r(a+1,-24,4,1,ink);
-    r(a,-27,5,2,i%2?'#af71d7':'#62368e');r(a+1,-25,3,1,gold);
-  }
-  beam(-17,-40,34,4);
-  for(const a of [-18,17])r(a,-41,2,3,gold);
-  r(-5,-9,10,5,ink);r(-4,-8,4,3,light);r(1,-8,3,3,light);r(0,-7,1,3,gold);
-  for(let i=0;i<7;i++){
-    const a=-42+i*12;
-    for(let y=0;y<18;y++){
-      const x=Math.round(a*(.81+y*.011));
-      p(x,y-74,1,1,'#572979');p(x+1,y-74,1,1,'#e7b4ff');
-    }
-    p(a+1,-54,1,4,'#e7b4ff');p(a+2,-51,7,1,'#5f316a');p(a+4,-50,4,1,light);
-  }
-  for(let a=-32;a<32;a+=8){
-    p(a,-18,1,14,'#ffac52');p(a+4,-16,1,6,'#8a402c');p(a+1,-6,4,1,'#7a3224');
-  }
-  p(-10,-18,20,10,ink);p(-8,-16,7,6,light);p(1,-16,7,6,light);
-  for(const a of [-7,2])for(let j=0;j<2;j++)p(a,-15+2*j,5,1,'#bd834b');
-  p(0,-15,1,6,gold);p(-25,-43,1,8,light);p(-17,-38,1,4,light);
-  glint(hovered?-7:-12,-22,time);
+  box(c, 18, -31, 14, 6, CREAM, WOOD);
+  rect(c, 24, -30, 2, 4, CRIMSON);
+  sparkle(c, -22, -39, time, hovered ? '#ffffff' : '#dba8ff');
   c.restore();
 }
 
-export function drawStarTable(c,x,y,{time=0,hovered=false}={}) {
-  const {r,p,beam,glint,ink,gold,light}=landmarkPixels(c,x,y,19);
-  for(const a of [-15,10])beam(a,-14,5,14);
-  beam(-13,-8,26,4);beam(-19,-15,38,6);
-  for(let i=0;i<5;i++){
-    r(-15-i,-19+i,30+2*i,1,ink);
-    r(-14-i,-19+i,28+2*i,1,i===0?gold:'#b66d38');
+export function drawStarTable(c, x, y, { time = 0, hovered = false } = {}) {
+  atFeet(c, x, y, 34, 6);
+  for (const p of [-26, 19]) wood(c, p, -20, 7, 20);
+  wood(c, -27, -13, 54, 5);
+  wood(c, -35, -27, 70, 12);
+  box(c, -26, -28, 52, 5, '#193a55');
+  poly(c, [[-24,-27],[-18,-52],[18,-52],[24,-27]], 'rgba(70,193,255,.24)');
+  oval(c, 0, -40, 25, 14, 'rgba(53,172,249,.28)');
+  line(c, -20, -40, 20, -40, '#56a7d4');
+  line(c, 0, -52, 0, -28, '#56a7d4');
+  const dots = [[-17,-37],[-9,-46],[2,-42],[11,-49],[17,-39],[7,-33]];
+  for (let i = 1; i < dots.length; i++) line(c, ...dots[i - 1], ...dots[i], '#89d8fa');
+  for (const [px, py] of dots) star(c, px, py, 1, '#d6ffff');
+  for (let i = 0; i < 3; i++) {
+    const angle = time * 1.5 + i * TAU / 3;
+    sparkle(c, Math.cos(angle) * 27, -41 + Math.sin(angle) * 14, time + i, hovered ? '#fff' : CYAN);
   }
-  r(-14,-17,28,3,ink);r(-12,-17,24,2,'#40c4d7');
-  // 星群直接叠在场景上，星点之间完全透出地图。
-  const dots=[[-12,-23],[-7,-29],[0,-26],[6,-31],[12,-24],[5,-21]];
-  for(let i=1;i<dots.length;i++){
-    const [a,b]=dots[i-1],[u,v]=dots[i];
-    line(c,a*2,b*2+1,u*2,v*2+1,'#245361');
-    line(c,a*2,b*2,u*2,v*2,'#aeffff');
-  }
-  for(const [a,b] of dots){
-    p(a*2-3,b*2-1,7,3,'#235067');p(a*2-1,b*2-3,3,7,'#235067');
-    p(a*2-3,b*2,7,1,light);p(a*2,b*2-3,1,7,light);p(a*2-1,b*2-1,3,3,'white');
-  }
-  for(let i=0;i<3;i++){
-    const t=time*(hovered?1.4:0.65)+i*TAU/3;
-    glint(Math.round(18*Math.cos(t)),-25+Math.round(10*Math.sin(t)),time+i);
-  }
-  r(-2,-13,5,5,ink);r(-1,-12,3,3,gold);r(0,-11,1,1,'#2cc6df');
   c.restore();
 }
 
-export function drawBulletinBoard(c,x,y,{time=0,hovered=false}={}) {
-  const {r,p,beam,glint,ink,gold,light}=landmarkPixels(c,x,y,21);
-  for(const a of [-17,12]){
-    beam(a,-33,5,33);beam(a-1,-4,7,4);
-  }
-  beam(-20,-32,40,26);
-  r(-18,-29,36,20,ink);
-  for(let j=0;j<4;j++)r(-17,-28+j*5,34,4,'#be7c43');
-  beam(-22,-36,44,6);beam(-21,-9,42,4);
-  for(const [a,b,w,h,color] of [[-16,-26,9,7,'#ffdb71'],[-15,-18,9,7,'#8edcc4'],[-5,-27,11,16,'#fff2d9'],[8,-26,8,7,'#ffac96'],[7,-18,9,7,'#d9baff']]){
-    r(a+1,b+1,w,h,'#82432e');r(a,b,w,h,color);
-    r(a+1,b,w-2,1,light);r(a+(w>>1),b-1,2,2,'#c83139');
-    p(a*2,b*2+1,1,h*2-1,'#fffae1');
-    p(a*2+w,b*2-2,2,2,'#ff9574');
-    for(let j=4;j<h*2-2;j+=3)p(a*2+2,b*2+j,w*2-4-j%5,1,'#a4735b');
-    p((a+w)*2-3,(b+h)*2-2,3,2,'#be805a');p((a+w)*2-3,(b+h)*2-3,2,2,light);
-  }
-  r(2,-15,3,3,'#d44739');r(3,-14,1,1,gold);
-  r(-8,-37,17,8,ink);
-  const letters=["111011101110101","100000100100101","111000100100101","001010100100101","111011100100111"];
-  letters.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(i-7,j-36,1,1,light)}));
-  if(hovered)glint(17,-36,time);
-  c.restore();
-}
-
-export function drawTrophyRack(c,x,y,{time=0,hovered=false}={}) {
-  const {r,p,beam,glint,books,ink,gold,light}=landmarkPixels(c,x,y,20);
-  beam(-19,-36,38,36);r(-16,-33,32,28,ink);
-  r(-15,-32,30,12,'#652d37');r(-15,-16,30,11,'#4b2b39');
-  for(const y of [-38,-20,-6])beam(-20,y,40,5);
-  for(const [a,b,color] of [[-10,-29,'#d4eaff'],[0,-32,gold],[10,-29,'#ef9250']]){
-    r(a-4,b+1,9,4,color);r(a-3,b+2,7,2,ink);
-    r(a-2,b,5,6,color);r(a-3,b,7,1,light);r(a-1,b+1,1,4,light);
-    r(a-1,b+6,3,1,color);r(a,b+7,1,-26-b,color);
-    r(a-2,-22,5,2,color);r(a-3,-21,7,1,light);
-    p(a*2-6,b*2,14,1,'#fffde6');p(a*2+4,b*2+2,2,9,'#4f233a55');
-    p(a*2-3,b*2+2,1,8,'#fffef0');p(a*2-1,b*2+11,5,1,'#995339');
-    p(a*2,b*2+13,1,-52-b*2,light);p(a*2-5,-41,12,1,'#9e5631');
-    for(const side of [-1,1]){
-      p(a*2+side*8,b*2+3,1,5,light);p(a*2+side*6,b*2+8,2,1,light);
+export function drawBulletinBoard(c, x, y, { time = 0, hovered = false } = {}) {
+  atFeet(c, x, y, 35, 5);
+  for (const p of [-28, 21]) wood(c, p, -51, 7, 51);
+  wood(c, -37, -60, 74, 45);
+  box(c, -32, -53, 64, 33, '#d9a974', WOOD);
+  wood(c, -40, -63, 80, 8, '#90543c');
+  text(c, 'SJTU', 0, -59, 7, CREAM);
+  for (const [px, py, w, h, color] of [
+    [-28,-48,14,12,'#ffdb7f'], [-25,-34,17,11,'#a7d8cc'], [-9,-49,23,26,'#fff2d9'],
+    [16,-48,13,12,'#ffc2ba'], [15,-34,14,10,'#d1bcf3'],
+  ]) {
+    rect(c, px + 1, py + 1, w, h, '#a97753');
+    rect(c, px, py, w, h, color);
+    rect(c, px + Math.floor(w / 2), py, 2, 2, CRIMSON);
+    for (let lineY = py + 5; lineY < py + h - 2; lineY += 3) {
+      rect(c, px + 3, lineY, w - 6 - (lineY % 2) * 2, 1, '#a98574');
     }
   }
-  for(const a of [-12,-5]){
-    r(a-2,-16,2,4,'#ee5649');r(a+1,-16,2,4,'#65a8ea');
-    r(a-1,-13,3,5,gold);r(a-2,-12,5,3,gold);r(a-1,-12,2,2,light);p(a*2,-25,1,7,'#e49924');p(a*2-2,-23,6,1,'#e49924');
+  rect(c, 7, -29, 4, 4, '#d65e58');
+  if (hovered) sparkle(c, 30, -57, time);
+  c.restore();
+}
+
+function trophy(c, x, y, color) {
+  box(c, x - 8, y - 16, 16, 7, color, '#644335');
+  rect(c, x - 6, y - 14, 12, 3, '#664f3c');
+  poly(c, [[x-6,y-18],[x+6,y-18],[x+5,y-10],[x+2,y-7],[x+2,y-4],
+    [x+5,y-4],[x+5,y],[x-5,y],[x-5,y-4],[x-2,y-4],[x-2,y-7],[x-5,y-10]], '#644335');
+  poly(c, [[x-5,y-17],[x+5,y-17],[x+4,y-11],[x+1,y-8],[x+1,y-3],
+    [x+4,y-3],[x+4,y-1],[x-4,y-1],[x-4,y-3],[x-1,y-3],[x-1,y-8],[x-4,y-11]], color);
+  rect(c, x - 3, y - 16, 2, 5, '#fff2a9');
+}
+
+export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
+  atFeet(c, x, y, 34, 5);
+  wood(c, -35, -63, 70, 62, '#895a44');
+  box(c, -30, -57, 60, 52, '#604238', WOOD);
+  for (const py of [-36, -12, -5]) wood(c, -33, py, 66, 5);
+  trophy(c, -19, -36, '#efa840');
+  trophy(c, 0, -36, GOLD);
+  trophy(c, 19, -36, '#f4be54');
+  for (const p of [-22, -9]) {
+    line(c, p - 3, -30, p, -22, CRIMSON, 2);
+    line(c, p + 3, -30, p, -22, '#e96662', 2);
+    oval(c, p, -20, 4, 4, '#754e36');
+    oval(c, p, -20, 3, 3, GOLD);
   }
-  books(3,-6);
-  glint(hovered?10:2,hovered?-29:-32,time);
+  for (const [i, color] of ['#446f9d','#436f65','#a74561','#895295'].entries()) {
+    const px = 3 + 6 * i;
+    box(c, px, -28, 6, 16, color);
+    rect(c, px + 2, -25, 2, 5, CREAM);
+  }
+  sparkle(c, hovered ? 19 : 4, -52, time);
   c.restore();
 }
 
@@ -899,29 +822,22 @@ export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '
   c.restore();
 }
 
-export function drawCampTent(c,x,y){
-  const {r,p,beam,ink,gold,light}=landmarkPixels(c,x,y,23);
-  for(let j=0;j<27;j++){
-    const a=-10-Math.floor(j*.52),b=-10+Math.floor(j*.6);
-    r(a,-27+j,b-a+1,1,ink);
-    if(j>2&&j<26)r(a+1,-27+j,b-a-1,1,'#bc4b30');
-    if(j>5&&j<26){
-      const w=Math.floor((j-5)*.39);
-      r(-10-w,-27+j,2*w+1,1,ink);
-      if(w>1)r(-9-w,-27+j,2,1,'#e28b44');
-    }
-    for(let i=1;i<=16;i++){
-      const v=-27+j-Math.floor(i*.27);
-      r(b+i,v,1,1,i===16||j===0||j===26?ink:j===1||i===1?light:i===8||j>23?'#c35629':i<8?'#ffb549':'#ec8434');
-    }
-  }
-  line(c,-20,-52,-44,-3,'#ffbe66');line(c,-18,-51,9,-4,'#ffdf86');
-  line(c,-9,-54,17,-10,'#f6de85');line(c,5,-58,29,-20,'#ffbf5d');
-  for(let j=0;j<10;j++)p(-17+3*j,-51+5*j,1,2,'#a75332');
-  r(-13,-4,6,2,gold);
-  r(-11,-35,2,10,ink);r(-9,-35,9,5,ink);r(-9,-34,8,3,'#d73a34');r(-8,-33,4,1,light);
-  for(const [a,b] of [[8,-14],[4,-8],[15,-7]]){
-    beam(a,b,10,7);for(let i=0;i<6;i++)r(a+2+i,b+1+Math.floor(i*.7),1,1,'#ffba64');
+export function drawCampTent(c, x, y) {
+  atFeet(c, x, y, 45, 7);
+  poly(c, [[-48,0],[-20,-49],[10,-57],[42,-10],[31,0]], '#54362f');
+  poly(c, [[-46,-1],[-20,-47],[9,-55],[40,-10],[30,-1]], '#ef9855');
+  poly(c, [[-46,-1],[-20,-47],[7,-1]], '#de7040');
+  poly(c, [[-33,-1],[-20,-40],[-6,-1]], '#593832');
+  poly(c, [[-28,-1],[-20,-31],[-12,-1]], '#9d5d3e');
+  rect(c, -25, -7, 11, 2, GOLD);
+  line(c, -20, -47, 9, -55, '#ffd08b', 2);
+  line(c, 9, -54, 39, -10, '#c16c40');
+  line(c, 12, -49, 46, -1, '#9d674a');
+  rect(c, 45, -4, 2, 4, WOOD);
+  for (const [px, py, w] of [[18,-23,19],[12,-13,20],[31,-11,17]]) {
+    wood(c, px, py, w, 12);
+    line(c, px + 2, py + 2, px + w - 3, py + 9, '#805139', 2);
+    rect(c, px + 2, py + 8, 2, 1, '#f0b678');
   }
   c.restore();
 }
@@ -1568,15 +1484,13 @@ export function drawSignLabel(c, x, y, title, sub = '', { hovered = false, accen
   const height = sub ? 34 : 22;
   const left = -width / 2;
   const top = -height - (prompt ? 17 : 0);
-  rect(c, left + 3, top + 2, width - 6, height, '#392535');
-  rect(c, left, top + 3, width, height - 6, '#382431');
-  rect(c, left + 2, top + 2, width - 4, height - 4, '#503137');
+  rect(c, left + 3, top + 2, width - 6, height, '#152231');
+  rect(c, left, top + 3, width, height - 6, '#111a26');
+  rect(c, left + 2, top + 2, width - 4, height - 4, '#222d3e');
   rect(c, left + 4, top, width - 8, 2, accent);
-  rect(c,left+4,top+height-3,width-8,2,'#b66a38');
-  rect(c,left+5,top+8,6,6,'#302027');
   rect(c, left + 6, top + 9, 4, 4, accent);
   text(c, title, 4, top + 11, 12, '#fff');
-  if (sub) text(c, sub, 0, top + 25, 9, '#ffe2ad');
+  if (sub) text(c, sub, 0, top + 25, 9, '#c4cddb');
   let promptHalf = 0;
   if (prompt) {
     promptHalf = Math.ceil(c.measureText(prompt).width / 2) + 7;

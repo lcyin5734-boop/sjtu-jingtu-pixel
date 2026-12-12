@@ -549,7 +549,7 @@ const TREASURE_GROUPS = [
   {
     id: 'sjtu',
     title: '东岗 · 交流与荣誉',
-    subtitle: '参赛参考、留言墙与荣誉奖杯柜',
+    subtitle: '留言墙与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
   }
@@ -567,7 +567,6 @@ const TREASURE_PIN_SHORT = {
   'skill-analysis': '星图',
   'skill-routes': '导师',
   'sjtu-board': '留言墙',
-  'sjtu-guide': '交大参考',
   'sjtu-results': '奖杯柜'
 };
 
@@ -620,14 +619,6 @@ function treasurePinIcon(h) {
       <rect x="6" y="11" width="7" height="2" fill="#e8f5e9"/>
       <rect x="6" y="6" width="1" height="1" fill="#e03131"/>
       <rect x="13" y="5" width="1" height="1" fill="#2d7ff9"/>
-    </svg>`;
-  }
-  if (h.id === 'sjtu-guide') {
-    return `<svg ${common}>
-      <path fill="#482c28" d="M1 5h8V3h2v2h8v4h-2v9H3V9H1z"/>
-      <path fill="#cf4934" d="M2 6h16v2H2z"/>
-      <path fill="#fff1bd" d="M5 10h4v1h2v-1h4v5h-4v1H9v-1H5z"/>
-      <path stroke="#ad7844" d="M10 11v5"/>
     </svg>`;
   }
   if (h.id === 'sjtu-results') {

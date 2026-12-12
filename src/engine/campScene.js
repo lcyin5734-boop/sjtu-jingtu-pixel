@@ -26,11 +26,10 @@ import {
   drawSiyuanGate,
   drawSkillStall,
   drawStarTable,
-  stampPlaza,
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=grove6';
+} from './pixelArt.js?v=20261212e';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -70,7 +69,7 @@ const START_NAV_ARROWS = [
   }
 ];
 
-// 13 个交互功能地标：紧凑贴合底座的不可靠近区域（核心格 + 像素级底座碰撞盒），既可贴近互动又绝不穿模
+// 12 个交互功能地标：紧凑贴合底座的不可靠近区域（核心格 + 像素级底座碰撞盒），既可贴近互动又绝不穿模
 export const HOTSPOTS = [
   // 北侧：竞赛副本区（华丽石雕主传送门 + 6 大方向符文石拱门）
   {
@@ -145,7 +144,7 @@ export const HOTSPOTS = [
     tileX: 8, tileY: 17, anchorCol: 10, anchorRow: 17,
     blockRect: { c0: 8, r0: 17, c1: 8, r1: 17 },
     solidBox: { dx0: -27, dy0: -18, dx1: 27, dy1: 3 },
-    hitBox: { dx: -44, dy: -76, w: 88, h: 82 }, labelOffsetY: -84
+    hitBox: { dx: -44, dy: -66, w: 88, h: 74 }, labelOffsetY: -74
   },
   {
     id: 'skill-routes', label: '进阶导师', sublabel: '大一至大四路线', category: 'skill',
@@ -158,115 +157,22 @@ export const HOTSPOTS = [
 
   // 东侧：营地留言墙（木质公告栏 + 荣誉奖杯柜，旁侧配精细像素情报员与核查员 NPC）
   {
-    id: 'sjtu-guide', label: '交大参考', sublabel: '参赛指南与学院政策', category: 'sjtu',
-    hash: '#sjtuGuide', color: '#bd3e32',
-    tileX: 27, tileY: 12, anchorCol: 27, anchorRow: 13,
-    blockRect: { c0: 26, r0: 12, c1: 28, r1: 12 },
-    solidBox: { dx0: -39, dy0: -16, dx1: 39, dy1: 4 },
-    hitBox: { dx: -48, dy: -80, w: 96, h: 86 }, labelOffsetY: -88
-  },
-  {
     id: 'sjtu-board', label: '营地留言墙', sublabel: '发帖 / 评论 / 点赞', category: 'sjtu',
     hash: '#board', color: '#d9480f',
-    tileX: 32, tileY: 13, anchorCol: 32, anchorRow: 14,
-    blockRect: { c0: 32, r0: 13, c1: 32, r1: 13 },
+    tileX: 31, tileY: 13, anchorCol: 31, anchorRow: 14,
+    blockRect: { c0: 31, r0: 13, c1: 31, r1: 13 },
     solidBox: { dx0: -28, dy0: -16, dx1: 28, dy1: 3 },
     hitBox: { dx: -56, dy: -82, w: 146, h: 90 }, labelOffsetY: -90
   },
   {
-    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '全国成绩核查', category: 'sjtu',
+    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '交大参考 / 全国成绩', category: 'sjtu',
     hash: '#participation', color: '#e67700',
     tileX: 32, tileY: 18, anchorCol: 31, anchorRow: 18,
     blockRect: { c0: 32, r0: 18, c1: 32, r1: 18 },
     solidBox: { dx0: -30, dy0: -18, dx1: 30, dy1: 3 },
-    hitBox: { dx: -50, dy: -80, w: 146, h: 88 }, labelOffsetY: -88
+    hitBox: { dx: -50, dy: -74, w: 146, h: 82 }, labelOffsetY: -82
   }
 ];
-
-// 红瓦书亭，使用 1px 像素网格绘制瓦檐、灯笼、书架和翻开的书徽。
-function drawGuideHouse(c,x,y,hovered,time) {
-  c.save();
-  c.translate(x,y);
-  const p=(a,b,w,h,k)=>{c.fillStyle=k;c.fillRect(a,b,w,h)};
-  const ink='#382634',wood='#92502d',gold='#ffc65a',paper='#fff2bf';
-  const r=(x,y,w,h,color)=>{p(x*2,y*2,w*2,h*2,color)};
-  r(-22,-4,44,6,'#25432666');
-  r(-19,-27,38,27,ink);
-  r(-17,-24,34,21,wood);
-  r(-15,-21,30,16,'#422b32');
-  for(const side of [-1,1]){
-    const a=side<0?-15:6;
-    for(let j=0;j<2;j++){
-      for(let i=0;i<4;i++){
-        const h=4+(i+j)%3;
-        r(a+i*2,-13+j*7-h,2,h,['#44a29c','#f9bb45','#c45743','#91b3cd'][(i+j)%4]);
-        r(a+i*2,-12+j*7-h,1,1,paper);
-      }
-      r(a-1,-13+j*7,11,1,'#e49951');
-    }
-    r(side*17-1,-22,2,19,'#d56234');
-    r(side*17,-21,1,17,'#fa9654');
-    const l=side*21;
-    r(l,-24,1,14,ink);r(l-2,-20,5,7,ink);
-    r(l-1,-19,3,5,hovered?paper:'#f24927');r(l,-18,1,3,gold);
-    r(l,-13,1,4,'#e53e27');
-  }
-  r(-5,-18,10,15,'#251e2a');r(-4,-17,8,14,'#66312a');
-  r(-3,-16,6,6,gold);r(-3,-14,6,1,wood);r(-1,-17,2,14,ink);
-  r(-20,-4,40,4,ink);r(-19,-3,38,2,'#c0996b');
-  r(-7,-3,14,4,ink);r(-6,-3,12,1,paper);r(-6,-1,12,1,'#cca47b');
-  for(let i=0;i<5;i++){
-    const w=12+i*2;
-    r(-w-1,-35+i*2,2*w+2,4,ink);
-    r(-w,-34+i*2,2*w,2,i%2?'#af302b':'#de4932');
-    for(let k=-w;k<w;k+=4)r(k,-34+i*2,2,1,'#ff9557');
-  }
-  // 柱脚、瓦缝、页边及窗棂按角色的 1:1 像素网格绘制。
-  for(let i=0;i<5;i++){
-    const w=24+i*4, y=-68+i*4;
-    for(let a=-w;a<w;a+=8){
-      p(a,y,1,4,'#752a32');p(a+1,y,1,3,'#fb9a4c');
-      p(a+2,y+3,5,1,'#84232b');
-    }
-  }
-  r(-23,-26,46,3,ink);r(-22,-26,44,1,gold);
-  for(const side of [-1,1]){
-    r(side*22-1,-29,3,4,ink);r(side*22,-28,1,2,gold);
-    const b=side<0?-7:0;
-    r(b,-39,7,11,ink);r(b+1,-38,5,8,paper);
-    r(b+1,-36,4,1,'#d39b53');r(b+1,-34,3,1,'#d39b53');
-    r(b,-30,7,1,gold);
-  }
-  r(-1,-39,2,2,'#d94432');r(2,-32,1,5,'#e13030');
-  for(const s of [-1,1]){
-    const a=s<0?-14:0;
-    p(a+2,-76,10,1,'#fffdeb');p(a+3,-71,7,1,'#b27847');
-    p(a+3,-68,6,1,'#b27847');p(a+2,-63,10,1,'#d59b51');
-    p(a+1,-76,1,15,'#a54a29');
-    const b=s<0?-30:12;
-    for(let i=0;i<4;i++)for(let row=0;row<2;row++){
-      const base=-26+14*row,h=8+2*((i+row)%3);
-      p(b+4*i,base-h,1,h,'#392639');p(b+4*i+1,base-h+1,1,h-2,'#ffefae75');
-      p(b+4*i+1,base-3,3,1,'#ffe29d');
-    }
-    p(s*34-2,-43,1,38,'#723229');p(s*34,-42,1,35,'#ffbc61');
-    for(const y of [-38,-31,-17,-10])p(s*34-1,y,3,1,gold);
-    p(s*42-2,-38,1,10,'#ae2931');p(s*42+2,-38,1,10,'#912635');
-    p(s*42-2,-29,6,1,gold);p(s*42,-25,1,6,'#ffab34');
-    const d=s<0?-8:2;
-    p(d,-32,6,1,paper);p(d+2,-32,1,12,'#84302b');
-    p(d,-24,6,1,'#84302b');p(d,-18,6,1,gold);p(d,-16,6,7,'#883529');
-    p(s*3,-14,1,2,paper);
-  }
-  p(-45,-51,90,1,'#fff0a6');p(-37,-46,74,1,'#ad4529');
-  p(-12,-5,24,1,'#b38463');p(-12,-1,24,1,'#947357');
-
-  if(hovered){
-    const v=Math.round(Math.sin(time*5));
-    r(11,-40+v,1,5,paper);r(9,-38+v,5,1,paper);
-  }
-  c.restore();
-}
 
 function buildCampWorld() {
   const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(GRASS));
@@ -284,8 +190,7 @@ function buildCampWorld() {
   paintRect(8, 8, 32, 9, ROAD);   // 北侧横向副本回廊
   paintRect(10, 15, 31, 16, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言墙）
   paintRect(10, 14, 12, 20, ROAD); // 西侧课程技能库纵向步道
-  paintRect(27, 13, 28, 14, ROAD); // 书亭前步道
-  paintRect(28, 14, 32, 19, ROAD); // 东侧交流与荣誉纵向步道
+  paintRect(28, 14, 31, 19, ROAD); // 东侧交流与荣誉纵向步道
   paintRect(18, 14, 22, 17, ROAD); // 交大思源广场中央十字枢纽
 
   // 2. 四周森林边界设为不可通行（3~4 格厚森林林带完整环绕）
@@ -306,7 +211,7 @@ function buildCampWorld() {
   const tentPx = tileToPixel(campTent.tileX, campTent.tileY);
   solidRects.push({ x0: tentPx.x - 42, y0: tentPx.y - 14, x1: tentPx.x + 42, y1: tentPx.y + 6 });
 
-  // 4. 所有 13 个交互功能地标的紧凑底座碰撞体（贴近底座边缘，不虚大、不穿模）
+  // 4. 所有 12 个交互功能地标的紧凑底座碰撞体（贴近底座边缘，不虚大、不穿模）
   for (const h of HOTSPOTS) {
     const b = h.blockRect;
     paintRect(b.c0, b.r0, b.c1, b.r1, BLOCKED);
@@ -375,14 +280,14 @@ function buildCampWorld() {
     [5.8, 7.6, 'ginkgo'], [6.0, 21.8, 'pine'],
     [10.0, 4.1, 'ginkgo'], [30.0, 4.1, 'ginkgo'],
     [14.2, 12.1, 'ginkgo'], [15.4, 20.4, 'ginkgo'],
-    [17.6, 12.1, 'ginkgo'], [24.6, 20.6, 'pine'],
+    [25.6, 12.1, 'ginkgo'], [24.6, 20.6, 'pine'],
     [33.6, 21.6, 'ginkgo']
   ];
   innerTrees.forEach(([c, r, kind], i) => addTree(c, r, kind, 100 + i * 19, true, true));
 
   // 6. 精细像素装饰 NPC（站在公告板和奖杯柜旁，与主角同画风，配独立紧致脚底碰撞盒）
   const ambientNpcs = [
-    { x: 34.1 * TILE_SIZE, y: 13.4 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
+    { x: 33.2 * TILE_SIZE, y: 13.4 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
     { x: 34.1 * TILE_SIZE, y: 18.4 * TILE_SIZE, variant: 'inspector', linkedHotspot: 'sjtu-results' }
   ];
   for (const npc of ambientNpcs) {
@@ -1205,7 +1110,7 @@ export class CampScene {
     c.translate(-Math.round(this.camX), -Math.round(this.camY));
 
     // 1. 阳光草地与暖沙土道路底层
-    drawTerrain(c, this.grid, this.hotspots);
+    drawTerrain(c, this.grid);
 
     // 2. 交大起点广场石纹徽记（地面层，不挡路、不穿模）
     this._drawSiyuanPlazaEmblem(c);
@@ -1267,8 +1172,6 @@ export class CampScene {
             drawStarTable(c, h.x, h.y, { time: this.elapsed, hovered });
           } else if (h.id === 'skill-routes') {
             drawNpc(c, h.x, h.y, { variant: 'mentor', time: this.elapsed, hovered });
-          } else if (h.id === 'sjtu-guide') {
-            drawGuideHouse(c,h.x,h.y,hovered,this.elapsed);
           } else if (h.id === 'sjtu-board') {
             drawBulletinBoard(c, h.x, h.y, { time: this.elapsed, hovered });
           } else if (h.id === 'sjtu-results') {
@@ -1404,8 +1307,19 @@ export class CampScene {
   }
 
   _drawSiyuanPlazaEmblem(c) {
-    const center=tileToPixel(20,15);
-    stampPlaza(c,center.x,center.y);
+    const center = tileToPixel(20, 15);
+    c.save();
+    c.strokeStyle = 'rgba(167, 25, 48, 0.32)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(center.x, center.y, 58, 36, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(255, 212, 59, 0.45)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(center.x, center.y, 44, 26, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
   }
 
   _drawPathOverlay(c) {
