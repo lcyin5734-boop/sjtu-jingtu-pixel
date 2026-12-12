@@ -29,7 +29,7 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=20261211c';
+} from './pixelArt.js?v=20261212e';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -60,7 +60,7 @@ const START_NAV_ARROWS = [
     destCol: 11, destRow: 15, color: '#ae3ec9'
   },
   {
-    id: 'nav-east', dir: 'right', label: '交大参考区', sublabel: '留言与战绩',
+    id: 'nav-east', dir: 'right', label: '交流与荣誉', sublabel: '留言与战绩',
     x: 24.7 * TILE_SIZE, y: 14.35 * TILE_SIZE,
     hitBox: { dx: -40, dy: -64, w: 90, h: 68 },
     blockTiles: [[24, 14], [25, 14]],
@@ -155,17 +155,17 @@ export const HOTSPOTS = [
     hitBox: { dx: -30, dy: -66, w: 60, h: 72 }, labelOffsetY: -72
   },
 
-  // 东侧：交大参考留言板（木质公告栏 + 荣誉奖杯柜，旁侧配精细像素情报员与核查员 NPC）
+  // 东侧：营地留言墙（木质公告栏 + 荣誉奖杯柜，旁侧配精细像素情报员与核查员 NPC）
   {
-    id: 'sjtu-board', label: '交大参考留言板', sublabel: '推免 / 34条战绩', category: 'sjtu',
-    hash: '#sjtuGuide', color: '#d9480f',
+    id: 'sjtu-board', label: '营地留言墙', sublabel: '发帖 / 评论 / 点赞', category: 'sjtu',
+    hash: '#board', color: '#d9480f',
     tileX: 31, tileY: 13, anchorCol: 31, anchorRow: 14,
     blockRect: { c0: 31, r0: 13, c1: 31, r1: 13 },
     solidBox: { dx0: -28, dy0: -16, dx1: 28, dy1: 3 },
     hitBox: { dx: -56, dy: -82, w: 146, h: 90 }, labelOffsetY: -90
   },
   {
-    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '49项全国成绩核查', category: 'sjtu',
+    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '交大参考 / 全国成绩', category: 'sjtu',
     hash: '#participation', color: '#e67700',
     tileX: 32, tileY: 18, anchorCol: 31, anchorRow: 18,
     blockRect: { c0: 32, r0: 18, c1: 32, r1: 18 },
@@ -188,9 +188,9 @@ function buildCampWorld() {
   // 1. 铺设紧凑暖沙泥土主干道（十字大道 + 北侧副本回廊 + 东西支路）
   paintRect(19, 8, 21, 19, ROAD); // 中央南北主干道（连接交大庙门广场与主副本门）
   paintRect(8, 8, 32, 9, ROAD);   // 北侧横向副本回廊
-  paintRect(10, 15, 31, 16, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言板）
+  paintRect(10, 15, 31, 16, ROAD); // 中央东西主干道（连接交大起点与西技能库、东留言墙）
   paintRect(10, 14, 12, 20, ROAD); // 西侧课程技能库纵向步道
-  paintRect(28, 14, 31, 19, ROAD); // 东侧交大参考区纵向步道
+  paintRect(28, 14, 31, 19, ROAD); // 东侧交流与荣誉纵向步道
   paintRect(18, 14, 22, 17, ROAD); // 交大思源广场中央十字枢纽
 
   // 2. 四周森林边界设为不可通行（3~4 格厚森林林带完整环绕）
