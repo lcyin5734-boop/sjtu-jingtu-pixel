@@ -14,7 +14,7 @@ import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/con
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261212e';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=camp5';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261212j';
 import {
@@ -31,7 +31,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261212h';
+} from './ui/personalViews.js?v=camp5';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -557,6 +557,8 @@ function handleArriveHotspot(hotspot) {
     openModal('skill', 'gradeRoutes', '#gradeRoutes');
   } else if (hotspot.id === 'sjtu-board') {
     openModal('board', 'board', '#board');
+  } else if (hotspot.id === 'sjtu-guide') {
+    openModal('sjtu', 'sjtuGuide', '#sjtuGuide');
   } else if (hotspot.id === 'sjtu-results') {
     openModal('sjtu', 'participation', '#participation');
   }
@@ -583,7 +585,7 @@ function applyInitialHash() {
     '#analysis': ['skill-analysis', 'skill', 'analysis'],
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
     '#board': ['sjtu-board', 'board', 'board'],
-    '#sjtuGuide': ['sjtu-results', 'sjtu', 'sjtuGuide'],
+    '#sjtuGuide': ['sjtu-guide', 'sjtu', 'sjtuGuide'],
     '#participation': ['sjtu-results', 'sjtu', 'participation'],
     '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']

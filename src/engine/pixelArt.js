@@ -548,111 +548,137 @@ export function drawCalendarKiosk(c, x, y, { badgeText = '赛程日历', time = 
   c.restore();
 }
 
-function crystal(c, x, y, color) {
-  poly(c, [[x,y-15],[x+6,y-9],[x+4,y-2],[x,y],[x-5,y-3],[x-6,y-9]], INK);
-  poly(c, [[x,y-13],[x+5,y-9],[x+3,y-3],[x,y-1],[x-4,y-4],[x-5,y-9]], color);
-  line(c, x, y - 12, x - 3, y - 6, '#fff2ff');
-  line(c, x, y - 7, x, y - 2, '#ffffff');
+// 与交大参考共用 2px 网格、深紫褐描边和暖木高光。
+function landmarkPixels(c,x,y,w) {
+  c.save();
+  c.translate(Math.round(x),Math.round(y));
+  c.scale(2,2);
+  const ink='#382634', gold='#ffc65a', light='#fff2bf';
+  function r(a,b,u,v,color) { c.fillStyle=color; c.fillRect(a,b,u,v); }
+  function beam(a,b,u,v) {
+    r(a,b,u,v,ink);
+    r(a+1,b+1,u-2,v-2,'#89402b');
+    r(a+1,b+1,u-2,1,'#f1a153');
+    r(a+1,b+1,1,v-2,'#cb6c38');
+    if(u>8) for(const k of [a+2,a+u-3]) r(k,b+2,1,1,gold);
+  }
+  function glint(a,b,t) {
+    const n=1+Math.round((1+Math.sin(t*4))/2);
+    r(a-n,b,n*2+1,1,gold);r(a,b-n,1,n*2+1,light);
+  }
+  function books(a,b) {
+    ['#d44b42','#51b4a5','#5f78c1','#c67ac1'].forEach((color,i)=>{
+      const h=[7,6,8,7][i],p=a+3*i;
+      r(p,b-h,2,h,color);r(p,b-h+1,2,1,light);r(p,b-2,2,1,gold);
+    });
+  }
+  r(-w,-3,w*2,4,'#25432666');r(3-w,1,w*2-6,1,'#25432655');
+  return {r,beam,glint,books,ink,gold,light};
 }
 
-export function drawSkillStall(c, x, y, { time = 0, hovered = false } = {}) {
-  atFeet(c, x, y, 38, 6);
-  wood(c, -34, -59, 68, 42, '#68483e');
-  for (const p of [-32, 28]) wood(c, p, -58, 5, 58);
-  wood(c, -31, -23, 62, 22);
-  for (let i = -23; i < 27; i += 9) rect(c, i, -18, 1, 15, '#8c593f');
-  wood(c, -39, -25, 78, 7, '#c18a53');
-  poly(c, [[-39,-49],[-32,-65],[32,-65],[39,-49],[38,-43],[-38,-43]], '#33243e');
-  poly(c, [[-38,-49],[-31,-64],[31,-64],[38,-49],[37,-45],[-37,-45]], '#854fb2');
-  for (let i = -29; i < 30; i += 15) {
-    poly(c, [[i,-64],[i+7,-64],[i*1.2+8,-49],[i*1.2+7,-45],[i*1.2,-45],[i*1.2-1,-49]], '#c087dc');
+export function drawSkillStall(c,x,y,{time=0,hovered=false}={}) {
+  const {r,beam,glint,books,ink,gold,light}=landmarkPixels(c,x,y,21);
+  r(-17,-27,34,22,ink);
+  for(const p of [-19,15]) beam(p,-31,5,31);
+  beam(-18,-12,36,12);
+  for(let i=-16;i<16;i+=4) {
+    r(i,-9,3,7,'#ab542d');r(i,-8,1,5,'#d9823d');
   }
-  rect(c, -36, -50, 72, 1, '#e1adef');
-  crystal(c, -24, -25, '#b88afb');
-  crystal(c, -15, -25, CYAN);
-  for (const [i, color] of ['#af3c5d','#297e9a','#a976b4'].entries()) {
-    box(c, -4 + i * 7, -37 + i % 2 * 3, 7, 12 - i % 2 * 3, color);
-    rect(c, -2 + i * 7, -32, 3, 1, GOLD);
+  beam(-21,-14,42,5);
+  books(-4,-14);
+  for(const [a,b,col] of [[-12,-23,'#b47ae8'],[-8,-20,'#41e2db']]){
+    r(a,b,1,2,light);r(a-1,b+2,3,-16-b,col);r(a-1,b+2,1,3,light);r(a-2,-16,5,2,gold);
   }
-  box(c, 18, -31, 14, 6, CREAM, WOOD);
-  rect(c, 24, -30, 2, 4, CRIMSON);
-  sparkle(c, -22, -39, time, hovered ? '#ffffff' : '#dba8ff');
+  r(9,-17,6,3,light);r(11,-17,1,3,'#d9463f');
+  for(let j=0;j<5;j++){
+    const w=17+j;
+    r(-w-1,-37+j*2,w*2+2,2,ink);
+    for(let k=-w;k<w;k++)r(k,-37+j*2,1,2,Math.floor((k+w)*7/(2*w))%2?'#c791ef':'#8046b1');
+  }
+  r(-21,-28,42,1,gold);
+  for(let i=0;i<7;i++){
+    const a=-21+i*6;
+    r(a,-27,6,3,ink);r(a+1,-24,4,1,ink);
+    r(a,-27,5,2,i%2?'#af71d7':'#62368e');r(a+1,-25,3,1,gold);
+  }
+  beam(-17,-40,34,4);
+  for(const a of [-18,17])r(a,-41,2,3,gold);
+  r(-5,-9,10,5,ink);r(-4,-8,4,3,light);r(1,-8,3,3,light);r(0,-7,1,3,gold);
+  glint(hovered?-7:-12,-22,time);
   c.restore();
 }
 
-export function drawStarTable(c, x, y, { time = 0, hovered = false } = {}) {
-  atFeet(c, x, y, 34, 6);
-  for (const p of [-26, 19]) wood(c, p, -20, 7, 20);
-  wood(c, -27, -13, 54, 5);
-  wood(c, -35, -27, 70, 12);
-  box(c, -26, -28, 52, 5, '#193a55');
-  poly(c, [[-24,-27],[-18,-52],[18,-52],[24,-27]], 'rgba(70,193,255,.24)');
-  oval(c, 0, -40, 25, 14, 'rgba(53,172,249,.28)');
-  line(c, -20, -40, 20, -40, '#56a7d4');
-  line(c, 0, -52, 0, -28, '#56a7d4');
-  const dots = [[-17,-37],[-9,-46],[2,-42],[11,-49],[17,-39],[7,-33]];
-  for (let i = 1; i < dots.length; i++) line(c, ...dots[i - 1], ...dots[i], '#89d8fa');
-  for (const [px, py] of dots) star(c, px, py, 1, '#d6ffff');
-  for (let i = 0; i < 3; i++) {
-    const angle = time * 1.5 + i * TAU / 3;
-    sparkle(c, Math.cos(angle) * 27, -41 + Math.sin(angle) * 14, time + i, hovered ? '#fff' : CYAN);
+export function drawStarTable(c,x,y,{time=0,hovered=false}={}) {
+  const {r,beam,glint,ink,gold,light}=landmarkPixels(c,x,y,19);
+  for(const a of [-15,10])beam(a,-14,5,14);
+  beam(-13,-8,26,4);beam(-19,-15,38,6);
+  for(let i=0;i<5;i++){
+    r(-15-i,-19+i,30+2*i,1,ink);
+    r(-14-i,-19+i,28+2*i,1,i===0?gold:'#b66d38');
   }
+  r(-14,-17,28,3,ink);r(-12,-17,24,2,'#40c4d7');
+  for(let j=-9;j<=9;j++){
+    const w=Math.round(16*Math.sqrt(1-j*j/90));
+    r(-w,-25+j,2*w+1,1,'#173957');
+    r(1-w,-25+j,2*w-1,1,j===0?'#468db6':'#215580');
+    for(const i of [-w,w])r(i,-25+j,1,1,'#69dbe7');
+  }
+  r(0,-34,1,19,'#4280a9');
+  const dots=[[-12,-23],[-7,-29],[0,-26],[6,-31],[12,-24],[5,-21]];
+  for(let i=1;i<dots.length;i++){
+    const [a,b]=dots[i-1],[u,v]=dots[i];
+    for(let j=0;j<10;j++)r(Math.round(a+(u-a)*j/10),Math.round(b+(v-b)*j/10),1,1,'#87ecff');
+  }
+  for(const [a,b] of dots){
+    r(a-1,b,3,1,light);r(a,b-1,1,3,light);r(a,b,1,1,'white');
+  }
+  for(let i=0;i<3;i++){
+    const t=time*(hovered?1.4:0.65)+i*TAU/3;
+    glint(Math.round(18*Math.cos(t)),-25+Math.round(10*Math.sin(t)),time+i);
+  }
+  r(-2,-13,5,5,ink);r(-1,-12,3,3,gold);r(0,-11,1,1,'#2cc6df');
   c.restore();
 }
 
-export function drawBulletinBoard(c, x, y, { time = 0, hovered = false } = {}) {
-  atFeet(c, x, y, 35, 5);
-  for (const p of [-28, 21]) wood(c, p, -51, 7, 51);
-  wood(c, -37, -60, 74, 45);
-  box(c, -32, -53, 64, 33, '#d9a974', WOOD);
-  wood(c, -40, -63, 80, 8, '#90543c');
-  text(c, 'SJTU', 0, -59, 7, CREAM);
-  for (const [px, py, w, h, color] of [
-    [-28,-48,14,12,'#ffdb7f'], [-25,-34,17,11,'#a7d8cc'], [-9,-49,23,26,'#fff2d9'],
-    [16,-48,13,12,'#ffc2ba'], [15,-34,14,10,'#d1bcf3'],
-  ]) {
-    rect(c, px + 1, py + 1, w, h, '#a97753');
-    rect(c, px, py, w, h, color);
-    rect(c, px + Math.floor(w / 2), py, 2, 2, CRIMSON);
-    for (let lineY = py + 5; lineY < py + h - 2; lineY += 3) {
-      rect(c, px + 3, lineY, w - 6 - (lineY % 2) * 2, 1, '#a98574');
-    }
+export function drawBulletinBoard(c,x,y,{time=0,hovered=false}={}) {
+  const {r,beam,glint,ink,gold,light}=landmarkPixels(c,x,y,21);
+  for(const a of [-17,12]){
+    beam(a,-33,5,33);beam(a-1,-4,7,4);
   }
-  rect(c, 7, -29, 4, 4, '#d65e58');
-  if (hovered) sparkle(c, 30, -57, time);
+  beam(-20,-32,40,26);
+  r(-18,-29,36,20,ink);
+  for(let j=0;j<4;j++)r(-17,-28+j*5,34,4,'#be7c43');
+  beam(-22,-36,44,6);beam(-21,-9,42,4);
+  for(const [a,b,w,h,color] of [[-16,-26,9,7,'#ffdb71'],[-15,-18,9,7,'#8edcc4'],[-5,-27,11,16,'#fff2d9'],[8,-26,8,7,'#ffac96'],[7,-18,9,7,'#d9baff']]){
+    r(a+1,b+1,w,h,'#82432e');r(a,b,w,h,color);
+    r(a+1,b,w-2,1,light);r(a+(w>>1),b-1,2,2,'#c83139');
+    for(let j=2;j<h-1;j+=2)r(a+1,b+j,w-3-j%3,1,'#b68166');
+  }
+  r(2,-15,3,3,'#d44739');r(3,-14,1,1,gold);
+  r(-8,-37,17,8,ink);
+  const letters=["111011101110101","100000100100101","111000100100101","001010100100101","111011100100111"];
+  letters.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(i-7,j-36,1,1,light)}));
+  if(hovered)glint(17,-36,time);
   c.restore();
 }
 
-function trophy(c, x, y, color) {
-  box(c, x - 8, y - 16, 16, 7, color, '#644335');
-  rect(c, x - 6, y - 14, 12, 3, '#664f3c');
-  poly(c, [[x-6,y-18],[x+6,y-18],[x+5,y-10],[x+2,y-7],[x+2,y-4],
-    [x+5,y-4],[x+5,y],[x-5,y],[x-5,y-4],[x-2,y-4],[x-2,y-7],[x-5,y-10]], '#644335');
-  poly(c, [[x-5,y-17],[x+5,y-17],[x+4,y-11],[x+1,y-8],[x+1,y-3],
-    [x+4,y-3],[x+4,y-1],[x-4,y-1],[x-4,y-3],[x-1,y-3],[x-1,y-8],[x-4,y-11]], color);
-  rect(c, x - 3, y - 16, 2, 5, '#fff2a9');
-}
-
-export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
-  atFeet(c, x, y, 34, 5);
-  wood(c, -35, -63, 70, 62, '#895a44');
-  box(c, -30, -57, 60, 52, '#604238', WOOD);
-  for (const py of [-36, -12, -5]) wood(c, -33, py, 66, 5);
-  trophy(c, -19, -36, '#efa840');
-  trophy(c, 0, -36, GOLD);
-  trophy(c, 19, -36, '#f4be54');
-  for (const p of [-22, -9]) {
-    line(c, p - 3, -30, p, -22, CRIMSON, 2);
-    line(c, p + 3, -30, p, -22, '#e96662', 2);
-    oval(c, p, -20, 4, 4, '#754e36');
-    oval(c, p, -20, 3, 3, GOLD);
+export function drawTrophyRack(c,x,y,{time=0,hovered=false}={}) {
+  const {r,beam,glint,books,ink,gold,light}=landmarkPixels(c,x,y,20);
+  beam(-19,-36,38,36);r(-16,-33,32,28,ink);
+  r(-15,-32,30,12,'#652d37');r(-15,-16,30,11,'#4b2b39');
+  for(const y of [-38,-20,-6])beam(-20,y,40,5);
+  for(const [a,b,color] of [[-10,-29,'#d4eaff'],[0,-32,gold],[10,-29,'#ef9250']]){
+    r(a-4,b+1,9,4,color);r(a-3,b+2,7,2,ink);
+    r(a-2,b,5,6,color);r(a-3,b,7,1,light);r(a-1,b+1,1,4,light);
+    r(a-1,b+6,3,1,color);r(a,b+7,1,-26-b,color);
+    r(a-2,-22,5,2,color);r(a-3,-21,7,1,light);
   }
-  for (const [i, color] of ['#446f9d','#436f65','#a74561','#895295'].entries()) {
-    const px = 3 + 6 * i;
-    box(c, px, -28, 6, 16, color);
-    rect(c, px + 2, -25, 2, 5, CREAM);
+  for(const a of [-12,-5]){
+    r(a-2,-16,2,4,'#ee5649');r(a+1,-16,2,4,'#65a8ea');
+    r(a-1,-13,3,5,gold);r(a-2,-12,5,3,gold);r(a-1,-12,2,2,light);
   }
-  sparkle(c, hovered ? 19 : 4, -52, time);
+  books(3,-6);
+  glint(hovered?10:2,hovered?-29:-32,time);
   c.restore();
 }
 
