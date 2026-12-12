@@ -647,13 +647,9 @@ function refreshHudProfile() {
 }
 
 function refreshHudAuth() {
-  const loginBtn = document.getElementById('hudLoginBtn');
-  const regBtn = document.getElementById('hudRegisterBtn');
   const acctBtn = document.getElementById('hudAccountBtn');
   const user = getAuthUser();
   const loggedIn = Boolean(user?.username);
-  loginBtn?.classList.toggle('hidden', loggedIn);
-  regBtn?.classList.toggle('hidden', loggedIn);
   if (acctBtn) {
     acctBtn.classList.toggle('hidden', !loggedIn);
     if (loggedIn) {
@@ -672,14 +668,6 @@ refreshHudAuth();
 updateHud();
 initPixelSelectObserver([modalBody, subModalBody], { sfx });
 
-document.getElementById('hudLoginBtn')?.addEventListener('click', () => {
-  sfx.playClick();
-  actions.openAuthModal({ mode: 'login' });
-});
-document.getElementById('hudRegisterBtn')?.addEventListener('click', () => {
-  sfx.playClick();
-  actions.openAuthModal({ mode: 'register' });
-});
 document.getElementById('hudAccountBtn')?.addEventListener('click', () => {
   sfx.playClick();
   actions.openAccountModal();
