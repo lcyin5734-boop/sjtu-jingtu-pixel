@@ -3417,3 +3417,17 @@ html, body {
     display: none;
   }
 }
+
+.camp-board { max-width:760px; margin:auto; color:#482e20; font-size:14px; }
+.camp-board form,.camp-board article { background:#fff9e8; border:2px solid #744627; box-shadow:0 3px #b58350; padding:14px; margin-bottom:16px; }
+.camp-board .post-line { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.camp-board img,.camp-board canvas { width:44px; height:44px; background:#ffdf91; border:2px solid #744627; image-rendering:pixelated; }
+.camp-board textarea { display:block; width:100%; min-height:94px; box-sizing:border-box; resize:vertical; border:2px solid #b78450; padding:10px; margin:10px 0; font:inherit; color:inherit; background:#fffef8; }
+.camp-board button { font:inherit; font-weight:bold; color:#492707; background:#ffd065; padding:6px 13px; border:2px solid #693d20; box-shadow:0 2px #975523; cursor:pointer; }
+.camp-board button:disabled { opacity:.55; cursor:default; }
+.camp-board form button { background:#276347; color:white; }
+.camp-board output,.camp-board time,#refreshPosts { margin-left:auto; }
+.camp-board time,.camp-board small,.camp-board output { font-size:12px; color:#765338; }
+.camp-board p { white-space:pre-wrap; margin:10px 0 0; line-height:1.7; }
+.camp-board p,.camp-board strong { overflow-wrap:anywhere; }
+.camp-board [role=status]:not(:empty),#postList { margin-top:12px; }
