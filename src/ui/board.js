@@ -60,12 +60,14 @@ function formatTime(iso) {
 }
 
 function applyIdentity(row, p) {
+  const isAdminAuthor = p.authorRole === 'admin' || p.author === 'seanluo0813';
+  row.classList.toggle('is-admin-author', isAdminAuthor);
   const img = row.querySelector('.wall-author-avatar');
   if (img) img.src = p.avatar;
   const nameEl = row.querySelector('.wall-author-name');
   if (nameEl) nameEl.textContent = p.nickname;
   const roleEl = row.querySelector('.wall-role-pill');
-  if (roleEl) roleEl.hidden = p.authorRole !== 'admin';
+  if (roleEl) roleEl.hidden = !isAdminAuthor;
   const pinEl = row.querySelector('.wall-pin-pill');
   if (pinEl) pinEl.hidden = !p.pinned;
   const time = row.querySelector('time');
@@ -80,9 +82,9 @@ function applyIdentity(row, p) {
 const authorMarkup = (isPost) => `
   <div class="wall-line wall-author-row">
     <img class="wall-author-avatar" alt="">
+    <span class="wall-role-pill" hidden>👑 管理员</span>
     <div class="wall-author-meta">
       <strong class="wall-author-name"></strong>
-      <span class="wall-role-pill" hidden>👑 管理员</span>
       ${isPost ? '<span class="wall-pin-pill" hidden>📌 置顶</span>' : ''}
     </div>
     <time></time>
@@ -165,10 +167,10 @@ export function renderBoard(root, prefs, actions = {}) {
     host.innerHTML = `<form>
       <div class="wall-line">
         <canvas width="48" height="48"></canvas>
+        ${user.role === 'admin' ? '<span class="wall-role-pill">👑 管理员</span>' : ''}
         <div class="wall-editor-identity">
           <div class="wall-editor-name-line">
             <strong>${escapeHtml(nickname)}</strong>
-            ${user.role === 'admin' ? '<span class="wall-role-pill">👑 管理员</span>' : ''}
             <span class="wall-user-handle">@${escapeHtml(user.username)}</span>
           </div>
           ${!reply ? '<small class="wall-cloud-hint">☁ 头像与昵称已云端绑定，修改后将自动同步历史帖子</small>' : ''}
