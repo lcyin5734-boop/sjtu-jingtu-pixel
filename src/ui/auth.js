@@ -477,6 +477,7 @@ export function openAuthModal({ actions, state, mode = 'login', reason = '', onA
     subtitle: 'CAMP ACCOUNT · 云端通行证',
     title: '营地账号登录与注册',
     html: '<div class="auth-modal"></div>',
+    compact: true,
     onMount: mount
   });
 }
@@ -501,6 +502,7 @@ export function openAccountModal({ actions, state } = {}) {
     icon: user.role === 'admin' ? '👑' : '🪪',
     subtitle: 'CLOUD PROFILE · 已连接云端同步',
     title: '我的营地通行证',
+    compact: true,
     html: `
       <div class="auth-account-card">
         <div class="auth-account-head">
@@ -658,6 +660,7 @@ export function openAdminManageModal({ actions } = {}) {
     icon: '🛡',
     subtitle: 'SUPER ADMIN · 管理员任免中心',
     title: '任免营地管理员',
+    compact: true,
     html: `
       <div class="admin-mgr-shell">
         <div class="admin-mgr-bar">

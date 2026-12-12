@@ -3,7 +3,7 @@
 import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
 import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261212e';
-import { clearSession, getAuthUser, isLoggedIn } from './auth.js?v=20261212f';
+import { clearSession, getAuthUser, isLoggedIn } from './auth.js?v=20261212h';
 import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
 

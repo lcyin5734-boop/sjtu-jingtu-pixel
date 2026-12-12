@@ -7,7 +7,7 @@ import {
   isAdmin,
   isLoggedIn,
   isSuperAdmin
-} from './auth.js?v=20261212f';
+} from './auth.js?v=20261212h';
 import { drawHudAvatar } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
 

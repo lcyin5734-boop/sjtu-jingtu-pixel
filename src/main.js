@@ -8,8 +8,8 @@ import {
   openAuthModal,
   restoreCloudSession,
   syncCloudProfile
-} from './ui/auth.js?v=20261212f';
-import { renderBoard } from './ui/board.js?v=20261212f';
+} from './ui/auth.js?v=20261212h';
+import { renderBoard } from './ui/board.js?v=20261212h';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
@@ -31,7 +31,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261212f';
+} from './ui/personalViews.js?v=20261212h';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -290,12 +290,13 @@ const actions = {
     closeSubModal();
     openModal('dungeon', 'explore', `#contest/${contestId}`);
   },
-  openSubModal({ icon, subtitle, title, html, onMount, wide = false }) {
+  openSubModal({ icon, subtitle, title, html, onMount, wide = false, compact = false }) {
     lastFocusedBeforeSubModal = document.activeElement;
     subModalIcon.textContent = icon || '◈';
     subModalSubtitle.textContent = subtitle || 'DETAIL';
     subModalTitle.textContent = title || '详情';
     subModalWindow.classList.toggle('sub-modal-wide', Boolean(wide));
+    subModalWindow.classList.toggle('sub-modal-compact', Boolean(compact));
     subModalBody.innerHTML = html;
     subModalBackdrop.classList.remove('hidden');
     syncDialogInertState();
@@ -528,7 +529,7 @@ function closeSubModal() {
   if (subModalBackdrop.classList.contains('hidden')) return;
   closeAllPixelSelects();
   subModalBackdrop.classList.add('hidden');
-  subModalWindow.classList.remove('sub-modal-wide');
+  subModalWindow.classList.remove('sub-modal-wide', 'sub-modal-compact');
   syncDialogInertState();
   sfx.playCloseModal();
   if (lastFocusedBeforeSubModal && typeof lastFocusedBeforeSubModal.focus === 'function') {
