@@ -4374,7 +4374,7 @@ html, body {
   margin-top: 0;
 }
 .modal-close-penguin { top: auto; bottom: calc(100% - 7px); }
-.seal-back { right: 98px; bottom: calc(100% - 9px); }
+.seal-back { right: 98px; }
 .seal-back[hidden] { display: none; }
 .seal-back .penguin-close-tip { background: #225789; right: 100%; }
 .modal-close-penguin:is(:hover,:focus-visible) { z-index: 32; }
