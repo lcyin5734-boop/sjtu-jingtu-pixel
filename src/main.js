@@ -5,14 +5,14 @@ import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=feedback1';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214e';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=seal1';
 import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
   renderLearningMatchView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=20261214d';
+} from './ui/skillAndSjtuViews.js?v=seal1';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
@@ -253,12 +253,14 @@ const actions = {
   onMatchChanged() {
     updateHud();
   },
+  rememberPage,
   syncContestHash(id) {
     if (id && location.hash !== `#contest/${id}`) {
       history.replaceState(null, '', `#contest/${id}`);
     }
   },
   openContestDetail(contestId) {
+    rememberPage();
     state.selectedContestId = contestId;
     // 确保显式跳转目标赛事不会被旧筛选条件隐藏
     const target = CONTESTS_49.find(c => c.id === contestId);
@@ -274,7 +276,7 @@ const actions = {
       updateHud();
     }
     closeSubModal();
-    openModal('dungeon', 'explore', `#contest/${contestId}`);
+    openModal('dungeon', 'explore', `#contest/${contestId}`, false);
   },
   openSubModal({ icon, subtitle, title, html, onMount, wide = false, compact = false }) {
     lastFocusedBeforeSubModal = document.activeElement;
@@ -320,6 +322,8 @@ const actions = {
     startMarioLoader();
   },
   walkToHotspotAndOpen(hotspotId) {
+    rememberPage();
+    walkingFrom = { hotspotId, pages: state.activeModal ? pages.slice() : [{ map: true }] };
     closeModal();
     closeSubModal();
     if (campScene) {
@@ -381,7 +385,37 @@ const MODAL_CONFIGS = {
   }
 };
 
-function openModal(group, tab, explicitHash) {
+const pages = [];
+let walkingFrom = null;
+function rememberPage() {
+  if (!state.activeModal) return;
+  pages.push({
+    ...state.activeModal, hash: location.hash, scroll: modalBody.scrollTop,
+    selectedContestId: state.selectedContestId, filters: { ...state.filters },
+    analysisMode: state.analysisMode, analysisDrillCourse: state.analysisDrillCourse
+  });
+  if (pages.length > 80) pages.shift();
+}
+
+function previousPage() {
+  const page = pages.pop();
+  if (!page) return closeModal();
+  if (page.map) {
+    closeModal();
+    document.getElementById('hudMapBtn').click();
+    return;
+  }
+  const { group, tab, hash, scroll, filters, ...view } = page;
+  Object.assign(state, view);
+  Object.assign(state.filters, filters);
+  updateHud();
+  openModal(group, tab, hash, false);
+  modalBody.scrollTop = scroll;
+}
+
+function openModal(group, tab, explicitHash, record = true) {
+  walkingFrom = null;
+  if (record && state.activeModal?.tab !== tab) rememberPage();
   const cfg = MODAL_CONFIGS[group];
   if (!cfg) return;
   if (!state.activeModal) {
@@ -422,6 +456,8 @@ function renderActiveModal() {
   modalTabs.querySelectorAll('[data-modal-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.playClick();
+      if (state.activeModal.tab === btn.dataset.modalTab) return;
+      rememberPage();
       state.activeModal.tab = btn.dataset.modalTab;
       const tObj = cfg.tabs.find(x => x.id === state.activeModal.tab);
       if (tObj?.hash) history.replaceState(null, '', tObj.hash);
@@ -449,6 +485,7 @@ function closeModal() {
   closeAllPixelSelects();
   stopBoard?.();
   stopBoard = null;
+  pages.length = 0;
   state.activeModal = null;
   modalBackdrop.classList.add('hidden');
   syncDialogInertState();
@@ -478,6 +515,9 @@ function closeSubModal() {
 
 // ==================== 热点到达回调（小人走到位且做完到达动作后才触发！） ====================
 function handleArriveHotspot(hotspot) {
+  const origin = walkingFrom;
+  walkingFrom = null;
+  if (origin && hotspot?.id === origin.hotspotId) pages.push(...origin.pages);
   if (!hotspot) return;
   if (hotspot.id === 'portal-all') {
     state.filters.direction = 'all';
@@ -679,6 +719,8 @@ document.getElementById('clearCompareBtn').addEventListener('click', () => {
   if (state.activeModal) renderActiveModal();
 });
 
+modalBackdrop.querySelector('.seal-back').addEventListener('click', previousPage);
+subModalBackdrop.querySelector('.seal-back').addEventListener('click', closeSubModal);
 document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
 modalBackdrop.addEventListener('click', e => { if (e.target === modalBackdrop) closeModal(); });
 

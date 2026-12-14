@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>竞途 · 上海交通大学计算机学院竞赛导航</title>
   <meta name="description" content="竞途 CONTEST ATLAS · 2026 — 上海交通大学计算机学院本科生学科竞赛像素营地导览：49项竞赛副本、31门课程技能库、交大参赛参考。" />
-  <link rel="stylesheet" href="./styles/pixel-ui.css?v=20261214d" />
+  <link rel="stylesheet" href="./styles/pixel-ui.css?v=seal1" />
 </head>
 <body>
   <!-- 全屏像素游戏画布层：承载超级玛丽加载页 & 元气骑士风格户外像素营地 -->
@@ -120,6 +120,10 @@
         <span class="penguin-close-tip" aria-hidden="true">✕ 关闭 [ESC]</span>
         <img class="penguin-close-img" src="./src/ui/close-penguin.png" alt="关闭" draggable="false" />
       </button>
+      <button class="modal-close-penguin seal-back" type="button" aria-label="返回上一页" title="返回上一页">
+        <span class="penguin-close-tip" aria-hidden="true">← 返回上一页</span>
+        <img class="penguin-close-img" src="./src/ui/back-seal.svg" alt="" draggable="false" />
+      </button>
       <header class="modal-header">
         <div class="modal-header-left">
           <span id="modalIcon" class="modal-pixel-icon">✦</span>
@@ -139,6 +143,10 @@
       <button id="subModalCloseBtn" class="modal-close-penguin" type="button" aria-label="关闭二级弹窗 (ESC)" title="点击呆呆鹅关闭 [ESC]">
         <span class="penguin-close-tip" aria-hidden="true">✕ 关闭 [ESC]</span>
         <img class="penguin-close-img" src="./src/ui/close-penguin.png" alt="关闭" draggable="false" />
+      </button>
+      <button class="modal-close-penguin seal-back" type="button" aria-label="返回上一页" title="返回上一页">
+        <span class="penguin-close-tip" aria-hidden="true">← 返回上一页</span>
+        <img class="penguin-close-img" src="./src/ui/back-seal.svg" alt="" draggable="false" />
       </button>
       <header class="modal-header sub-modal-header">
         <div class="modal-header-left">
@@ -166,6 +174,6 @@
   <!-- 全局 Toast 状态播报 -->
   <div id="toastHost" class="toast-host" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./src/main.js?v=feedback1"></script>
+  <script type="module" src="./src/main.js?v=seal1"></script>
 </body>
 </html>

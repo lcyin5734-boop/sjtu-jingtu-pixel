@@ -4368,3 +4368,13 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+/* Keep both mascots above the title even on short screens. */
+.modal-window, .sub-modal-window, .sub-modal-window.sub-modal-wide {
+  max-height: min(89vh, calc(100dvh - 64px));
+  margin-top: 0;
+}
+.modal-close-penguin:not(.seal-back) { right: 98px; }
+.seal-back { top: -48px; }
+.seal-back .penguin-close-tip { background: #225789; right: 100%; }
+.modal-close-penguin:is(:hover,:focus-visible) { z-index: 32; }
+.modal-close-penguin:focus-visible { outline: 2px solid #fff; }
