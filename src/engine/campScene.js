@@ -32,19 +32,19 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=meadow4';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=sails2';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=roam1';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
   [416,492,556], [416,616,676], [420,464,704],
   [424,448,720], [428,440,728], [432,436,732],
   [440,432,736], [448,428,740], [464,424,740],
-  [484,424,736], [496,424,732], [504,424,724],
-  [512,428,716], [520,432,712], [528,440,708],
-  [532,448,708], [536,456,708], [540,468,704],
-  [548,480,704], [552,488,704], [556,496,704],
-  [560,508,704], [564,524,700], [568,560,700],
-  [572,604,700], [576,628,696], [580,652,692], [584,672,688]
+  [484,424,740], [508,424,736], [512,428,736],
+  [520,432,736], [528,440,732], [532,448,732],
+  [536,456,732], [540,468,728], [544,468,728],
+  [548,480,724], [552,488,724], [556,496,720],
+  [560,508,716], [564,524,716], [568,548,712],
+  [572,572,708], [576,596,704], [580,616,700], [584,648,696]
 ];
 function beginLake(c) {
   c.save();
@@ -92,12 +92,43 @@ function drawLakeRipples(c, lake, time) {
   c.restore();
 }
 
-// 从北面绕到三帆后方，在西岸转向，绕过底座后从倒影前游回东岸。
-const LAKE_WHALE_PATH = [
-  [648,482], [607,460], [557,455], [514,466], [465,466],
-  [449,486], [462,509], [501,529], [548,540], [586,528],
-  [618,497], [660,494], [704,473], [706,451], [664,447]
-].map(([x,y]) => ({x,y}));
+// 在不同水域内随机取点，避开三帆底座，降低刚游过的水域被再次选中的概率。
+const swimZones = [
+  [449,469,452,490], [455,467,499,512], [492,568,443,481],
+  [510,568,529,540], [593,619,503,530], [592,642,444,483],
+  [654,706,448,480], [679,701,491,510], [572,608,440,461]
+];
+function chooseSwimTarget(w) {
+  const options = [];
+  let total = 0;
+  for (const [zone,[x0,x1,y0,y1]] of swimZones.entries()) {
+    const x = x0 + Math.random() * (x1-x0);
+    const y = y0 + Math.random() * (y1-y0);
+    const dx = x-w.x, dy = y-w.y;
+    const distance = Math.hypot(dx,dy);
+    if (distance < 34 || distance > 166) continue;
+    // 检查整段航线；转弯时也为底座留出余量。
+    const steps = Math.ceil(distance/3);
+    let clear = true;
+    for (let i=1; i<=steps; i++) {
+      const px = w.x + dx*i/steps, py = w.y + dy*i/steps;
+      if (px>468 && px<590 && py>492 && py<520) {
+        clear = false;
+        break;
+      }
+    }
+    if (!clear) continue;
+    const recent = w.recentZones.indexOf(zone);
+    total += recent < 0 ? 1 : 0.08 * (recent+1);
+    options.push({x,y,zone,total});
+  }
+  if (!options.length) return null;
+  const roll = Math.random()*total;
+  const target = options.find(o => o.total > roll);
+  w.recentZones.unshift(target.zone);
+  w.recentZones.length = Math.min(4,w.recentZones.length);
+  return target;
+}
 
 // 从原图提取一次帆体和基座的不透明像素，保留帆间空隙，倒影仍在水面层。
 let sailLayer;
@@ -525,7 +556,7 @@ export class CampScene {
       y: 482,
       vx: -23,
       vy: -5,
-      wpIndex: 1,
+      target: null, recentZones: [],
       dir: 'left',
       state: 'swim', // 'submerged' | 'swim' | 'emerge' | 'peek' | 'dive'
       timer: 2.6,
@@ -887,12 +918,13 @@ export class CampScene {
 
     // 细腻自然曲线游动：8帧连续划水摆尾节拍 + 柔和过弯减速 + 尾鳍踢水水花 + 潜游气泡轨迹
     const cruise = (baseSpeed, withStroke) => {
-      const target = LAKE_WHALE_PATH[lw.wpIndex];
+      const target = lw.target ??= chooseSwimTarget(lw);
+      if (!target) return;
       const dx = target.x - lw.x;
       const dy = target.y - lw.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 11) {
-        lw.wpIndex = (lw.wpIndex + 1) % LAKE_WHALE_PATH.length;
+      if (dist < 6) {
+        lw.target = null;
         return;
       }
 
