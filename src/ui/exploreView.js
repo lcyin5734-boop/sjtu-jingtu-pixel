@@ -240,7 +240,6 @@ export function renderExploreView(container, state, actions) {
   // 左侧滚动边栏项选择 & 键盘上下方向键支持
   container.querySelectorAll('[data-select-contest]').forEach(el => {
     el.addEventListener('click', () => {
-      if (el.dataset.selectContest !== state.selectedContestId) actions.rememberPage();
       state.selectedContestId = el.dataset.selectContest;
       actions.syncContestHash(state.selectedContestId);
       renderExploreView(container, state, actions);
@@ -255,7 +254,6 @@ export function renderExploreView(container, state, actions) {
       const next = e.key === 'ArrowDown'
         ? Math.min(filtered.length - 1, idx + 1)
         : Math.max(0, idx - 1);
-      if (filtered[next].id !== state.selectedContestId) actions.rememberPage();
       state.selectedContestId = filtered[next].id;
       actions.syncContestHash(state.selectedContestId);
       renderExploreView(container, state, actions);

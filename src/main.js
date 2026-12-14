@@ -5,14 +5,14 @@ import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=feedback1';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=seal1';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=seal2';
 import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
   renderLearningMatchView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=seal1';
+} from './ui/skillAndSjtuViews.js?v=seal2';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
@@ -253,7 +253,6 @@ const actions = {
   onMatchChanged() {
     updateHud();
   },
-  rememberPage,
   syncContestHash(id) {
     if (id && location.hash !== `#contest/${id}`) {
       history.replaceState(null, '', `#contest/${id}`);
@@ -286,6 +285,7 @@ const actions = {
     subModalWindow.classList.toggle('sub-modal-wide', Boolean(wide));
     subModalWindow.classList.toggle('sub-modal-compact', Boolean(compact));
     subModalBody.innerHTML = html;
+    subModalBackdrop.querySelector('.seal-back').hidden = !state.activeModal;
     subModalBackdrop.classList.remove('hidden');
     syncDialogInertState();
     subModalTitle.focus();
@@ -415,7 +415,7 @@ function previousPage() {
 
 function openModal(group, tab, explicitHash, record = true) {
   walkingFrom = null;
-  if (record && state.activeModal?.tab !== tab) rememberPage();
+  if (record && state.activeModal?.group !== group) rememberPage();
   const cfg = MODAL_CONFIGS[group];
   if (!cfg) return;
   if (!state.activeModal) {
@@ -431,6 +431,7 @@ function openModal(group, tab, explicitHash, record = true) {
     history.replaceState(null, '', nextHash);
   }
 
+  modalBackdrop.querySelector('.seal-back').hidden = pages.length === 0;
   modalBackdrop.classList.remove('hidden');
   syncDialogInertState();
   campScene?.setModalOpen(true);
@@ -457,7 +458,6 @@ function renderActiveModal() {
     btn.addEventListener('click', () => {
       sfx.playClick();
       if (state.activeModal.tab === btn.dataset.modalTab) return;
-      rememberPage();
       state.activeModal.tab = btn.dataset.modalTab;
       const tObj = cfg.tabs.find(x => x.id === state.activeModal.tab);
       if (tObj?.hash) history.replaceState(null, '', tObj.hash);

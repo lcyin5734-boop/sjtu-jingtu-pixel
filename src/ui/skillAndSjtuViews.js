@@ -285,12 +285,10 @@ export function renderAnalysisView(container, state, actions) {
   `;
 
   container.querySelector('#anaModeCloud')?.addEventListener('click', () => {
-    if (mode !== 'cloud') actions.rememberPage();
     state.analysisMode = 'cloud';
     renderAnalysisView(container, state, actions);
   });
   container.querySelector('#anaModeBar')?.addEventListener('click', () => {
-    if (mode !== 'bar') actions.rememberPage();
     state.analysisMode = 'bar';
     renderAnalysisView(container, state, actions);
   });
@@ -300,14 +298,12 @@ export function renderAnalysisView(container, state, actions) {
   });
   container.querySelectorAll('[data-drill-course]').forEach(btn => {
     btn.addEventListener('click', () => {
-      actions.rememberPage();
       state.analysisDrillCourse = btn.dataset.drillCourse;
       renderAnalysisView(container, state, actions);
     });
   });
   container.querySelectorAll('[data-bar-course]').forEach(btn => {
     btn.addEventListener('click', () => {
-      actions.rememberPage();
       state.analysisMode = 'cloud';
       state.analysisDrillCourse = btn.dataset.barCourse;
       renderAnalysisView(container, state, actions);
