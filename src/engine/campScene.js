@@ -46,6 +46,40 @@ const lakeBanks = [
   [560,516,716], [564,520,716], [568,524,712],
   [572,528,708], [576,532,704], [580,548,700], [584,576,696]
 ];
+// 沿阶梯岸线生成一层稳定的短草，缓存后不随镜头抖动。
+let bankFringe;
+function drawBankFringe(c) {
+  if (!bankFringe) {
+    bankFringe = document.createElement('canvas');
+    bankFringe.width = 336;
+    bankFringe.height = 192;
+    const g = bankFringe.getContext('2d');
+    g.translate(-416,-408);
+    const wet = (x,y) => lakeBanks.some(([top,l,r],i) =>
+      y>=top && y<Math.max(top+4,lakeBanks[i+1]?.[0] ?? 588) && x>=l && x<r);
+    for (let y=416;y<588;y+=2) {
+      for (let x=424;x<740;x+=2) {
+        if (!wet(x,y)) continue;
+        const west=!wet(x-2,y), east=!wet(x+2,y);
+        const north=!wet(x,y-2), south=!wet(x,y+2);
+        if (!(west||east||north||south)) continue;
+        const seed = ((x*37+y*71+x*y*3) % 101);
+        if (seed<15) continue;
+        const h=1+seed%3;
+        g.fillStyle='#598933';
+        g.fillRect(x,y,2,2);
+        g.fillStyle=seed<53?'#7cb141':'#90bf49';
+        g.fillRect(x+(east?1:0),y-(south?h:1),2,h+1);
+        if (seed>65) {
+          g.fillStyle='#bdd753';
+          g.fillRect(x,y-h,1,2);
+          g.fillRect(x+2,y-h-1,1,2);
+        }
+      }
+    }
+  }
+  c.drawImage(bankFringe,416,408);
+}
 function beginLake(c) {
   c.save();
   c.beginPath();
@@ -119,7 +153,8 @@ function chooseSwimTarget(w) {
     }
     if (!clear) continue;
     const recent = w.recentZones.indexOf(zone);
-    total += recent < 0 ? 1 : 0.08 * (recent+1);
+    const forward = (dx*Math.cos(w.heading) + dy*Math.sin(w.heading))/distance;
+    total += (recent < 0 ? 1 : 0.08 * (recent+1)) * (1 + 0.84*forward);
     options.push({x,y,zone,total});
   }
   if (!options.length) return null;
@@ -554,14 +589,14 @@ export class CampScene {
     this.lakeWhale = {
       x: 648,
       y: 482,
+      heading: Math.atan2(-5,-23),
       vx: -23,
       vy: -5,
       target: null, recentZones: [],
       dir: 'left', facingX: -1,
       state: 'swim', // 'submerged' | 'swim' | 'emerge' | 'peek' | 'dive'
-      timer: 3.2,
-      stateDuration: 3.2,
-      nextAfterDive: 'submerged',
+      timer: 7,
+      stateDuration: 7,
       rise: 0.72,
       phase: 0,
       strokePhase: 0,
@@ -923,7 +958,7 @@ export class CampScene {
       const dx = target.x - lw.x;
       const dy = target.y - lw.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 6) {
+      if (dist < 9) {
         lw.target = null;
         return;
       }
@@ -971,28 +1006,26 @@ export class CampScene {
         }
       }
 
-      const desiredVx = (dx / dist) * speed;
-      const desiredVy = (dy / dist) * speed;
-      const steer = 1 - Math.exp(-3.0 * dt);
-      lw.vx += (desiredVx - lw.vx) * steer;
-      lw.vy += (desiredVy - lw.vy) * steer;
-
-      // 转向自然过渡：根据真实 2D 速度向量平滑切换 6 个游泳朝向（左/右 + 左上/左下/右上/右下）
-      const stepX = lw.vx * dt;
-      const stepY = lw.vy * dt;
+      // 按最短角转向，接近目标或急转弯时收慢划水。
+      const delta = Math.atan2(dy,dx) - lw.heading;
+      const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const limit = 2.35 * dt;
+      lw.heading += Math.max(-limit, Math.min(limit, turn));
+      const pace = speed * Math.min(1, dist/23) * (0.32 + 0.68*Math.max(0,Math.cos(turn)));
+      const prev = Math.hypot(lw.vx,lw.vy);
+      const curSpd = prev + (pace-prev)*(1-Math.exp(-6*dt));
+      const hx = Math.cos(lw.heading), hy = Math.sin(lw.heading);
+      lw.vx = hx * curSpd;
+      lw.vy = hy * curSpd;
+      const stepX = lw.vx * dt, stepY = lw.vy * dt;
       lw.x += stepX;
       lw.y += stepY;
       keepClearOfSails(lw);
-      if (lw.vx > 3.2) lw.facingX = 1;
-      else if (lw.vx < -3.2) lw.facingX = -1;
-      const curSpd = Math.hypot(lw.vx, lw.vy);
-      if (curSpd > 4.5) {
-        const deg = (Math.atan2(lw.vy, lw.vx) * 180) / Math.PI;
-        if (Math.abs(deg) <= 18) lw.dir = 'right';
-        else if (Math.abs(deg) >= 162) lw.dir = 'left';
-        else if (deg > 18 && deg < 162) lw.dir = lw.facingX >= 0 ? 'down-right' : 'down-left';
-        else lw.dir = lw.facingX >= 0 ? 'up-right' : 'up-left';
-      }
+      // 斜向和横向使用不同的进出阈值，避免在临界角反复翻面。
+      if (Math.abs(hx)>0.10) lw.facingX = Math.sign(hx);
+      const side = lw.facingX>0 ? 'right' : 'left';
+      const diagonal = Math.abs(hy) > (lw.dir.includes('-') ? 0.26 : 0.43);
+      lw.dir = diagonal ? (hy>0 ? 'down-' : 'up-') + side : side;
 
       const moved = Math.hypot(stepX, stepY);
       lw.wakeAccum += moved;
@@ -1018,27 +1051,20 @@ export class CampScene {
       lw.rise += (0.72 - lw.rise) * Math.min(1, dt * 6);
       cruise(32, true);
       if (lw.timer <= 0) {
-        if (Math.random() < 0.72) {
-          lw.state = 'emerge';
-          lw.stateDuration = 0.45;
-          lw.timer = 0.45;
-          this._spawnLakeWhaleSplash(6, true);
-        } else {
-          lw.state = 'dive';
-          lw.nextAfterDive = 'submerged';
-          lw.stateDuration = 0.55;
-          lw.timer = 0.55;
-          this._spawnLakeWhaleSplash(4, false);
-        }
+        lw.state = 'dive';
+        lw.diveFromPeek = false;
+        lw.stateDuration = lw.timer = 0.55;
+        this._spawnLakeWhaleSplash(4, false);
       }
     } else if (lw.state === 'submerged') {
       lw.rise += (0.0 - lw.rise) * Math.min(1, dt * 6);
       cruise(28, false);
       if (lw.timer <= 0) {
-        lw.state = 'emerge';
-        lw.stateDuration = 0.48;
-        lw.timer = 0.48;
-        this._spawnLakeWhaleSplash(7, true);
+        // 大多数时候直接恢复游泳，偶尔冒头；点击仍可随时触发。
+        const surprise = Math.random() < 0.12 && (lw.x<470 || lw.x>590 || lw.y>517);
+        lw.state = surprise ? 'emerge' : 'swim';
+        lw.stateDuration = lw.timer = surprise ? 0.48 : 6 + Math.random()*4;
+        this._spawnLakeWhaleSplash(surprise ? 7 : 3, surprise);
       }
     } else if (lw.state === 'emerge') {
       lw.vx *= Math.exp(-6 * dt);
@@ -1061,7 +1087,7 @@ export class CampScene {
       lw.rise = 1;
       if (lw.timer <= 0) {
         lw.state = 'dive';
-        lw.nextAfterDive = Math.random() < 0.55 ? 'submerged' : 'swim';
+        lw.diveFromPeek = true;
         lw.stateDuration = 0.55;
         lw.timer = 0.55;
         this._spawnLakeWhaleSplash(5, false);
@@ -1070,11 +1096,8 @@ export class CampScene {
       const t = 1 - Math.max(0, lw.timer / lw.stateDuration);
       lw.rise = Math.max(0, 1 - t * t);
       if (lw.timer <= 0) {
-        lw.state = lw.nextAfterDive || 'submerged';
-        lw.stateDuration = lw.state === 'submerged'
-          ? (2.6 + Math.random() * 1.6)
-          : (3.4 + Math.random() * 1.6);
-        lw.timer = lw.stateDuration;
+        lw.state = 'submerged';
+        lw.stateDuration = lw.timer = 9 + Math.random() * 6;
         if (lw.state === 'swim') this._spawnLakeWhaleSplash(4, false);
       }
     }
@@ -1192,7 +1215,7 @@ export class CampScene {
       col = (blinkBeat > 1.75 && blinkBeat < 2.2) ? 9 : 8;
       sinkPx = bob;
     } else if (lw.state === 'dive') {
-      col = lw.rise > 0.38 ? 8 : 11;
+      col = lw.rise > 0.38 && lw.diveFromPeek ? 8 : 11;
       flipX = col === 11 && facingLeft ? -1 : 1;
       sinkPx = col === 8 ? Math.round((1 - lw.rise) * 24) : Math.round((1 - lw.rise) * 10);
     }
@@ -1792,6 +1815,7 @@ export class CampScene {
         drawLakeRipples(c, lm, this.elapsed);
         this._drawLakeWhaleWaterLayer(c);
         c.restore();
+        drawBankFringe(c);
         const sails = getSails(img, lm, left);
         const behind = this.lakeWhale.y < sails.baseline;
         if (!behind) sails.draw(c);
