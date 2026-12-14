@@ -16,7 +16,7 @@ import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=original5026';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214b';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214c';
 import {
   renderAnalysisView,
   renderCalendarView,

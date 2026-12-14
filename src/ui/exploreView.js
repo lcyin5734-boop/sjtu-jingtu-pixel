@@ -327,7 +327,7 @@ function renderContestDetailHtml(c, state) {
       <p class="contest-summary">${escapeHtml(c.brief)}</p>
     </section>
     <nav class="contest-jumps" aria-label="赛事详情板块">
-      ${['赛制介绍','赛事经验谈','备赛资源'].map((label, i) =>
+      ${['赛制介绍','备赛参考','报名窗口'].map((label, i) =>
         `<button type="button" class="px-btn" data-detail-jump="${i}">${label}</button>`).join('')}
     </nav>
     <!-- 2. 关键参赛信息四宫格 -->
@@ -342,7 +342,7 @@ function renderContestDetailHtml(c, state) {
     <!-- 5. 交互式备赛练习清单（本机持久化） -->
     <div id="contest-section-1" tabindex="-1" class="section-card">
       <div class="section-card-title">
-        <span>赛事经验谈 · 备赛练习清单</span>
+        <span>备赛参考</span>
         <span style="font-size:12px;color:#2b8a3e;">进度 ${doneCount} / 3 · 已保存于本机浏览器</span>
       </div>
       ${c.checklist.map((step, i) => `
@@ -351,11 +351,7 @@ function renderContestDetailHtml(c, state) {
           <span><strong>[${stageLabels[i]}]</strong> ${escapeHtml(step)}</span>
         </label>
       `).join('')}
-    </div>
-
-    <!-- 7. 往届赛题与答案 -->
-    <div id="contest-section-2" tabindex="-1" class="section-card">
-      <h4 class="section-card-title">备赛资源 · 往届原题</h4>
+      <h4 class="section-card-title" style="margin-top:16px;">往届原题</h4>
       ${c.id === 'icpc' ? `
         <p>第 47 届 ICPC 全球总决赛 · 卢克索</p>
         <a class="px-btn px-btn-sm" target="_blank" rel="noopener noreferrer"
@@ -367,6 +363,14 @@ function renderContestDetailHtml(c, state) {
 
     </div>
 
+    <section id="contest-section-2" tabindex="-1" class="section-card">
+      <h4 class="section-card-title">报名窗口 · ${escapeHtml(c.regEdition)}</h4>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <strong>${escapeHtml(c.regWindow)}</strong>
+        <a class="px-btn px-btn-sm px-btn-blue" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看官网报名通知 ↗</a>
+      </div>
+    </section>
+
     <!-- 9. 赛程时间轴（上海时间） -->
     <div class="section-card">
       <div class="section-card-title">
@@ -374,7 +378,6 @@ function renderContestDetailHtml(c, state) {
         <a href="${c.website}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#1b56b8;">日程来源 ↗</a>
       </div>
       <div style="display:flex;flex-direction:column;gap:7px;">
-        <div style="font-size:12.5px;"><strong>报名窗口：</strong>${escapeHtml(c.regWindow)}</div>
         ${c.matchDates.map(m => `
           <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
             <span class="pill" style="background:${m.kind === 'final' ? '#ffe3e3' : '#e7f5ff'};color:${m.kind === 'final' ? '#c92a2a' : '#1864ab'};">${m.date}</span>
