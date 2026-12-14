@@ -4379,3 +4379,20 @@ html, body {
 .seal-back .penguin-close-tip { background: #225789; right: 100%; }
 .modal-close-penguin:is(:hover,:focus-visible) { z-index: 32; }
 .modal-close-penguin:focus-visible { outline: 2px solid #fff; }
+
+/* Show only the sticker within the original square artwork. */
+.seal-sticker { aspect-ratio: 776 / 498; }
+.seal-sticker::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: url("../src/ui/seal.png") center / 132% auto no-repeat;
+  clip-path: polygon(
+    33% 0,67% 0,68% 1%,68% 6%,74% 6%,76% 8%,76% 12%,78% 12%,80% 14%,80% 18%,
+    82% 18%,84% 20%,84% 30%,86% 30%,88% 32%,88% 47%,90% 47%,92% 49%,92% 65%,
+    94% 65%,96% 67%,96% 71%,98% 71%,100% 73%,100% 92%,98% 94%,96% 94%,96% 98%,
+    94% 100%,6% 100%,4% 98%,4% 94%,2% 94%,0 92%,0 73%,2% 71%,4% 71%,4% 67%,
+    6% 65%,8% 65%,8% 49%,10% 47%,12% 47%,12% 32%,14% 30%,16% 30%,16% 20%,
+    18% 18%,20% 18%,20% 14%,22% 12%,24% 12%,24% 8%,26% 6%,32% 6%,32% 1%
+  );
+}
