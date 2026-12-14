@@ -1,6 +1,6 @@
 // 赛事目录 (#explore)、14区块完整赛事详情 (#contest/<id>)、往届赛题弹窗、评分口径浮层、赛事并排对比弹窗
 
-import { CONTESTS_49, computeContestRadar } from '../data/contests.js';
+import { CONTESTS_49, computeContestRadar, getShanghaiTodayStr } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES, RADAR_AXES, SCORE_RUBRICS } from '../data/courses.js';
 import { renderRadarSvg } from './charts.js';
 
@@ -266,6 +266,12 @@ export function renderExploreView(container, state, actions) {
   }
 }
 
+function visibleMilestones(matchDates, today = getShanghaiTodayStr()) {
+  const sorted = [...matchDates].sort((a, b) => a.date.localeCompare(b.date));
+  const next = sorted.findIndex(event => event.date >= today);
+  return next === -1 ? sorted.slice(-1) : sorted.slice(Math.max(0, next - 1));
+}
+
 function renderContestDetailHtml(c, state) {
   const meta = DIRECTION_META[c.dir];
   const isSaved = state.savedIds.has(c.id);
@@ -378,7 +384,7 @@ function renderContestDetailHtml(c, state) {
         <a href="${c.website}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#1b56b8;">日程来源 ↗</a>
       </div>
       <div style="display:flex;flex-direction:column;gap:7px;">
-        ${c.matchDates.map(m => `
+        ${visibleMilestones(c.matchDates).map(m => `
           <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
             <span class="pill" style="background:${m.kind === 'final' ? '#ffe3e3' : '#e7f5ff'};color:${m.kind === 'final' ? '#c92a2a' : '#1864ab'};">${m.date}</span>
             <span>${escapeHtml(m.stage)}</span>
