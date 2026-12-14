@@ -32,33 +32,32 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=meadow4';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=pixelwake1';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=sails2';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
-  [424, 512, 548], [428, 496, 568], [428, 624, 680],
-  [432, 472, 700], [436, 460, 712], [440, 452, 720],
-  [444, 448, 724], [448, 448, 728], [452, 444, 728],
-  [456, 444, 732], [472, 440, 732], [484, 440, 728],
-  [492, 440, 720], [496, 440, 712], [500, 440, 700],
-  [504, 440, 680], [508, 444, 632], [512, 444, 612],
-  [516, 448, 600], [520, 452, 596], [524, 456, 592],
-  [528, 464, 588], [532, 504, 584], [536, 516, 584],
-  [540, 524, 580], [544, 532, 576], [548, 540, 572],
-  [552, 548, 564]
+  [416,492,556], [416,616,676], [420,464,704],
+  [424,448,720], [428,440,728], [432,436,732],
+  [440,432,736], [448,428,740], [464,424,740],
+  [484,424,736], [496,424,732], [504,424,724],
+  [512,428,716], [520,432,712], [528,440,708],
+  [532,448,708], [536,456,708], [540,468,704],
+  [548,480,704], [552,488,704], [556,496,704],
+  [560,508,704], [564,524,700], [568,560,700],
+  [572,604,700], [576,628,696], [580,652,692], [584,672,688]
 ];
 function beginLake(c) {
   c.save();
   c.beginPath();
   for (let i = 0; i < lakeBanks.length; i++) {
     const [y, left, right] = lakeBanks[i];
-    const next = lakeBanks[i+1]?.[0] ?? 556;
+    const next = lakeBanks[i+1]?.[0] ?? 588;
     c.rect(left, y, right - left, Math.max(4, next - y));
   }
   c.clip();
   c.fillStyle = '#3d96ab';
-  c.fillRect(434, 413, 310, 180);
-  for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30]]) {
+  c.fillRect(420, 413, 324, 180);
+  for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30],[511,548,39],[458,528,23],[654,552,36],[680,513,24]]) {
     c.fillStyle='#46a2b7';
     c.fillRect(x,y,w,4);
     c.fillRect(x+6,y-3,w-14,10);
@@ -68,7 +67,7 @@ function beginLake(c) {
   }
 }
 const lakeRipples = [
-  [242, 34, 10], [281, 53, 8], [232, 78, 12], [265, 92, 6], [186, 88, 7],
+  [171, 146, 8], [225, 120, 9], [242, 34, 10], [281, 53, 8], [232, 78, 12], [265, 92, 6], [186, 88, 7],
   [32, 40, 8], [113, 19, 6], [168, 36, 11], [197, 51, 5],
   [153, 62, 7], [24, 77, 6], [42, 98, 9], [100, 109, 8], [126, 121, 5]
 ];
@@ -93,16 +92,57 @@ function drawLakeRipples(c, lake, time) {
   c.restore();
 }
 
+// 从北面绕到三帆后方，在西岸转向，绕过底座后从倒影前游回东岸。
 const LAKE_WHALE_PATH = [
-  { x: 646, y: 472 },
-  { x: 682, y: 468 },
-  { x: 702, y: 477 },
-  { x: 690, y: 489 },
-  { x: 656, y: 490 },
-  { x: 624, y: 485 },
-  { x: 616, y: 474 },
-  { x: 632, y: 467 }
-];
+  [648,482], [607,460], [557,455], [514,466], [465,466],
+  [449,486], [462,509], [501,529], [548,540], [586,528],
+  [618,497], [660,494], [704,473], [706,451], [664,447]
+].map(([x,y]) => ({x,y}));
+
+// 从原图提取一次帆体和基座的不透明像素，保留帆间空隙，倒影仍在水面层。
+let sailLayer;
+function getSails(img, lake, width) {
+  if (sailLayer) return sailLayer;
+  const canvas = document.createElement('canvas');
+  canvas.width = 181;
+  canvas.height = 124;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const pixels = ctx.getImageData(0, 0, 181, 124);
+  const colors = new Set([0x38566a,0xf5f8f4,0xcadbe5,0xffffff,0x7f9caf,0x4f6f83,0xe9f1f4,0x9fb3bf,0xe6edf0]);
+  const data = pixels.data;
+  for (let i=0; i<data.length; i+=4) {
+    const x = (i/4)%181;
+    const rgb = (data[i]<<16) | (data[i+1]<<8) | data[i+2];
+    if (x < 66 || i < 30*181*4 || !colors.has(rgb)) data[i+3] = 0;
+  }
+  ctx.putImageData(pixels,0,0);
+  const h = lake.h * canvas.height / img.naturalHeight;
+  sailLayer = {
+    baseline: lake.y + h,
+    draw(c) { c.drawImage(canvas,lake.x,lake.y,width,h); },
+    covers(wx,wy) {
+      const x = Math.floor((wx-lake.x)*181/width);
+      const y = Math.floor((wy-lake.y)*124/h);
+      return x>=0 && x<181 && y>=0 && y<124 && data[(y*181+x)*4+3]>0;
+    }
+  };
+  return sailLayer;
+}
+
+// 三帆底座向外预留游泳宽度，按最近边界修正转弯时的偏移。
+function keepClearOfSails(w) {
+  const dx = w.x - 529, dy = w.y - 506;
+  const overlapX = 59 - Math.abs(dx), overlapY = 11 - Math.abs(dy);
+  if (overlapX <= 0 || overlapY <= 0) return;
+  if (overlapX < overlapY) {
+    w.x = 529 + Math.sign(dx) * 59;
+    w.vx = 0;
+  } else {
+    w.y = 506 + (dy < 0 ? -11 : 11);
+    w.vy = 0;
+  }
+}
 
 const LAKE_WHALE_LINES = [
   '白饭，白饭',
@@ -135,7 +175,7 @@ const START_NAV_ARROWS = [
     destCol: 20, destRow: 8, color: '#22b8cf'
   },
   {
-    id: 'nav-west', dir: 'left', label: '课程技能库', sublabel: '31 门课程',
+    id: 'nav-west', inWater: true, dir: 'left', label: '课程技能库', sublabel: '31 门课程',
     x: 16.3 * TILE_SIZE, y: 14.35 * TILE_SIZE,
     hitBox: { dx: -50, dy: -64, w: 90, h: 68 },
     blockTiles: [[15, 14], [16, 14]],
@@ -483,10 +523,10 @@ export class CampScene {
     this.lakeWhale = {
       x: 648,
       y: 482,
-      vx: 20,
-      vy: -1,
+      vx: -23,
+      vy: -5,
       wpIndex: 1,
-      dir: 'right',
+      dir: 'left',
       state: 'swim', // 'submerged' | 'swim' | 'emerge' | 'peek' | 'dive'
       timer: 2.6,
       stateDuration: 2.6,
@@ -765,6 +805,7 @@ export class CampScene {
   _hitTestLakeWhale(wx, wy) {
     const lw = this.lakeWhale;
     if (!lw) return false;
+    if (sailLayer && lw.y < sailLayer.baseline && sailLayer.covers(wx,wy)) return false;
     return Math.abs(wx - lw.x) <= 24 && wy >= lw.y - 44 && wy <= lw.y + 12;
   }
 
@@ -905,6 +946,7 @@ export class CampScene {
       const stepY = lw.vy * dt;
       lw.x += stepX;
       lw.y += stepY;
+      keepClearOfSails(lw);
       if (lw.vx > 4.2) lw.dir = 'right';
       else if (lw.vx < -4.2) lw.dir = 'left';
 
@@ -928,7 +970,7 @@ export class CampScene {
     lw.timer -= dt;
     if (lw.state === 'swim') {
       lw.rise += (0.72 - lw.rise) * Math.min(1, dt * 6);
-      cruise(24, true);
+      cruise(32, true);
       if (lw.timer <= 0) {
         if (Math.random() < 0.72) {
           lw.state = 'emerge';
@@ -945,7 +987,7 @@ export class CampScene {
       }
     } else if (lw.state === 'submerged') {
       lw.rise += (0.0 - lw.rise) * Math.min(1, dt * 6);
-      cruise(20, false);
+      cruise(28, false);
       if (lw.timer <= 0) {
         lw.state = 'emerge';
         lw.stateDuration = 0.48;
@@ -1694,7 +1736,11 @@ export class CampScene {
         drawLakeRipples(c, lm, this.elapsed);
         this._drawLakeWhaleWaterLayer(c);
         c.restore();
+        const sails = getSails(img, lm, left);
+        const behind = this.lakeWhale.y < sails.baseline;
+        if (!behind) sails.draw(c);
         this._drawLakeWhaleSprite(c);
+        if (behind) sails.draw(c);
       } else {
         c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
       }
@@ -1746,7 +1792,7 @@ export class CampScene {
       drawList.push({
         y: sign.y,
         draw: () => drawRoadSignpost(c, sign.x, sign.y, {
-          dir: sign.dir,
+          dir: sign.dir, inWater: sign.inWater,
           label: sign.label,
           sublabel: sign.sublabel,
           color: sign.color,
