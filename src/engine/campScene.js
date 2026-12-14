@@ -31,7 +31,32 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=landmarks5';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=landmarks5';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake6';
+
+const lakeRipples = [
+  [32, 40, 8], [113, 19, 6], [168, 36, 11], [197, 51, 5],
+  [153, 62, 7], [24, 77, 6], [42, 98, 9], [100, 109, 8], [126, 121, 5]
+];
+const quietWater = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+function drawLakeRipples(c, lake, time) {
+  if (quietWater?.matches) return;
+  c.save();
+  c.translate(lake.x, lake.y);
+  c.fillStyle = '#e1ffff';
+  for (let i = 0; i < lakeRipples.length; i++) {
+    const [x, y, size] = lakeRipples[i];
+    const phase = time * (1.25 + (i % 3) * 0.18) + i * 2.4;
+    const light = (1 + Math.sin(phase)) / 2;
+    const dx = Math.round(3 * Math.cos(phase));
+    const width = 2 + Math.round(size * light);
+    c.globalAlpha = 0.55 * light * light;
+    c.fillRect(x + dx - (width >> 1), y, width, 1);
+    c.globalAlpha *= 0.65;
+    c.fillRect(x - dx, y + 3, 3, 1);
+    if (light > 0.92 && i % 3 === 0) c.fillRect(x + dx, y - 1, 1, 3);
+  }
+  c.restore();
+}
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -1148,7 +1173,18 @@ export class CampScene {
         continue;
       }
       const img = getLandmarkImage(lm.id);
-      if (img) c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
+      if (!img) continue;
+      if (lm.eastExtension) {
+        // 只延展三帆右侧的水面，保持帆船与西岸的大小和位置。
+        const cut = 181;
+        const left = Math.round(cut * (lm.w - lm.eastExtension) / img.naturalWidth);
+        c.drawImage(img, 0, 0, cut, img.naturalHeight, lm.x, lm.y, left, lm.h);
+        c.drawImage(img, cut, 0, img.naturalWidth - cut, img.naturalHeight,
+          lm.x + left, lm.y, lm.w - left, lm.h);
+        drawLakeRipples(c, lm, this.elapsed);
+      } else {
+        c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
+      }
     }
 
     // 2b. 角色跑动至建筑物交互范围时的地面脉冲高亮光环
