@@ -31,14 +31,18 @@ const DEFS = [
   }
 ];
 
+const EXTRA_ASSETS = [
+  { id: 'whale-maid-swim', file: 'whale-maid-swim.png' }
+];
+
 const images = new Map();
 
 if (typeof Image !== 'undefined') {
-  for (const def of DEFS) {
+  for (const def of [...DEFS, ...EXTRA_ASSETS]) {
     if (!def.file) continue;
     const img = new Image();
     img.decoding = 'async';
-    img.src = `${new URL(def.file, IMAGE_BASE).href}?v=20261215b`;
+    img.src = `${new URL(def.file, IMAGE_BASE).href}?v=whale5`;
     images.set(def.id, img);
   }
 }

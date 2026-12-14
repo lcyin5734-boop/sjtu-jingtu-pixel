@@ -32,7 +32,7 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=meadow4';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow3';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=whale5';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
@@ -94,6 +94,27 @@ function drawLakeRipples(c, lake, time) {
   }
   c.restore();
 }
+
+const LAKE_WHALE_PATH = [
+  { x: 646, y: 481 },
+  { x: 682, y: 477 },
+  { x: 702, y: 486 },
+  { x: 690, y: 498 },
+  { x: 656, y: 499 },
+  { x: 624, y: 494 },
+  { x: 616, y: 483 },
+  { x: 632, y: 476 }
+];
+
+const LAKE_WHALE_LINES = [
+  '白饭，白饭',
+  '噗噜~ 思源湖好凉快!',
+  '小鲸鱼冒个泡♪',
+  '被你发现啦~',
+  '加油冲国奖呀!',
+  '咕噜咕噜~ 来刷题吗?',
+  '三帆今天风好舒服~'
+];
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -457,7 +478,35 @@ export class CampScene {
     this.clickRing = null; // { x, y, time, color }
     this.hoveredHotspot = null;
     this.hoveredArrow = null;
+    this.hoveredLakeWhale = false;
     this.nearbyHotspot = null;
+
+    // 思源湖 · 三帆湖蓝鲸少女游泳与冒头小彩蛋（12帧细腻划水摆尾 + 曲线巡游 + 水下气泡尾迹）
+    this.lakeWhale = {
+      x: 648,
+      y: 482,
+      vx: 20,
+      vy: -1,
+      wpIndex: 1,
+      dir: 'right',
+      state: 'swim', // 'submerged' | 'swim' | 'emerge' | 'peek' | 'dive'
+      timer: 2.6,
+      stateDuration: 2.6,
+      nextAfterDive: 'submerged',
+      rise: 0.72,
+      phase: 0,
+      strokePhase: 0,
+      lastKickFrame: -1,
+      bubble: '',
+      bubbleTimer: 0,
+      lineIndex: -1,
+      rings: [],
+      wakeTrail: [],
+      splashes: [],
+      waterBubbles: [],
+      wakeAccum: 0,
+      bubbleSpawnAccum: 0
+    };
 
     // 粒子与落叶
     this.particles = [];
@@ -715,18 +764,401 @@ export class CampScene {
     return false;
   }
 
+  _hitTestLakeWhale(wx, wy) {
+    const lw = this.lakeWhale;
+    if (!lw) return false;
+    return Math.abs(wx - lw.x) <= 24 && wy >= lw.y - 44 && wy <= lw.y + 12;
+  }
+
+  _spawnLakeWhaleSplash(count = 6, big = false) {
+    const lw = this.lakeWhale;
+    if (!lw) return;
+    lw.rings.push({ x: lw.x, y: lw.y, r: 5, maxR: big ? 26 : 19, life: 0.78, maxLife: 0.78 });
+    if (big) {
+      lw.rings.push({ x: lw.x, y: lw.y, r: 2, maxR: 16, life: 0.56, maxLife: 0.56 });
+    }
+    for (let i = 0; i < count; i++) {
+      const spread = (i / Math.max(1, count - 1) - 0.5) * 2;
+      lw.splashes.push({
+        x: lw.x + spread * 10,
+        y: lw.y - 2,
+        vx: spread * (big ? 38 : 24) + (Math.random() - 0.5) * 10,
+        vy: -(big ? 46 : 30) - Math.random() * 20,
+        life: 0.45 + Math.random() * 0.18,
+        maxLife: 0.62,
+        color: i % 2 === 0 ? '#e8ffff' : '#96e8f8',
+        size: i % 3 === 0 ? 3 : 2
+      });
+    }
+  }
+
+  _pokeLakeWhale() {
+    const lw = this.lakeWhale;
+    if (!lw) return;
+    this.sfx?.playClick();
+    lw.lineIndex = (lw.lineIndex + 1) % LAKE_WHALE_LINES.length;
+    lw.bubble = LAKE_WHALE_LINES[lw.lineIndex];
+    lw.bubbleTimer = 3.4;
+    if (lw.state === 'peek') {
+      lw.timer = 3.6;
+      lw.stateDuration = 3.6;
+      this._spawnLakeWhaleSplash(7, true);
+    } else {
+      lw.state = 'emerge';
+      lw.timer = 0.42;
+      lw.stateDuration = 0.42;
+      this._spawnLakeWhaleSplash(8, true);
+    }
+  }
+
+  _updateLakeWhale(dt) {
+    const lw = this.lakeWhale;
+    if (!lw) return;
+    lw.phase += dt;
+    if (lw.bubbleTimer > 0) {
+      lw.bubbleTimer -= dt;
+      if (lw.bubbleTimer <= 0) lw.bubble = '';
+    }
+
+    // 更新水花波纹、V形尾迹、水下小气泡与水珠粒子
+    lw.rings = lw.rings.filter(r => {
+      r.life -= dt;
+      const p = 1 - Math.max(0, r.life / r.maxLife);
+      r.r = 4 + (r.maxR - 4) * p;
+      return r.life > 0;
+    });
+    lw.wakeTrail = lw.wakeTrail.filter(wk => {
+      wk.life -= dt;
+      wk.spread += 12 * dt;
+      return wk.life > 0;
+    });
+    lw.splashes = lw.splashes.filter(sp => {
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 125 * dt;
+      sp.life -= dt;
+      return sp.life > 0;
+    });
+    lw.waterBubbles = lw.waterBubbles.filter(wb => {
+      wb.x += Math.sin(lw.phase * 5 + wb.seed) * 4 * dt;
+      wb.y -= wb.vy * dt;
+      wb.life -= dt;
+      return wb.life > 0;
+    });
+
+    // 细腻自然曲线游动：8帧连续划水摆尾节拍 + 柔和过弯减速 + 尾鳍踢水水花 + 潜游气泡轨迹
+    const cruise = (baseSpeed, withStroke) => {
+      const target = LAKE_WHALE_PATH[lw.wpIndex];
+      const dx = target.x - lw.x;
+      const dy = target.y - lw.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 11) {
+        lw.wpIndex = (lw.wpIndex + 1) % LAKE_WHALE_PATH.length;
+        return;
+      }
+
+      let speed = baseSpeed;
+      if (withStroke) {
+        lw.strokePhase += dt * 5.2;
+        const norm = (((lw.strokePhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+        const frameIdx = Math.min(7, Math.floor(norm * 8));
+        // 划水推进曲线：第 3~5 帧拉水踢尾瞬间自然提速，第 6~1 帧优雅滑行
+        const surge = 0.5 - 0.5 * Math.cos(lw.strokePhase - 0.45);
+        speed = baseSpeed * (0.66 + 0.64 * surge * surge);
+        if (frameIdx === 4 && lw.lastKickFrame !== 4) {
+          const tailX = lw.x + (lw.dir === 'right' ? -15 : 15);
+          lw.rings.push({ x: tailX, y: lw.y + 1, r: 3, maxR: 16, life: 0.68, maxLife: 0.68 });
+          lw.splashes.push({
+            x: tailX,
+            y: lw.y - 3,
+            vx: (lw.dir === 'right' ? -16 : 16) + (Math.random() - 0.5) * 8,
+            vy: -23 - Math.random() * 10,
+            life: 0.40,
+            maxLife: 0.40,
+            color: '#ecffff',
+            size: 2
+          });
+        }
+        lw.lastKickFrame = frameIdx;
+      } else {
+        lw.strokePhase += dt * 3.8;
+        lw.bubbleSpawnAccum += dt;
+        if (lw.bubbleSpawnAccum >= 0.42) {
+          lw.bubbleSpawnAccum = 0;
+          lw.waterBubbles.push({
+            x: lw.x + (Math.random() - 0.5) * 10,
+            y: lw.y + 1,
+            vy: 8 + Math.random() * 5,
+            seed: Math.random() * 6.28,
+            life: 0.85,
+            maxLife: 0.85
+          });
+        }
+      }
+
+      const desiredVx = (dx / dist) * speed;
+      const desiredVy = (dy / dist) * speed;
+      const steer = 1 - Math.exp(-3.0 * dt);
+      lw.vx += (desiredVx - lw.vx) * steer;
+      lw.vy += (desiredVy - lw.vy) * steer;
+
+      // 转向自然过渡：速度接近折返点时更柔和，避免生硬瞬间掉头
+      const stepX = lw.vx * dt;
+      const stepY = lw.vy * dt;
+      lw.x += stepX;
+      lw.y += stepY;
+      if (lw.vx > 4.2) lw.dir = 'right';
+      else if (lw.vx < -4.2) lw.dir = 'left';
+
+      const moved = Math.hypot(stepX, stepY);
+      lw.wakeAccum += moved;
+      if (lw.wakeAccum >= 6.5) {
+        lw.wakeAccum = 0;
+        const dirSign = lw.dir === 'right' ? 1 : -1;
+        lw.wakeTrail.push({
+          x: lw.x - dirSign * 9,
+          y: lw.y + 1,
+          dirSign,
+          spread: 3.5,
+          life: 0.86,
+          maxLife: 0.86
+        });
+        if (lw.wakeTrail.length > 20) lw.wakeTrail.shift();
+      }
+    };
+
+    lw.timer -= dt;
+    if (lw.state === 'swim') {
+      lw.rise += (0.72 - lw.rise) * Math.min(1, dt * 6);
+      cruise(24, true);
+      if (lw.timer <= 0) {
+        if (Math.random() < 0.72) {
+          lw.state = 'emerge';
+          lw.stateDuration = 0.45;
+          lw.timer = 0.45;
+          this._spawnLakeWhaleSplash(6, true);
+        } else {
+          lw.state = 'dive';
+          lw.nextAfterDive = 'submerged';
+          lw.stateDuration = 0.55;
+          lw.timer = 0.55;
+          this._spawnLakeWhaleSplash(4, false);
+        }
+      }
+    } else if (lw.state === 'submerged') {
+      lw.rise += (0.0 - lw.rise) * Math.min(1, dt * 6);
+      cruise(20, false);
+      if (lw.timer <= 0) {
+        lw.state = 'emerge';
+        lw.stateDuration = 0.48;
+        lw.timer = 0.48;
+        this._spawnLakeWhaleSplash(7, true);
+      }
+    } else if (lw.state === 'emerge') {
+      lw.vx *= Math.exp(-6 * dt);
+      lw.vy *= Math.exp(-6 * dt);
+      const t = 1 - Math.max(0, lw.timer / lw.stateDuration);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      lw.rise = 0.25 + 0.75 * easeOut;
+      if (lw.timer <= 0) {
+        lw.state = 'peek';
+        lw.rise = 1;
+        lw.stateDuration = 3.0 + Math.random() * 1.3;
+        lw.timer = lw.stateDuration;
+        if (!lw.bubble && (lw.lineIndex < 0 || Math.random() < 0.78)) {
+          lw.lineIndex = (lw.lineIndex + 1) % LAKE_WHALE_LINES.length;
+          lw.bubble = LAKE_WHALE_LINES[lw.lineIndex];
+          lw.bubbleTimer = 2.9;
+        }
+      }
+    } else if (lw.state === 'peek') {
+      lw.rise = 1;
+      if (lw.timer <= 0) {
+        lw.state = 'dive';
+        lw.nextAfterDive = Math.random() < 0.55 ? 'submerged' : 'swim';
+        lw.stateDuration = 0.55;
+        lw.timer = 0.55;
+        this._spawnLakeWhaleSplash(5, false);
+      }
+    } else if (lw.state === 'dive') {
+      const t = 1 - Math.max(0, lw.timer / lw.stateDuration);
+      lw.rise = Math.max(0, 1 - t * t);
+      if (lw.timer <= 0) {
+        lw.state = lw.nextAfterDive || 'submerged';
+        lw.stateDuration = lw.state === 'submerged'
+          ? (2.6 + Math.random() * 1.6)
+          : (3.4 + Math.random() * 1.6);
+        lw.timer = lw.stateDuration;
+        if (lw.state === 'swim') this._spawnLakeWhaleSplash(4, false);
+      }
+    }
+  }
+
+  // 在湖面裁切层内绘制：轻柔 V 形尾迹、水下剪影、气泡与扩散波纹
+  _drawLakeWhaleWaterLayer(c) {
+    const lw = this.lakeWhale;
+    if (!lw) return;
+    c.save();
+    for (const wk of lw.wakeTrail) {
+      const a = Math.max(0, wk.life / wk.maxLife);
+      const wx = Math.round(wk.x);
+      const wy = Math.round(wk.y);
+      const sp = Math.round(wk.spread);
+      c.fillStyle = `rgba(225, 255, 255, ${(a * 0.54).toFixed(2)})`;
+      c.fillRect(wx - 2, wy - Math.round(sp * 0.32), 3, 1);
+      c.fillRect(wx - 2, wy + Math.round(sp * 0.32), 3, 1);
+      c.fillStyle = `rgba(146, 228, 245, ${(a * 0.40).toFixed(2)})`;
+      c.fillRect(wx - wk.dirSign * 2, wy, 4, 1);
+    }
+
+    c.fillStyle = lw.state === 'submerged' ? 'rgba(22, 74, 102, 0.36)' : 'rgba(22, 74, 102, 0.24)';
+    const rx = lw.state === 'submerged' ? 14 : 16;
+    const ry = lw.state === 'submerged' ? 5 : 4;
+    c.beginPath();
+    c.ellipse(Math.round(lw.x), Math.round(lw.y + 2), rx, ry, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // 游泳前方破水微光涟漪
+    if (lw.state === 'swim') {
+      const dirSign = lw.dir === 'right' ? 1 : -1;
+      const bowX = Math.round(lw.x + dirSign * 14);
+      const bowY = Math.round(lw.y + 1);
+      c.fillStyle = 'rgba(232, 254, 255, 0.65)';
+      c.fillRect(bowX - 1, bowY - 2, 3, 1);
+      c.fillRect(bowX, bowY + 1, 3, 1);
+    }
+
+    for (const ring of lw.rings) {
+      const alpha = Math.max(0, ring.life / ring.maxLife) * 0.72;
+      c.strokeStyle = `rgba(225, 255, 255, ${alpha.toFixed(2)})`;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.ellipse(Math.round(ring.x), Math.round(ring.y + 1), ring.r, ring.r * 0.36, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    // 潜游时浮上水面的精致像素小气泡
+    for (const wb of lw.waterBubbles) {
+      const a = Math.max(0, wb.life / wb.maxLife);
+      const bx = Math.round(wb.x);
+      const by = Math.round(wb.y);
+      c.fillStyle = `rgba(230, 254, 255, ${(a * 0.85).toFixed(2)})`;
+      c.fillRect(bx, by, 2, 2);
+      c.fillStyle = `rgba(128, 224, 244, ${(a * 0.65).toFixed(2)})`;
+      c.fillRect(bx + 1, by + 1, 1, 1);
+    }
+    c.restore();
+  }
+
+  // 在湖面裁切层外绘制：12帧细腻划水/冒头/潜游蓝鲸女仆本体、水花与彩蛋气泡
+  _drawLakeWhaleSprite(c) {
+    const lw = this.lakeWhale;
+    const sheet = getLandmarkImage('whale-maid-swim');
+    if (!lw || !sheet) return;
+
+    const wx = Math.round(lw.x);
+    const wy = Math.round(lw.y);
+    const bob = Math.round(Math.sin(lw.phase * 4.2));
+
+    // 12帧精灵表：0~7 连续8帧细腻划水与波浪摆尾，8 正面冒头，9 开心眨眼，10~11 潜游动态摆尾
+    let col = 0;
+    let flipX = 1;
+    let sinkPx = 0;
+    let tiltRad = 0;
+
+    if (lw.state === 'submerged') {
+      col = (Math.sin(lw.strokePhase) > 0.15) ? 11 : 10;
+      flipX = lw.dir === 'left' ? -1 : 1;
+      sinkPx = Math.round(Math.sin(lw.strokePhase) * 1.1);
+    } else if (lw.state === 'swim') {
+      const norm = (((lw.strokePhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      col = Math.min(7, Math.floor(norm * 8));
+      flipX = lw.dir === 'left' ? -1 : 1;
+      sinkPx = Math.round(Math.sin(lw.strokePhase) * 1.1);
+      tiltRad = Math.sin(lw.strokePhase - 0.3) * 0.028 * flipX;
+    } else if (lw.state === 'emerge') {
+      col = 8;
+      sinkPx = Math.round((1 - lw.rise) * 26);
+    } else if (lw.state === 'peek') {
+      const blinkBeat = lw.phase % 2.4;
+      col = (blinkBeat > 1.75 && blinkBeat < 2.2) ? 9 : 8;
+      sinkPx = bob;
+    } else if (lw.state === 'dive') {
+      col = lw.rise > 0.38 ? 8 : 11;
+      flipX = col === 11 && lw.dir === 'left' ? -1 : 1;
+      sinkPx = col === 8 ? Math.round((1 - lw.rise) * 24) : Math.round((1 - lw.rise) * 10);
+    }
+
+    c.save();
+    c.beginPath();
+    c.rect(wx - 36, wy - 64, 72, 66);
+    c.clip();
+
+    const prevSmooth = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.save();
+    c.translate(wx, wy + sinkPx);
+    if (tiltRad !== 0) c.rotate(tiltRad);
+    if (flipX < 0) c.scale(-1, 1);
+    c.drawImage(sheet, col * 64, 0, 64, 64, -32, -51, 64, 64);
+    c.restore();
+    c.imageSmoothingEnabled = prevSmooth;
+    c.restore();
+
+    if (this.hoveredLakeWhale) {
+      const tw = Math.floor(this.elapsed * 6) % 2;
+      c.fillStyle = tw === 0 ? '#fff3bf' : '#e1ffff';
+      c.fillRect(wx - 18, wy - 32 + tw, 2, 2);
+      c.fillRect(wx + 16, wy - 28 - tw, 2, 2);
+    }
+
+    for (const sp of lw.splashes) {
+      c.fillStyle = sp.color;
+      c.globalAlpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
+      c.fillRect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size);
+    }
+    c.globalAlpha = 1;
+
+    if (lw.bubble && (lw.state === 'peek' || lw.state === 'emerge')) {
+      c.save();
+      c.font = 'bold 9px ui-monospace, "PingFang SC", "Microsoft YaHei", monospace';
+      const tw = c.measureText(lw.bubble).width;
+      const bw = Math.ceil(tw) + 12;
+      const bh = 15;
+      const bx = Math.round(wx - bw / 2);
+      const by = Math.round(wy - 54 + bob);
+      c.fillStyle = '#2b1e24';
+      c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      c.fillStyle = '#f0fbff';
+      c.fillRect(bx, by, bw, bh);
+      c.fillStyle = '#bfefff';
+      c.fillRect(bx, by + bh - 2, bw, 2);
+      c.fillStyle = '#2b1e24';
+      c.fillRect(wx - 2, by + bh + 1, 5, 2);
+      c.fillStyle = '#f0fbff';
+      c.fillRect(wx - 1, by + bh, 3, 2);
+      c.fillStyle = '#243447';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(lw.bubble, wx, by + bh / 2);
+      c.restore();
+    }
+  }
+
   _handlePointerMove(e) {
     if (this.paused || this.modalOpen) return;
     const { x, y } = this.screenToWorld(e.clientX, e.clientY);
     const hit = this._hitTestHotspot(x, y);
     const hitArrow = hit ? null : this._hitTestArrow(x, y);
+    const hitWhale = (!hit && !hitArrow) ? this._hitTestLakeWhale(x, y) : false;
     this.hoveredArrow = hitArrow;
+    this.hoveredLakeWhale = hitWhale;
     if (hit?.id !== this.hoveredHotspot?.id) {
       this.hoveredHotspot = hit;
       this.onHoverHotspot(hit);
     }
-    // 悬停在功能贴图、起点箭头或可行走地面时为手型，悬停在树冠/建筑/不可达区时为禁止光标
-    if (hit || hitArrow) {
+    // 悬停在功能贴图、起点箭头、思源湖小鲸鱼彩蛋或可行走地面时为手型，悬停在树冠/建筑/不可达区时为禁止光标
+    if (hit || hitArrow || hitWhale) {
       this.canvas.style.cursor = 'pointer';
     } else if (this._hitTestSolidProp(x, y)) {
       this.canvas.style.cursor = 'not-allowed';
@@ -776,6 +1208,12 @@ export class CampScene {
       this.pathIndex = 0;
       const destPx = tileToPixel(hitArrow.destCol, hitArrow.destRow);
       this.clickRing = { x: destPx.x, y: destPx.y, time: 0, color: hitArrow.color };
+      return;
+    }
+
+    // 2b. 点击思源湖里的蓝鲸少女小彩蛋 -> 立刻欢乐冒出水面并弹出彩蛋气泡！
+    if (this._hitTestLakeWhale(x, y)) {
+      this._pokeLakeWhale();
       return;
     }
 
@@ -1143,7 +1581,8 @@ export class CampScene {
     this.camY += (targetCamY - this.camY) * lerp;
     this._clampCamera();
 
-    // 7. 粒子、残影、银杏落叶与点击波纹更新
+    // 7. 粒子、残影、银杏落叶、思源湖蓝鲸彩蛋与点击波纹更新
+    this._updateLakeWhale(dt);
     if (this.clickRing) {
       this.clickRing.time += dt;
       if (this.clickRing.time > 1.2 && this.path.length === 0) this.clickRing = null;
@@ -1238,7 +1677,9 @@ export class CampScene {
         c.drawImage(img, cut, 0, img.naturalWidth - cut, img.naturalHeight,
           lm.x + left, lm.y, lm.w - left, lm.h);
         drawLakeRipples(c, lm, this.elapsed);
+        this._drawLakeWhaleWaterLayer(c);
         c.restore();
+        this._drawLakeWhaleSprite(c);
       } else {
         c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
       }
