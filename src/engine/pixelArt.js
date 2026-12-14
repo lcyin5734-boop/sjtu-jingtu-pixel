@@ -656,7 +656,7 @@ export function drawTrophyRack(c, x, y, { time = 0, hovered = false } = {}) {
   c.restore();
 }
 
-export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '', color = '#22b8cf', time = 0, hovered = false } = {}) {
+export function drawRoadSignpost(c, x, y, { inWater = false, dir = 'up', label = '', sublabel = '', color = '#22b8cf', time = 0, hovered = false } = {}) {
   const lift = hovered ? -2 : 0;
   const sway = Math.round(Math.sin(time * 2.1 + (dir === 'left' ? 1 : dir === 'right' ? 2.4 : 0)) * 0.5);
   const lanternGlow = 0.72 + 0.28 * Math.sin(time * 4.2 + (dir === 'right' ? 2 : 0));
@@ -666,19 +666,26 @@ export function drawRoadSignpost(c, x, y, { dir = 'up', label = '', sublabel = '
 
   c.save();
   c.translate(Math.round(x), Math.round(y));
-  // 地面投影：木桩根部实影 + 悬挂木牌下方柔影
-  shadow(c, bx, 1, 28, 4);
-  shadow(c, postCx, 0, 14, 4);
+  if (inWater) {
+    rect(c, postCx - 4, 0, 9, 6, '#358a9f');
+    rect(c, postCx - 11, 0, 22, 2, '#78b8c7');
+    rect(c, postCx - 7, 3, 14, 1, '#d2f1ef');
+    rect(c, postCx - 4, 6, 8, 1, '#78b8c7');
+  } else {
+    // 地面投影：木桩根部实影 + 悬挂木牌下方柔影
+    shadow(c, bx, 1, 28, 4);
+    shadow(c, postCx, 0, 14, 4);
 
-  // 1. 路边青苔树根、小卵石与野花底座（冒险像素质感，木桩牢牢扎根土中）
-  rect(c, postCx - 10, -1, 20, 2, '#43682a');
-  tuft(c, postCx - 13, 1, '#4b782e', '#92c94f');
-  tuft(c, postCx + 6, 1, '#4b782e', '#92c94f');
-  rect(c, postCx - 9, -2, 5, 2, '#6f6c64');
-  rect(c, postCx - 8, -2, 3, 1, '#cbc8bc');
-  rect(c, postCx + 5, -2, 4, 2, '#78756c');
-  rect(c, postCx + 6, -2, 2, 1, '#bdbab0');
-  flower(c, postCx + 11, -2, dir === 'left' ? '#e2d6ff' : dir === 'right' ? '#ffe07d' : '#fff6c8');
+    // 1. 路边青苔树根、小卵石与野花底座（冒险像素质感，木桩牢牢扎根土中）
+    rect(c, postCx - 10, -1, 20, 2, '#43682a');
+    tuft(c, postCx - 13, 1, '#4b782e', '#92c94f');
+    tuft(c, postCx + 6, 1, '#4b782e', '#92c94f');
+    rect(c, postCx - 9, -2, 5, 2, '#6f6c64');
+    rect(c, postCx - 8, -2, 3, 1, '#cbc8bc');
+    rect(c, postCx + 5, -2, 4, 2, '#78756c');
+    rect(c, postCx + 6, -2, 2, 1, '#bdbab0');
+    flower(c, postCx + 11, -2, dir === 'left' ? '#e2d6ff' : dir === 'right' ? '#ffe07d' : '#fff6c8');
+  }
 
   c.save();
   c.translate(0, lift);

@@ -30,10 +30,44 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=landmarks5';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake6';
+} from './pixelArt.js?v=lake7';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake7';
 
+// 东岸按纵坐标分段，南岸在广场道路前收窄。原三帆图层覆盖接缝。
+const eastShore = [
+  [426,603,683], [429,597,707], [434,595,722], [440,593,734],
+  [448,591,742], [458,590,747], [478,589,749], [491,584,745],
+  [503,578,739], [515,576,730], [527,573,721], [539,570,716],
+  [550,579,712], [557,603,709], [564,615,706], [575,626,702],
+  [580,642,695], [584,659,686]
+];
+function drawEastShore(c) {
+  c.save();
+  for (let i = 0; i < eastShore.length; i++) {
+    const [y, left, right] = eastShore[i];
+    const end = eastShore[i+1]?.[0] ?? 587;
+    for (let row=y; row<end; row+=2) {
+      const x = left + (row*7 % 5) - 2;
+      const w = right - x + (Math.floor(row/3) % 3) - 1;
+      const h = Math.min(2,end-row) + 1;
+      c.fillStyle = '#3d96ab';
+      c.fillRect(x,row,w,h);
+      c.fillStyle = '#46a2b7';
+      c.fillRect(x+w-4,row,4,h);
+    }
+  }
+  for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30],[688,519,29],[625,561,45]]) {
+    c.fillStyle='#46a2b7';
+    c.fillRect(x,y,w,4);
+    c.fillRect(x+6,y-3,w-14,10);
+    c.fillStyle='#78b8c7';
+    c.fillRect(x+4,y-2,12,1);
+    c.fillRect(x+w-7,y+2,9,2);
+  }
+  c.restore();
+}
 const lakeRipples = [
+  [242, 34, 10], [281, 53, 8], [232, 78, 12], [265, 92, 6], [186, 88, 7],
   [32, 40, 8], [113, 19, 6], [168, 36, 11], [197, 51, 5],
   [153, 62, 7], [24, 77, 6], [42, 98, 9], [100, 109, 8], [126, 121, 5]
 ];
@@ -79,7 +113,7 @@ const START_NAV_ARROWS = [
     destCol: 20, destRow: 8, color: '#22b8cf'
   },
   {
-    id: 'nav-west', dir: 'left', label: '课程技能库', sublabel: '31 门课程',
+    id: 'nav-west', inWater: true, dir: 'left', label: '课程技能库', sublabel: '31 门课程',
     x: 16.3 * TILE_SIZE, y: 14.35 * TILE_SIZE,
     hitBox: { dx: -50, dy: -64, w: 90, h: 68 },
     blockTiles: [[15, 14], [16, 14]],
@@ -1176,6 +1210,7 @@ export class CampScene {
       if (!img) continue;
       if (lm.eastExtension) {
         // 只延展三帆右侧的水面，保持帆船与西岸的大小和位置。
+        drawEastShore(c);
         const cut = 181;
         const left = Math.round(cut * (lm.w - lm.eastExtension) / img.naturalWidth);
         c.drawImage(img, 0, 0, cut, img.naturalHeight, lm.x, lm.y, left, lm.h);
@@ -1217,7 +1252,7 @@ export class CampScene {
       drawList.push({
         y: sign.y,
         draw: () => drawRoadSignpost(c, sign.x, sign.y, {
-          dir: sign.dir,
+          dir: sign.dir, inWater: sign.inWater,
           label: sign.label,
           sublabel: sign.sublabel,
           color: sign.color,
