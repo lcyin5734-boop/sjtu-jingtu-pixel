@@ -18,6 +18,7 @@ import {
   drawBulletinBoard,
   drawCampTent,
   drawHero,
+  drawLoveSjtuLawn,
   drawNpc,
   drawPet,
   drawPortal,
@@ -29,7 +30,8 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=original5026';
+} from './pixelArt.js?v=landmarks5';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=landmarks5';
 
 const WORLD_W = COLS * TILE_SIZE; // 1600
 const WORLD_H = ROWS * TILE_SIZE; // 1040
@@ -159,8 +161,8 @@ export const HOTSPOTS = [
   {
     id: 'sjtu-board', label: '意见反馈', sublabel: '纠错 / 建议', category: 'sjtu',
     hash: '#board', color: '#d9480f',
-    tileX: 31, tileY: 13, anchorCol: 31, anchorRow: 14,
-    blockRect: { c0: 31, r0: 13, c1: 31, r1: 13 },
+    tileX: 29, tileY: 13, anchorCol: 29, anchorRow: 14,
+    blockRect: { c0: 29, r0: 13, c1: 29, r1: 13 },
     solidBox: { dx0: -28, dy0: -16, dx1: 28, dy1: 3 },
     hitBox: { dx: -56, dy: -82, w: 146, h: 90 }, labelOffsetY: -90
   },
@@ -279,15 +281,38 @@ function buildCampWorld() {
   const innerTrees = [
     [5.8, 7.6, 'ginkgo'], [6.0, 21.8, 'pine'],
     [10.0, 4.1, 'ginkgo'], [30.0, 4.1, 'ginkgo'],
-    [14.2, 12.1, 'ginkgo'], [15.4, 20.4, 'ginkgo'],
-    [25.6, 12.1, 'ginkgo'], [24.6, 20.6, 'pine'],
+    [24.6, 20.6, 'pine'],
     [33.6, 21.6, 'ginkgo']
   ];
   innerTrees.forEach(([c, r, kind], i) => addTree(c, r, kind, 100 + i * 19, true, true));
 
+  // 5b. 校园风景地标的底盘碰撞：只占草地，不压任何道路；水面不可踩，立碑只挡脚底
+  const blockLandmark = (b) => {
+    if (!b) return;
+    const c0 = Math.floor(b.x0 / TILE_SIZE);
+    const c1 = Math.floor((b.x1 - 0.01) / TILE_SIZE);
+    const r0 = Math.floor(b.y0 / TILE_SIZE);
+    const r1 = Math.floor((b.y1 - 0.01) / TILE_SIZE);
+    for (let rr = Math.max(0, r0); rr <= Math.min(ROWS - 1, r1); rr++) {
+      for (let cc = Math.max(0, c0); cc <= Math.min(COLS - 1, c1); cc++) {
+        grid[rr][cc] = BLOCKED;
+      }
+    }
+    solidRects.push({ ...b });
+  };
+  for (const lm of CAMPUS_LANDMARKS) {
+    blockLandmark(lm.block);
+    if (lm.blocks) {
+      for (const b of lm.blocks) blockLandmark(b);
+    }
+    if (lm.softBlocks) {
+      for (const b of lm.softBlocks) solidRects.push({ ...b });
+    }
+  }
+
   // 6. 精细像素装饰 NPC（站在公告板和奖杯柜旁，与主角同画风，配独立紧致脚底碰撞盒）
   const ambientNpcs = [
-    { x: 33.2 * TILE_SIZE, y: 13.4 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
+    { x: 31.2 * TILE_SIZE, y: 13.4 * TILE_SIZE, variant: 'detective', linkedHotspot: 'sjtu-board' },
     { x: 34.1 * TILE_SIZE, y: 18.4 * TILE_SIZE, variant: 'inspector', linkedHotspot: 'sjtu-results' }
   ];
   for (const npc of ambientNpcs) {
@@ -1115,6 +1140,17 @@ export class CampScene {
     // 2. 交大起点广场石纹徽记（地面层，不挡路、不穿模）
     this._drawSiyuanPlazaEmblem(c);
 
+    // 2a. 地面风景层：草坪印画与思源湖铺在地面层，永远位于树木/NPC/角色脚下
+    for (const lm of CAMPUS_LANDMARKS) {
+      if (!lm.ground) continue;
+      if (lm.procedural === 'loveSjtu') {
+        drawLoveSjtuLawn(c, lm.x, lm.y);
+        continue;
+      }
+      const img = getLandmarkImage(lm.id);
+      if (img) c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
+    }
+
     // 2b. 角色跑动至建筑物交互范围时的地面脉冲高亮光环
     this._drawNearbyHotspotAura(c);
 
@@ -1187,6 +1223,27 @@ export class CampScene {
       drawList.push({
         y: npc.y,
         draw: () => drawNpc(c, npc.x, npc.y, { variant: npc.variant, time: this.elapsed, hovered })
+      });
+    }
+
+    // 交大校园风景地标（按脚底 Y 排序融入营地）
+    for (const lm of CAMPUS_LANDMARKS) {
+      if (lm.ground) continue;
+      const img = getLandmarkImage(lm.id);
+      if (!img) continue;
+      drawList.push({
+        y: lm.y + lm.h,
+        draw: () => {
+          if (lm.shadow) {
+            c.save();
+            c.fillStyle = 'rgba(36, 53, 32, 0.18)';
+            c.beginPath();
+            c.ellipse(lm.x + lm.w / 2, lm.y + lm.h - 3, lm.w * 0.34, 6, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+          c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
+        }
       });
     }
 

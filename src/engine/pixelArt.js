@@ -1469,6 +1469,207 @@ export function drawPet(c, x, y, { dir = 'right', moving = false, time = 0, bubb
   c.restore();
 }
 
+// 草地印画「I ♥ SJTU」：直接融合原生草地色盘（无硬矩形底框、无照片噪点），以柔和修剪草坪与像素草叶收边融入草地
+export function drawLoveSjtuLawn(c, x, y) {
+  const W = 168, H = 64, OX = 84, OY = 32;
+  stamp(c, 'love-sjtu-lawn-v1', x, y, W, H, OX, OY, (g) => {
+    const rand = random(20261214);
+    const S = 2; // 与 drawTerrain 一致的 2×2 像素粒度
+
+    // 1. 柔和羽化的修剪草坪纹理（仅用原生草地色，边缘按像素噪点自然消融，绝无硬矩形框）
+    for (let py = -26; py < 26; py += S) {
+      for (let px = -78; px < 78; px += S) {
+        const nx = px / 76;
+        const ny = py / 25;
+        const d = nx * nx + ny * ny;
+        const jitter = (rand() - 0.5) * 0.32;
+        if (d + jitter > 0.92) continue;
+        const stripe = Math.floor((px + 80) / 14) % 2 === 0;
+        const roll = rand();
+        let col = null;
+        if (d < 0.62) {
+          col = stripe ? (roll < 0.68 ? '#87be45' : '#80b740') : (roll < 0.65 ? '#7db43e' : '#76ad38');
+        } else if (roll < 0.58) {
+          col = stripe ? '#83ba42' : '#79b03b';
+        }
+        if (col) rect(g, px, py, S, S, col);
+      }
+    }
+
+    // 2. 清晰像素字体位图（I ♥ SJTU，13 行高，2px 粒度 => 132×26px）
+    const GLYPHS = {
+      I: [
+        '#####',
+        '#####',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '.###.',
+        '#####',
+        '#####'
+      ],
+      H: [
+        '.............',
+        '..###...###..',
+        '.#####.#####.',
+        '#############',
+        '#############',
+        '#############',
+        '.###########.',
+        '..#########..',
+        '...#######...',
+        '....#####....',
+        '.....###.....',
+        '......#......',
+        '.............'
+      ],
+      S: [
+        '.#######.',
+        '#########',
+        '##.....##',
+        '##.......',
+        '##.......',
+        '.#######.',
+        '..#######',
+        '.......##',
+        '.......##',
+        '##.....##',
+        '##.....##',
+        '#########',
+        '.#######.'
+      ],
+      J: [
+        '..#######',
+        '..#######',
+        '.....##..',
+        '.....##..',
+        '.....##..',
+        '.....##..',
+        '.....##..',
+        '.....##..',
+        '##...##..',
+        '##...##..',
+        '##...##..',
+        '#######..',
+        '.#####...'
+      ],
+      T: [
+        '#########',
+        '#########',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...',
+        '...###...'
+      ],
+      U: [
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '##.....##',
+        '#########',
+        '.#######.'
+      ]
+    };
+
+    const layout = [
+      { key: 'I', gap: 3 },
+      { key: 'H', gap: 3, heart: true },
+      { key: 'S', gap: 2 },
+      { key: 'J', gap: 2 },
+      { key: 'T', gap: 2 },
+      { key: 'U', gap: 0 }
+    ];
+
+    const totalCols = layout.reduce((acc, item) => acc + GLYPHS[item.key][0].length + item.gap, 0);
+    const startX = -Math.round((totalCols * S) / 2);
+    const startY = -Math.round((13 * S) / 2);
+
+    // 柔和草地压印深绿投影
+    let cursor = startX;
+    for (const item of layout) {
+      const rows = GLYPHS[item.key];
+      const cols = rows[0].length;
+      for (let r = 0; r < rows.length; r++) {
+        for (let col = 0; col < cols; col++) {
+          if (rows[r][col] !== '#') continue;
+          const gx = cursor + col * S;
+          const gy = startY + r * S;
+          rect(g, gx, gy + S, S, S, '#56872d');
+          rect(g, gx + S, gy + S, S, S, '#5f9232');
+          if (r === 0 || rows[r - 1][col] !== '#') rect(g, gx, gy - S, S, S, '#689b37');
+        }
+      }
+      cursor += (cols + item.gap) * S;
+    }
+
+    // 草地印画本体（柔白草坪涂装 + 鲜红像素爱心）
+    cursor = startX;
+    for (const item of layout) {
+      const rows = GLYPHS[item.key];
+      const cols = rows[0].length;
+      for (let r = 0; r < rows.length; r++) {
+        for (let col = 0; col < cols; col++) {
+          if (rows[r][col] !== '#') continue;
+          const gx = cursor + col * S;
+          const gy = startY + r * S;
+          const isTop = r === 0 || rows[r - 1][col] !== '#';
+          const isBottom = r === rows.length - 1 || rows[r + 1][col] !== '#';
+          if (item.heart) {
+            let colHex = '#d92d34';
+            if (r <= 3 && col >= 2 && col <= 5) colHex = '#f55459';
+            else if (isBottom) colHex = '#b31f27';
+            else if (rand() < 0.12) colHex = '#e43d43';
+            rect(g, gx, gy, S, S, colHex);
+          } else {
+            let colHex = '#f1f6df';
+            if (isTop) colHex = '#fbfdf2';
+            else if (isBottom) colHex = rand() < 0.22 ? '#b4d678' : '#dce9c2';
+            else if (rand() < 0.12) colHex = '#e6f0d0';
+            rect(g, gx, gy, S, S, colHex);
+          }
+        }
+      }
+      if (item.heart) {
+        rect(g, cursor + 3 * S, startY + 2 * S, S, S, '#ff9aa0');
+        rect(g, cursor + 2 * S, startY + 3 * S, S, S, '#ff7d82');
+      }
+      cursor += (cols + item.gap) * S;
+    }
+
+    // 3. 外围原生像素草簇与小白花
+    const tufts = [
+      [-70, -14], [-42, -20], [8, -21], [54, -18], [68, -6],
+      [-64, 17], [-22, 20], [26, 19], [62, 16]
+    ];
+    for (const [tx, ty] of tufts) {
+      tuft(g, tx, ty, '#689c38', '#a1c958');
+    }
+    flower(g, -74, 6, '#fff6d6');
+    flower(g, 72, -14, '#fff6d6');
+    flower(g, -10, -22, '#ffd6e0');
+    flower(g, 46, 20, '#fff6d6');
+  });
+}
+
 export function drawSignLabel(c, x, y, title, sub = '', { hovered = false, accent = '#2d7ff9', prompt = '' } = {}) {
   const rx = Math.round(x);
   const ry = Math.round(y);
