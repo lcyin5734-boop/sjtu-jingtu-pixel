@@ -9,7 +9,11 @@ const headers = {
 export default {
   async fetch(request, env) {
     const reply = status => Response.json({ ok: status === 201 }, { status, headers });
-    if (new URL(request.url).pathname !== '/feedback') return reply(404);
+    const path = new URL(request.url).pathname;
+    if (path === '/feedback/ready' && request.method === 'GET') {
+      return Response.json({ ready: Boolean(env.FEEDBACK) }, { headers });
+    }
+    if (path !== '/feedback') return reply(404);
     if (request.headers.get('Origin') !== origin) return reply(403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (request.method !== 'POST') return reply(405);

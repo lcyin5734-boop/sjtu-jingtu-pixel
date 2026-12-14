@@ -14,6 +14,29 @@ export function renderBoard(container) {
   const input = form.querySelector('textarea');
   const button = form.querySelector('button');
   const status = form.querySelector('[role=status]');
+  const endpoint = 'https://jingtu-board.t5472k6b62.workers.dev/feedback';
+  async function connect() {
+    input.disabled = true;
+    status.textContent = '正在连接反馈服务…';
+    try {
+      const response = await fetch(endpoint + '/ready', {
+        credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok || !(await response.json()).ready) throw Error();
+      input.disabled = false;
+      status.textContent = '';
+      update();
+    } catch {
+      status.textContent = '反馈服务暂时不可用，请稍后重试。';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'px-btn px-btn-sm';
+      retry.textContent = '重新连接';
+      retry.onclick = connect;
+      status.append(retry);
+    }
+  }
+  connect();
   function update() {
     form.querySelector('[data-count]').textContent = input.value.length + ' / 1000';
     button.disabled = input.readOnly || !input.value.trim();
@@ -21,12 +44,12 @@ export function renderBoard(container) {
   input.oninput = () => { status.textContent = ''; update(); };
   form.onsubmit = async event => {
     event.preventDefault();
-    if (input.readOnly || !input.value.trim()) return;
+    if (input.disabled || input.readOnly || !input.value.trim()) return;
     input.readOnly = true;
     update();
     status.textContent = '正在提交…';
     try {
-      const response = await fetch('https://jingtu-board.t5472k6b62.workers.dev/feedback', {
+      const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: input.value.trim() }),
         credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000)
