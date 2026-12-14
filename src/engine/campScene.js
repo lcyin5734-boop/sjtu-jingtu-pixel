@@ -31,7 +31,7 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=meadow3';
+} from './pixelArt.js?v=meadow4';
 import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow3';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
@@ -1126,9 +1126,12 @@ export class CampScene {
         const contact = Math.max(0, 1 - depth**2 - (side/26)**2);
         const direction = Math.tanh((side || 2) / 4);
         const target = direction * 18 * contact;
-        stem.velocity += (target - stem.bend) * 660 * dt;
-        stem.velocity *= Math.exp(-24 * dt);
-        stem.bend += stem.velocity * dt;
+        // 受力时迅速让开，卸力时以一半速度恢复。
+        const returning = target * stem.bend >= 0 && Math.abs(target) < Math.abs(stem.bend);
+        const step = returning || !contact ? dt * 0.5 : dt;
+        stem.velocity += (target - stem.bend) * 660 * step;
+        stem.velocity *= Math.exp(-24 * step);
+        stem.bend += stem.velocity * step;
       }
     }
 
