@@ -3,7 +3,6 @@
 import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
 import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261212e';
-import { clearSession, getAuthUser, isLoggedIn } from './auth.js?v=20261212h';
 import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
 
@@ -184,8 +183,6 @@ function bindPrepProgressEvents(container, state, actions, rerender) {
 
 export function renderCustomizeView(container, state, actions) {
   const p = state.prefs;
-  const authUser = getAuthUser();
-  const loggedIn = isLoggedIn();
   const activeHero = HERO_SKINS.find(h => h.id === p.heroSkin) || HERO_SKINS[0];
   const activePet = PET_SKINS.find(pet => pet.id === p.petSkin) || PET_SKINS[0];
   const prep = getPrepProgressSnapshot(state);
@@ -195,25 +192,6 @@ export function renderCustomizeView(container, state, actions) {
   ];
 
   container.innerHTML = `
-    <div class="customize-cloud-banner ${loggedIn ? 'is-online' : 'is-guest'}">
-      <div class="customize-cloud-copy">
-        ${loggedIn ? `
-          <strong>☁ 云端同步已开启 · @${escapeHtml(authUser.username)}${authUser.role === 'admin' ? ' <span class="auth-role-badge is-admin">👑 管理员</span>' : ''}</strong>
-          <span>修改下方昵称、主角或头像将自动上传至云端，并同步更新你在营地留言墙发过的所有帖子。</span>
-        ` : `
-          <strong>🔒 当前未登录（仅保存在本机浏览器）</strong>
-          <span>登录或注册账号后，你的头像与昵称将自动上传至云端，修改时同步更新你发过的所有帖子。</span>
-        `}
-      </div>
-      <div class="customize-cloud-actions">
-        ${loggedIn ? `
-          <button id="customLogoutBtn" class="px-btn px-btn-sm px-btn-ghost" type="button">🚪 退出登录</button>
-        ` : `
-          <button id="customLoginBtn" class="px-btn px-btn-sm px-btn-blue" type="button">🔑 登录</button>
-          <button id="customRegisterBtn" class="px-btn px-btn-sm px-btn-amber" type="button">✨ 注册</button>
-        `}
-      </div>
-    </div>
 
     <div class="customize-hero-banner">
       <div class="customize-profile-preview">
@@ -303,7 +281,7 @@ export function renderCustomizeView(container, state, actions) {
         </div>
       </div>
       <div style="font-size:12px;color:#5b6d5b;margin-bottom:10px;">
-        默认随主角自动切换，也可下方任选 ${HERO_SKINS.length + PET_SKINS.length} 款像素角色/宠物作为独立头像，或上传自己的图片（登录后自动上传云端并同步历史帖子）。
+        默认随主角自动切换，也可下方任选 ${HERO_SKINS.length + PET_SKINS.length} 款像素角色/宠物作为独立头像，或上传自己的图片（仅保存在本机浏览器）。
       </div>
       <div class="avatar-preset-grid">
         ${avatarPresets.map(item => {
@@ -343,18 +321,6 @@ export function renderCustomizeView(container, state, actions) {
     requestAnimationFrame(tick);
   }
 
-  // 事件绑定：云端账号登录 / 注册 / 退出
-  container.querySelector('#customLoginBtn')?.addEventListener('click', () => {
-    actions.openAuthModal?.({ mode: 'login' });
-  });
-  container.querySelector('#customRegisterBtn')?.addEventListener('click', () => {
-    actions.openAuthModal?.({ mode: 'register' });
-  });
-  container.querySelector('#customLogoutBtn')?.addEventListener('click', () => {
-    clearSession();
-    actions.onAuthChanged?.(null);
-    actions.showToast?.('已退出登录');
-  });
 
   // 事件绑定：切换主角
   container.querySelectorAll('[data-pick-hero]').forEach(btn => {
@@ -765,8 +731,8 @@ const TREASURE_GROUPS = [
   },
   {
     id: 'sjtu',
-    title: '东岗 · 交流与荣誉',
-    subtitle: '留言墙与荣誉奖杯柜',
+    title: '东岗 · 反馈与荣誉',
+    subtitle: '意见反馈与荣誉奖杯柜',
     color: '#d9480f',
     filter: h => h.id.startsWith('sjtu-')
   }
@@ -783,7 +749,7 @@ const TREASURE_PIN_SHORT = {
   'skill-match': '书摊',
   'skill-analysis': '星图',
   'skill-routes': '导师',
-  'sjtu-board': '留言墙',
+  'sjtu-board': '意见反馈',
   'sjtu-results': '奖杯柜'
 };
 
@@ -1030,7 +996,7 @@ export function renderMinimapHtml(hotspots) {
               <g fill="#6b4a2d" opacity="0.42" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-weight="700">
                 <text x="23.4" y="12.2" font-size="0.88" letter-spacing="0.18">北岭 · 副本回廊</text>
                 <text x="4.7" y="15.2" font-size="0.78" letter-spacing="0.14" transform="rotate(-90 4.7 15.2)">西林 · 技能库</text>
-                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 交流区</text>
+                <text x="35.6" y="17.6" font-size="0.78" letter-spacing="0.14" transform="rotate(90 35.6 17.6)">东岗 · 反馈区</text>
                 <text x="23.8" y="18.9" font-size="0.72" letter-spacing="0.12">思源广场</text>
               </g>
 

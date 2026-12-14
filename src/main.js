@@ -1,20 +1,9 @@
-import {
-  applyCloudUserToPrefs,
-  friendlyError,
-  getAuthUser,
-  isLoggedIn,
-  openAccountModal,
-  openAdminManageModal,
-  openAuthModal,
-  restoreCloudSession,
-  syncCloudProfile
-} from './ui/auth.js?v=20261212h';
-import { renderBoard } from './ui/board.js?v=20261212h';
+import { renderBoard } from './ui/board.js?v=feedback1';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261214d';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=feedback1';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214e';
 import {
@@ -30,7 +19,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=20261214a';
+} from './ui/personalViews.js?v=feedback1';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -310,31 +299,6 @@ const actions = {
     showToast('偏好设置已保存');
   },
   closeSubModal,
-  openAuthModal(opts = {}) {
-    openAuthModal({ actions, state, ...opts });
-  },
-  openAccountModal() {
-    openAccountModal({ actions, state });
-  },
-  openAdminManageModal() {
-    openAdminManageModal({ actions });
-  },
-  openBoardModal() {
-    openModal('board', 'board', '#board');
-  },
-  onAuthChanged(user) {
-    if (user) {
-      applyCloudUserToPrefs(user, state.prefs);
-      campScene?.setHeroSkin(state.prefs.heroSkin);
-      campScene?.setPetSkin(state.prefs.petSkin);
-      saveState();
-    }
-    refreshHudProfile();
-    refreshHudAuth();
-    if (state.activeModal?.tab === 'customize') {
-      renderActiveModal();
-    }
-  },
   setAppearance(patch, toastMsg) {
     Object.assign(state.prefs, patch);
     if ('heroSkin' in patch) campScene?.setHeroSkin(state.prefs.heroSkin);
@@ -342,30 +306,6 @@ const actions = {
     refreshHudProfile();
     saveState();
     sfx.playClick();
-    if (isLoggedIn()) {
-      const affectsCloudIdentity =
-        'nickname' in patch ||
-        'avatarMode' in patch ||
-        'avatarPreset' in patch ||
-        'customAvatarDataUrl' in patch ||
-        'heroSkin' in patch ||
-        'petSkin' in patch;
-      if (affectsCloudIdentity) {
-        if (toastMsg) showToast(`${toastMsg}（正在同步云端…）`);
-        syncCloudProfile(state.prefs)
-          .then((cloudUser) => {
-            if (cloudUser) {
-              refreshHudProfile();
-              refreshHudAuth();
-              showToast('☁ 头像与昵称已同步云端，历史帖子已更新');
-            }
-          })
-          .catch((err) => {
-            showToast(`云端同步失败：${friendlyError(err)}`);
-          });
-        return;
-      }
-    }
     if (toastMsg) showToast(toastMsg);
   },
   openCustomizeTab() {
@@ -417,8 +357,8 @@ const MODAL_CONFIGS = {
     ]
   },
   board: {
-    icon: '📌', title: '营地留言墙',
-    tabs: [{ id: 'board', label: '全站动态', hash: '#board' }]
+    icon: '📌', title: '意见反馈',
+    tabs: [{ id: 'board', label: '提交反馈', hash: '#board' }]
   },
   sjtu: {
     icon: '🏆',
@@ -633,60 +573,23 @@ function startMarioLoader() {
 }
 
 // ==================== 全局按钮与事件绑定 ====================
+try {
+  localStorage.removeItem('jingtu_auth_token_v1');
+  localStorage.removeItem('jingtu_auth_user_v1');
+} catch {}
 function refreshHudProfile() {
   drawHudAvatar(document.getElementById('hudAvatarCanvas'), state.prefs);
   const nameEl = document.getElementById('hudProfileName');
   if (nameEl) {
-    const user = getAuthUser();
     const baseName = (state.prefs.nickname || '').trim() || '交大 CS · 探索者';
-    nameEl.textContent = user?.role === 'admin' ? `👑 ${baseName}` : baseName;
-  }
-}
-
-function refreshHudAuth() {
-  const acctBtn = document.getElementById('hudAccountBtn');
-  const user = getAuthUser();
-  const loggedIn = Boolean(user?.username);
-  if (acctBtn) {
-    acctBtn.classList.toggle('hidden', !loggedIn);
-    if (loggedIn) {
-      const admin = user.role === 'admin';
-      acctBtn.classList.toggle('is-admin', admin);
-      acctBtn.textContent = admin ? `👑 ${user.username}` : `👤 ${user.username}`;
-      acctBtn.title = admin
-        ? `已登录管理员账号 @${user.username}（点击查看通行证或退出）`
-        : `已登录账号 @${user.username}（点击查看通行证或退出）`;
-    }
+    nameEl.textContent = baseName;
   }
 }
 
 refreshHudProfile();
-refreshHudAuth();
 updateHud();
 initPixelSelectObserver([modalBody, subModalBody], { sfx });
 
-document.getElementById('hudAccountBtn')?.addEventListener('click', () => {
-  sfx.playClick();
-  actions.openAccountModal();
-});
-
-window.addEventListener('jingtu:auth-changed', () => {
-  refreshHudProfile();
-  refreshHudAuth();
-});
-
-// 页面加载时恢复并校验云端登录态，同步最新头像与昵称
-restoreCloudSession().then((cloudUser) => {
-  if (cloudUser) {
-    applyCloudUserToPrefs(cloudUser, state.prefs);
-    campScene?.setHeroSkin(state.prefs.heroSkin);
-    campScene?.setPetSkin(state.prefs.petSkin);
-    saveState();
-  }
-  refreshHudProfile();
-  refreshHudAuth();
-  if (state.activeModal?.tab === 'customize') renderActiveModal();
-});
 
 // 填充右上角独立日历卡片的上海当日日期与最近赛程节点
 {
