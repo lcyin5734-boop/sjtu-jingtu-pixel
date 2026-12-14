@@ -31,22 +31,31 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=lake7';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake8';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake9';
 
-// 用一条连续岸线裁切水面，保留路边草带和木桩下方的浅水。
+// 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
+const lakeBanks = [
+  [424, 512, 548], [428, 496, 568], [428, 624, 680],
+  [432, 472, 700], [436, 460, 712], [440, 452, 720],
+  [444, 448, 724], [448, 448, 728], [452, 444, 728],
+  [456, 444, 732], [472, 440, 732], [484, 440, 728],
+  [492, 440, 724], [500, 440, 720], [504, 440, 716],
+  [508, 444, 712], [516, 448, 708], [520, 452, 708],
+  [524, 456, 704], [528, 464, 704], [532, 504, 704],
+  [536, 516, 700], [540, 524, 700], [544, 532, 700],
+  [548, 540, 700], [552, 548, 572], [552, 600, 700],
+  [556, 608, 700], [560, 616, 696], [564, 624, 696],
+  [568, 632, 696], [572, 640, 692], [576, 652, 692],
+  [580, 668, 688]
+];
 function beginLake(c) {
   c.save();
   c.beginPath();
-  c.moveTo(446, 455);
-  c.bezierCurveTo(448, 424, 475, 438, 510, 427);
-  c.bezierCurveTo(550, 416, 572, 436, 616, 431);
-  c.bezierCurveTo(678, 425, 733, 427, 733, 468);
-  c.bezierCurveTo(733, 510, 703, 508, 699, 550);
-  c.bezierCurveTo(696, 584, 689, 586, 658, 579);
-  c.bezierCurveTo(620, 572, 605, 545, 570, 551);
-  c.bezierCurveTo(526, 561, 540, 529, 493, 533);
-  c.bezierCurveTo(437, 539, 438, 512, 446, 455);
-  c.closePath();
+  for (let i = 0; i < lakeBanks.length; i++) {
+    const [y, left, right] = lakeBanks[i];
+    const next = lakeBanks[i+1]?.[0] ?? 584;
+    c.rect(left, y, right - left, Math.max(4, next - y));
+  }
   c.clip();
   c.fillStyle = '#3d96ab';
   c.fillRect(434, 413, 310, 180);
