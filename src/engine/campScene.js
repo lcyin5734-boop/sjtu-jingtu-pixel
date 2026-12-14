@@ -1264,7 +1264,7 @@ export class CampScene {
     }
 
     // 思源广场起点文字提示（悬于放大版红砖庙门琉璃顶饰正上方，清晰大气不遮挡）
-    drawSignLabel(c, gatePos.x, gatePos.y - 152, '上海交通大学 · 起点', '思源门广场', {
+    drawSignLabel(c, gatePos.x, gatePos.y - 152, '上交online·竞赛篇·起点', '思源门广场', {
       hovered: false,
       accent: '#a71930'
     });
