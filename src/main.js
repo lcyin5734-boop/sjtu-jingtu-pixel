@@ -16,7 +16,7 @@ import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=original5026';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261212j';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214b';
 import {
   renderAnalysisView,
   renderCalendarView,
@@ -67,7 +67,6 @@ const state = {
   compareIds: [],
   filters: { keyword: '', direction: 'all', grade: 'all', format: 'all', savedOnly: false },
   selectedContestId: 'icpc',
-  inlineCourseExpanded: null,
   match: { courseQuery: '', selectedCourses: [], direction: 'all', goals: [], experience: '' },
   analysisMode: 'cloud',
   analysisDrillCourse: null,
@@ -274,7 +273,6 @@ const actions = {
   },
   openContestDetail(contestId) {
     state.selectedContestId = contestId;
-    state.inlineCourseExpanded = null;
     // 确保显式跳转目标赛事不会被旧筛选条件隐藏
     const target = CONTESTS_49.find(c => c.id === contestId);
     if (target) {

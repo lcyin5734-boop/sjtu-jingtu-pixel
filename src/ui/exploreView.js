@@ -107,10 +107,6 @@ export function renderExploreView(container, state, actions) {
           ` : filtered.map((c, idx) => {
             const isSel = c.id === state.selectedContestId;
             const isSaved = state.savedIds.has(c.id);
-            const checks = state.checklists[c.id] || [false, false, false];
-            const doneCount = checks.filter(Boolean).length;
-            const totalNodes = Math.max(1, c.matchDates.length);
-            const activeNodes = Math.min(totalNodes, Math.max(1, doneCount));
             const shortDeadline = c.regEnd ? c.regEnd.slice(5).replace('-', '.') : '见官网';
 
             if (isSel) {
@@ -122,7 +118,6 @@ export function renderExploreView(container, state, actions) {
                     <div class="dir-focused-tags">
                       <span class="dir-tag-outline">${escapeHtml(c.dir)}</span>
                       <span class="dir-tag-outline">${escapeHtml(c.gradeLabel)}</span>
-                      ${c.inRankingList ? '<span class="dir-tag-gold">榜单内</span>' : ''}
                     </div>
                     <span class="dir-focused-edition">${escapeHtml(c.regEdition)}</span>
                   </div>
@@ -146,15 +141,7 @@ export function renderExploreView(container, state, actions) {
                     </div>
                   </div>
 
-                  <div class="dir-focused-path">
-                    <div class="dir-path-top">
-                      <span>备赛路径</span>
-                      <span>节点 ${activeNodes} / ${totalNodes}${isSaved ? ' · ★ 已收藏' : ''}</span>
-                    </div>
-                    <div class="dir-path-blocks" aria-hidden="true">
-                      ${Array.from({ length: 5 }, (_, bi) => `<span class="dir-path-sq ${bi <= doneCount ? 'lit' : ''}"></span>`).join('')}
-                    </div>
-                  </div>
+                  ${isSaved ? '<div class="dir-focused-path">★ 已收藏</div>' : ''}
 
                   <div class="dir-focused-cta">当前查看此赛事详情 →</div>
                 </div>
@@ -254,7 +241,6 @@ export function renderExploreView(container, state, actions) {
   container.querySelectorAll('[data-select-contest]').forEach(el => {
     el.addEventListener('click', () => {
       state.selectedContestId = el.dataset.selectContest;
-      state.inlineCourseExpanded = null;
       actions.syncContestHash(state.selectedContestId);
       renderExploreView(container, state, actions);
     });
@@ -269,7 +255,6 @@ export function renderExploreView(container, state, actions) {
         ? Math.min(filtered.length - 1, idx + 1)
         : Math.max(0, idx - 1);
       state.selectedContestId = filtered[next].id;
-      state.inlineCourseExpanded = null;
       actions.syncContestHash(state.selectedContestId);
       renderExploreView(container, state, actions);
       container.querySelector('#arcadeRoller')?.focus();
@@ -288,10 +273,6 @@ function renderContestDetailHtml(c, state) {
   const checks = state.checklists[c.id] || [false, false, false];
   const doneCount = checks.filter(Boolean).length;
   const stageLabels = ['起步', '练习', '自验'];
-  const expandedCourse = state.inlineCourseExpanded;
-  const peerContests = expandedCourse
-    ? CONTESTS_49.filter(item => item.courses.includes(expandedCourse))
-    : [];
 
   return `
     <!-- 1. 头部元信息（左侧标题简介 + 右侧合并后的三维评分块） -->
@@ -311,8 +292,7 @@ function renderContestDetailHtml(c, state) {
             <span class="dmc-format">${escapeHtml(c.format)}</span>
           </div>
         </div>
-        <h3 style="margin:4px 0;font-size:20px;font-weight:900;color:#182338;">${escapeHtml(c.name)}</h3>
-        <p style="margin:6px 0 10px;font-size:13.5px;color:#4a5568;line-height:1.55;">${escapeHtml(c.brief)}</p>
+        <h3 style="margin:4px 0 10px;font-size:20px;font-weight:900;color:#182338;">${escapeHtml(c.name)}</h3>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <button id="detailSaveBtn" class="px-btn px-btn-sm ${isSaved ? 'px-btn-amber' : ''}" type="button" aria-pressed="${isSaved}">
             ${isSaved ? '★ 已收藏' : '☆ 收藏'}
@@ -347,7 +327,7 @@ function renderContestDetailHtml(c, state) {
       <p class="contest-summary">${escapeHtml(c.brief)}</p>
     </section>
     <nav class="contest-jumps" aria-label="赛事详情板块">
-      ${['赛制介绍','赛事经验谈','发展参考','备赛资源','报名渠道','关联课程'].map((label, i) =>
+      ${['赛制介绍','赛事经验谈','备赛资源'].map((label, i) =>
         `<button type="button" class="px-btn" data-detail-jump="${i}">${label}</button>`).join('')}
     </nav>
     <!-- 2. 关键参赛信息四宫格 -->
@@ -373,13 +353,8 @@ function renderContestDetailHtml(c, state) {
       `).join('')}
     </div>
 
-    <section class="section-card" id="contest-section-2" tabindex="-1">
-      <h4 class="section-card-title">发展参考</h4>
-      <p>${escapeHtml(c.positioning)} · ${escapeHtml(c.csFocus)}</p>
-    </section>
-
     <!-- 7. 往届赛题与答案 -->
-    <div id="contest-section-3" tabindex="-1" class="section-card">
+    <div id="contest-section-2" tabindex="-1" class="section-card">
       <h4 class="section-card-title">备赛资源 · 往届原题</h4>
       ${c.id === 'icpc' ? `
         <p>第 47 届 ICPC 全球总决赛 · 卢克索</p>
@@ -390,18 +365,6 @@ function renderContestDetailHtml(c, state) {
       ` : `<p>暂无已核实出处的原题。</p>
         <a class="px-btn px-btn-sm" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看赛事官网 ↗</a>`}
 
-    </div>
-
-    <!-- 6. 交大计算机学院 · 报名与推免提示 -->
-    <div id="contest-section-4" tabindex="-1" class="section-card" style="background:#fff9f5;border-color:#c98a8a;">
-      <div class="section-card-title">
-        <span style="color:#a71930;">报名渠道 · 交大计算机学院</span>
-      </div>
-      <p style="margin:0 0 8px;font-size:13px;line-height:1.55;">${escapeHtml(c.sjtuTip)}</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;">
-        <span style="font-weight:700;color:#495057;">认定参考：${escapeHtml(c.sjtuRecognition)}</span>
-        <a class="px-btn px-btn-sm" href="https://scscontest.sjtu.edu.cn/" target="_blank" rel="noopener noreferrer">计算机学院科创赛事平台 ↗</a>
-      </div>
     </div>
 
     <!-- 9. 赛程时间轴（上海时间） -->
@@ -433,34 +396,17 @@ function renderContestDetailHtml(c, state) {
         `).join('')}
       </div>
     </div>
-    <!-- 8. 关联课程与同课赛事原位展开 -->
-    <div id="contest-section-5" tabindex="-1" class="section-card">
+    <!-- 8. 关联课程 -->
+    <div class="section-card">
       <div class="section-card-title">
-        <span>📚 关联课程（点击课程原位展开同课竞赛）</span>
+        <span>📚 关联课程</span>
         <span style="font-size:12px;color:#4a5568;">共关联 ${c.courses.length} 门</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:7px;">
         ${c.courses.map(course => `
-          <button type="button" class="pill pill-btn ${expandedCourse === course ? 'active' : ''}"
-            data-inline-course="${escapeHtml(course)}" aria-pressed="${expandedCourse === course}">
-            ${escapeHtml(course)}
-          </button>
+          <span class="pill">${escapeHtml(course)}</span>
         `).join('')}
       </div>
-      ${expandedCourse ? `
-        <div class="inline-course-panel">
-          <div style="font-size:12.5px;font-weight:800;color:#1b56b8;margin-bottom:8px;">
-            同样用到「${escapeHtml(expandedCourse)}」的赛事（${peerContests.length} 项）：
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            ${peerContests.map(p => `
-              <button type="button" class="px-btn px-btn-sm ${p.id === c.id ? 'px-btn-amber' : ''}" data-jump-contest="${p.id}">
-                ${escapeHtml(p.name)}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
     </div>
 
   `;
@@ -509,20 +455,6 @@ function bindDetailEvents(container, c, state, actions) {
           </div>
         `
       });
-    });
-  });
-
-  container.querySelectorAll('[data-inline-course]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const course = btn.dataset.inlineCourse;
-      state.inlineCourseExpanded = state.inlineCourseExpanded === course ? null : course;
-      renderExploreView(container, state, actions);
-    });
-  });
-
-  container.querySelectorAll('[data-jump-contest]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      actions.openContestDetail(btn.dataset.jumpContest);
     });
   });
 }
