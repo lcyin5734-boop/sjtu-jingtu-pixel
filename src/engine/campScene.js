@@ -31,31 +31,25 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=lake7';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake7';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake8';
 
-// 东岸按纵坐标分段，南岸在广场道路前收窄。原三帆图层覆盖接缝。
-const eastShore = [
-  [426,603,683], [429,597,707], [434,595,722], [440,593,734],
-  [448,591,742], [458,590,747], [478,589,749], [491,584,745],
-  [503,578,739], [515,576,730], [527,573,721], [539,570,716],
-  [550,579,712], [557,603,709], [564,615,706], [575,626,702],
-  [580,642,695], [584,659,686]
-];
-function drawEastShore(c) {
+// 用一条连续岸线裁切水面，保留路边草带和木桩下方的浅水。
+function beginLake(c) {
   c.save();
-  for (let i = 0; i < eastShore.length; i++) {
-    const [y, left, right] = eastShore[i];
-    const end = eastShore[i+1]?.[0] ?? 587;
-    for (let row=y; row<end; row+=2) {
-      const x = left + (row*7 % 5) - 2;
-      const w = right - x + (Math.floor(row/3) % 3) - 1;
-      const h = Math.min(2,end-row) + 1;
-      c.fillStyle = '#3d96ab';
-      c.fillRect(x,row,w,h);
-      c.fillStyle = '#46a2b7';
-      c.fillRect(x+w-4,row,4,h);
-    }
-  }
+  c.beginPath();
+  c.moveTo(446, 455);
+  c.bezierCurveTo(448, 424, 475, 438, 510, 427);
+  c.bezierCurveTo(550, 416, 572, 436, 616, 431);
+  c.bezierCurveTo(678, 425, 733, 427, 733, 468);
+  c.bezierCurveTo(733, 510, 703, 508, 699, 550);
+  c.bezierCurveTo(696, 584, 689, 586, 658, 579);
+  c.bezierCurveTo(620, 572, 605, 545, 570, 551);
+  c.bezierCurveTo(526, 561, 540, 529, 493, 533);
+  c.bezierCurveTo(437, 539, 438, 512, 446, 455);
+  c.closePath();
+  c.clip();
+  c.fillStyle = '#3d96ab';
+  c.fillRect(434, 413, 310, 180);
   for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30],[688,519,29],[625,561,45]]) {
     c.fillStyle='#46a2b7';
     c.fillRect(x,y,w,4);
@@ -64,7 +58,6 @@ function drawEastShore(c) {
     c.fillRect(x+4,y-2,12,1);
     c.fillRect(x+w-7,y+2,9,2);
   }
-  c.restore();
 }
 const lakeRipples = [
   [242, 34, 10], [281, 53, 8], [232, 78, 12], [265, 92, 6], [186, 88, 7],
@@ -1210,13 +1203,14 @@ export class CampScene {
       if (!img) continue;
       if (lm.eastExtension) {
         // 只延展三帆右侧的水面，保持帆船与西岸的大小和位置。
-        drawEastShore(c);
+        beginLake(c);
         const cut = 181;
         const left = Math.round(cut * (lm.w - lm.eastExtension) / img.naturalWidth);
         c.drawImage(img, 0, 0, cut, img.naturalHeight, lm.x, lm.y, left, lm.h);
         c.drawImage(img, cut, 0, img.naturalWidth - cut, img.naturalHeight,
           lm.x + left, lm.y, lm.w - left, lm.h);
         drawLakeRipples(c, lm, this.elapsed);
+        c.restore();
       } else {
         c.drawImage(img, lm.x, lm.y, lm.w, lm.h);
       }
