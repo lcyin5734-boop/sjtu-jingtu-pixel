@@ -7,12 +7,188 @@ import { clearSession, getAuthUser, isLoggedIn } from './auth.js?v=20261212h';
 import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261212e';
 import { escapeHtml } from './exploreView.js';
 
+const PREP_STAGE_LABELS = ['起步', '练习', '自验'];
+
+function getContestChecks(state, contestId) {
+  const raw = state.checklists?.[contestId];
+  return Array.isArray(raw) ? [Boolean(raw[0]), Boolean(raw[1]), Boolean(raw[2])] : [false, false, false];
+}
+
+function getPrepProgressSnapshot(state) {
+  const trackedIds = new Set(state.savedIds);
+  for (const [cid, arr] of Object.entries(state.checklists || {})) {
+    if (Array.isArray(arr)) trackedIds.add(cid);
+  }
+  const entries = [];
+  let totalDone = 0;
+  let totalTasks = 0;
+
+  for (const contest of CONTESTS_49) {
+    if (!trackedIds.has(contest.id)) continue;
+    const checks = getContestChecks(state, contest.id);
+    const steps = Array.isArray(contest.checklist) ? contest.checklist : [];
+    const tasks = steps.map((text, idx) => ({
+      idx,
+      stage: PREP_STAGE_LABELS[idx] || `步骤${idx + 1}`,
+      text,
+      done: Boolean(checks[idx])
+    }));
+    const done = tasks.filter(t => t.done).length;
+    const total = tasks.length;
+    totalDone += done;
+    totalTasks += total;
+    entries.push({
+      contest,
+      isSaved: state.savedIds.has(contest.id),
+      checks,
+      tasks,
+      done,
+      total,
+      pending: total - done
+    });
+  }
+
+  return {
+    entries,
+    totalDone,
+    totalTasks,
+    totalPending: totalTasks - totalDone,
+    pct: totalTasks > 0 ? Math.round((totalDone / totalTasks) * 100) : 0
+  };
+}
+
+function renderPrepProgressSectionHtml(prep, filterMode = 'all', { title, showShortcuts = false } = {}) {
+  const mode = filterMode === 'done' || filterMode === 'pending' ? filterMode : 'all';
+  const filteredEntries = prep.entries
+    .map(entry => ({
+      ...entry,
+      visibleTasks: entry.tasks.filter(t => (mode === 'done' ? t.done : mode === 'pending' ? !t.done : true))
+    }))
+    .filter(entry => entry.visibleTasks.length > 0);
+
+  return `
+    <div class="section-card prep-sync-card">
+      <div class="section-card-title">
+        <span>${title || '📋 我的备赛进度（已完成 / 未完成任务）'}</span>
+        <div class="prep-summary-pills">
+          <span class="pill prep-pill-total">总进度 ${prep.totalDone} / ${prep.totalTasks}</span>
+          <span class="pill prep-pill-done">✓ 已完成 ${prep.totalDone}</span>
+          <span class="pill prep-pill-pending">○ 未完成 ${prep.totalPending}</span>
+        </div>
+      </div>
+
+      <div class="prep-overall-bar-row">
+        <div class="prep-bar-track" role="progressbar" aria-valuenow="${prep.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="备赛总进度">
+          <div class="prep-bar-fill" style="width:${prep.pct}%"></div>
+        </div>
+        <span class="prep-bar-pct">${prep.pct}%</span>
+      </div>
+
+      <div class="prep-toolbar">
+        <div class="prep-filter-pills" role="group" aria-label="按任务完成状态筛选">
+          <button type="button" class="pill pill-btn ${mode === 'all' ? 'active' : ''}" data-prep-filter="all">全部任务 (${prep.totalTasks})</button>
+          <button type="button" class="pill pill-btn ${mode === 'pending' ? 'active' : ''}" data-prep-filter="pending">未完成 (${prep.totalPending})</button>
+          <button type="button" class="pill pill-btn ${mode === 'done' ? 'active' : ''}" data-prep-filter="done">已完成 (${prep.totalDone})</button>
+        </div>
+        ${showShortcuts ? `
+          <div class="prep-shortcuts">
+            <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="saved">★ 同步看收藏</button>
+            <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="progress">✓ 备赛进度页</button>
+          </div>
+        ` : ''}
+      </div>
+
+      ${prep.entries.length === 0 ? `
+        <div class="prep-empty-box">
+          <p style="margin:0 0 10px;">暂无跟踪中的备赛任务。收藏任意赛事或前往赛事详情勾选「起步 / 练习 / 自验」后，这里会自动同步展示。</p>
+          <button type="button" class="px-btn px-btn-blue px-btn-sm" data-go-explore-prep>前往竞赛主副本探索 →</button>
+        </div>
+      ` : filteredEntries.length === 0 ? `
+        <div class="prep-empty-box">
+          <p style="margin:0;">${mode === 'done' ? '当前还没有已完成的任务，勾选下方或任意赛事的备赛步骤即可开始打卡。' : '太棒了！所有跟踪赛事的备赛任务都已全部完成 🎉'}</p>
+        </div>
+      ` : `
+        <div class="prep-contest-list">
+          ${filteredEntries.map(({ contest, isSaved, visibleTasks, done, total, pending }) => {
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            const statusClass = done === total ? 'is-complete' : done > 0 ? 'is-active' : 'is-idle';
+            return `
+              <div class="prep-contest-card ${statusClass}">
+                <div class="prep-contest-head">
+                  <div class="prep-contest-title-wrap">
+                    <button type="button" class="prep-contest-name-btn" data-open-detail="${contest.id}">
+                      ${escapeHtml(contest.name)} →
+                    </button>
+                    <span class="pill">${escapeHtml(contest.dir)}</span>
+                    ${isSaved ? '<span class="pill prep-saved-chip">★ 已收藏</span>' : ''}
+                  </div>
+                  <div class="prep-contest-meta">
+                    <span class="prep-contest-ratio ${statusClass}">
+                      ${done === total ? `全部完成 ${done} / ${total} ✓` : `已完成 ${done} · 未完成 ${pending}`}
+                    </span>
+                    <button type="button" class="px-btn px-btn-sm" data-open-detail="${contest.id}">查看详情</button>
+                  </div>
+                </div>
+                <div class="prep-mini-track" aria-hidden="true">
+                  <div class="prep-mini-fill" style="width:${pct}%"></div>
+                </div>
+                <div class="prep-task-list">
+                  ${visibleTasks.map(t => `
+                    <label class="prep-task-item ${t.done ? 'is-done' : 'is-pending'}">
+                      <input type="checkbox" data-prep-contest="${contest.id}" data-prep-idx="${t.idx}" ${t.done ? 'checked' : ''} />
+                      <span class="prep-task-badge ${t.done ? 'done' : 'pending'}">${t.done ? '已完成' : '未完成'}</span>
+                      <span class="prep-task-text"><strong>[${t.stage}]</strong> ${escapeHtml(t.text)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function bindPrepProgressEvents(container, state, actions, rerender) {
+  container.querySelectorAll('[data-prep-contest]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const prevScroll = container.scrollTop;
+      actions.toggleChecklist(cb.dataset.prepContest, Number(cb.dataset.prepIdx), cb.checked);
+      rerender();
+      container.scrollTop = prevScroll;
+    });
+  });
+
+  container.querySelectorAll('[data-prep-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prevScroll = container.scrollTop;
+      state.prepFilter = btn.dataset.prepFilter;
+      rerender();
+      container.scrollTop = prevScroll;
+    });
+  });
+
+  container.querySelectorAll('[data-switch-profile-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      actions.openProfileTab?.(btn.dataset.switchProfileTab);
+    });
+  });
+
+  container.querySelectorAll('[data-go-explore-prep]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      actions.walkToHotspotAndOpen('portal-all');
+    });
+  });
+}
+
 export function renderCustomizeView(container, state, actions) {
   const p = state.prefs;
   const authUser = getAuthUser();
   const loggedIn = isLoggedIn();
   const activeHero = HERO_SKINS.find(h => h.id === p.heroSkin) || HERO_SKINS[0];
   const activePet = PET_SKINS.find(pet => pet.id === p.petSkin) || PET_SKINS[0];
+  const prep = getPrepProgressSnapshot(state);
   const avatarPresets = [
     ...HERO_SKINS.map(h => ({ key: `hero:${h.id}`, label: h.name })),
     ...PET_SKINS.map(pet => ({ key: `pet:${pet.id}`, label: pet.name }))
@@ -55,6 +231,7 @@ export function renderCustomizeView(container, state, actions) {
             <span class="pill" style="background:#e7f1ff;color:#1b56b8;">主角：${escapeHtml(activeHero.name)}</span>
             <span class="pill" style="background:#fff3bf;color:#8c4a00;">宠物：${escapeHtml(activePet.name)}</span>
             <span class="pill" style="background:#e8f5e9;color:#2b7a4b;">头像：${p.avatarMode === 'custom' ? '自定义上传' : p.avatarMode === 'preset' ? '独立精选' : '跟随主角'}</span>
+            <span class="pill prep-pill-total">✓ 备赛进度：${prep.totalDone} / ${prep.totalTasks}（待完成 ${prep.totalPending}）</span>
           </div>
         </div>
       </div>
@@ -64,6 +241,11 @@ export function renderCustomizeView(container, state, actions) {
         <div class="customize-duo-caption">营地同框实景预览</div>
       </div>
     </div>
+
+    ${renderPrepProgressSectionHtml(prep, state.prepFilter || 'all', {
+      title: '📋 我的备赛进度（与「我的收藏」「打卡进度」实时同步）',
+      showShortcuts: true
+    })}
 
     <div class="section-card">
       <div class="section-card-title">
@@ -258,6 +440,12 @@ export function renderCustomizeView(container, state, actions) {
       saveNick();
     }
   });
+
+  // 事件绑定：个人主页备赛进度勾选与筛选同步
+  bindPrepProgressEvents(container, state, actions, () => renderCustomizeView(container, state, actions));
+  container.querySelectorAll('[data-open-detail]').forEach(btn => {
+    btn.addEventListener('click', () => actions.openContestDetail(btn.dataset.openDetail));
+  });
 }
 
 export function renderSavedContestsView(container, state, actions) {
@@ -269,6 +457,17 @@ export function renderSavedContestsView(container, state, actions) {
     if (kw && !`${c.name} ${c.courses.join(' ')} ${c.dir}`.toLowerCase().includes(kw)) return false;
     return true;
   });
+
+  // 汇总已收藏赛事的备赛任务进度（与个人主页、打卡进度、HUD 完全同源）
+  let savedTasksDone = 0;
+  let savedTasksTotal = 0;
+  allSaved.forEach(c => {
+    const checks = getContestChecks(state, c.id);
+    const steps = Array.isArray(c.checklist) ? c.checklist.length : 3;
+    savedTasksDone += checks.slice(0, steps).filter(Boolean).length;
+    savedTasksTotal += steps;
+  });
+  const savedTasksPending = savedTasksTotal - savedTasksDone;
 
   // 按方向分组
   const grouped = new Map();
@@ -286,6 +485,7 @@ export function renderSavedContestsView(container, state, actions) {
           ${DIRECTIONS.map(d => `<option value="${d}" ${dirFilter === d ? 'selected' : ''}>${d}</option>`).join('')}
         </select>
         <span style="font-size:12px;font-weight:800;color:#1b56b8;">显示 ${filtered.length} / ${allSaved.length} 项收藏</span>
+        <span class="pill prep-pill-total">📋 备赛进度 ${savedTasksDone} / ${savedTasksTotal}（已完成 ${savedTasksDone} · 未完成 ${savedTasksPending}）</span>
       ` : '<span style="font-size:13px;font-weight:700;color:#4a5568;">当前暂未收藏赛事（数据保存在本机浏览器）</span>'}
       <button id="exportCsvBtn" class="px-btn px-btn-amber px-btn-sm" type="button" style="margin-left:auto;" ${allSaved.length === 0 ? 'disabled' : ''}>
         ⬇ 导出收藏 CSV（34列 UTF-8）
@@ -314,6 +514,11 @@ export function renderSavedContestsView(container, state, actions) {
           <div class="match-card-grid">
             ${list.map(c => {
               const inCmp = state.compareIds.includes(c.id);
+              const checks = getContestChecks(state, c.id);
+              const steps = Array.isArray(c.checklist) ? c.checklist : [];
+              const doneCount = checks.slice(0, steps.length).filter(Boolean).length;
+              const pendingCount = steps.length - doneCount;
+              const pct = steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
               return `
                 <div class="match-card">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -325,6 +530,30 @@ export function renderSavedContestsView(container, state, actions) {
                   </button>
                   <div style="font-size:12px;color:#4a5568;">关联课程：${c.courses.join('、')}</div>
                   <div style="font-size:12px;color:#1b56b8;">报名窗口：${c.regWindow}</div>
+                  <div class="saved-prep-box">
+                    <div class="saved-prep-head">
+                      <span>📋 备赛任务</span>
+                      <span class="saved-prep-stat ${doneCount === steps.length ? 'is-complete' : ''}">
+                        ${doneCount} / ${steps.length}（已完成 ${doneCount} · 未完成 ${pendingCount}）
+                      </span>
+                    </div>
+                    <div class="prep-mini-track" aria-hidden="true">
+                      <div class="prep-mini-fill" style="width:${pct}%"></div>
+                    </div>
+                    <div class="saved-prep-list">
+                      ${steps.map((step, idx) => {
+                        const isDone = Boolean(checks[idx]);
+                        const stage = PREP_STAGE_LABELS[idx] || `步骤${idx + 1}`;
+                        return `
+                          <label class="prep-task-item prep-task-compact ${isDone ? 'is-done' : 'is-pending'}">
+                            <input type="checkbox" data-prep-contest="${c.id}" data-prep-idx="${idx}" ${isDone ? 'checked' : ''} />
+                            <span class="prep-task-badge ${isDone ? 'done' : 'pending'}">${isDone ? '已完成' : '未完成'}</span>
+                            <span class="prep-task-text"><strong>[${stage}]</strong> ${escapeHtml(step)}</span>
+                          </label>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
                   <div style="margin-top:auto;display:flex;gap:8px;padding-top:6px;">
                     <button type="button" class="px-btn px-btn-sm" data-open-detail="${c.id}">查看详情</button>
                     <button type="button" class="px-btn px-btn-sm ${inCmp ? 'px-btn-green' : 'px-btn-blue'}" data-cmp-id="${c.id}">
@@ -375,8 +604,10 @@ export function renderSavedContestsView(container, state, actions) {
   });
   container.querySelectorAll('[data-unsave-id]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const prevScroll = container.scrollTop;
       actions.toggleSave(btn.dataset.unsaveId);
       renderSavedContestsView(container, state, actions);
+      container.scrollTop = prevScroll;
     });
   });
   container.querySelectorAll('[data-open-detail]').forEach(btn => {
@@ -384,10 +615,13 @@ export function renderSavedContestsView(container, state, actions) {
   });
   container.querySelectorAll('[data-cmp-id]').forEach(btn => {
     btn.addEventListener('click', () => {
+      const prevScroll = container.scrollTop;
       actions.toggleCompare(btn.dataset.cmpId);
       renderSavedContestsView(container, state, actions);
+      container.scrollTop = prevScroll;
     });
   });
+  bindPrepProgressEvents(container, state, actions, () => renderSavedContestsView(container, state, actions));
 }
 
 export function renderGlobalFilterView(container, state, actions) {
@@ -468,11 +702,14 @@ export function renderGlobalFilterView(container, state, actions) {
 }
 
 export function renderProgressAndSettingsView(container, state, actions) {
-  const activeEntries = Object.entries(state.checklists)
-    .map(([id, arr]) => ({ contest: CONTESTS_49.find(c => c.id === id), done: arr.filter(Boolean).length, arr }))
-    .filter(x => x.contest && x.done > 0);
+  const prep = getPrepProgressSnapshot(state);
 
   container.innerHTML = `
+    ${renderPrepProgressSectionHtml(prep, state.prepFilter || 'all', {
+      title: '✅ 我的备赛练习清单进度（与「个人主页」「我的收藏」实时同步）',
+      showShortcuts: false
+    })}
+
     <div class="section-card">
       <div class="section-card-title"><span>⚙ 营地交互与体验偏好</span></div>
       <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
@@ -489,27 +726,6 @@ export function renderProgressAndSettingsView(container, state, actions) {
           <button id="replayMarioBtn" class="px-btn px-btn-amber px-btn-sm" type="button">🍄 重新观看超级玛丽加载动画</button>
         </div>
       </div>
-    </div>
-
-    <div class="section-card">
-      <div class="section-card-title">
-        <span>✅ 我的备赛练习清单进度（本机浏览器持久化）</span>
-        <span class="pill" style="background:#d3f9d8;color:#2b8a3e;">已启动 ${activeEntries.length} 项赛事</span>
-      </div>
-      ${activeEntries.length === 0 ? `
-        <p style="font-size:13px;color:#4a5568;margin:6px 0;">还没有勾选任何备赛练习步骤。前往任意赛事详情即可勾选「起步 / 练习 / 自验」三步打卡。</p>
-      ` : activeEntries.map(({ contest, done }) => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #eceff4;">
-          <div>
-            <strong>${escapeHtml(contest.name)}</strong>
-            <span class="pill" style="margin-left:6px;">${contest.dir}</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <strong style="color:#2b8a3e;">${done} / 3</strong>
-            <button type="button" class="px-btn px-btn-sm" data-open-detail="${contest.id}">继续打卡 →</button>
-          </div>
-        </div>
-      `).join('')}
     </div>
   `;
 
@@ -528,6 +744,7 @@ export function renderProgressAndSettingsView(container, state, actions) {
   container.querySelectorAll('[data-open-detail]').forEach(btn => {
     btn.addEventListener('click', () => actions.openContestDetail(btn.dataset.openDetail));
   });
+  bindPrepProgressEvents(container, state, actions, () => renderProgressAndSettingsView(container, state, actions));
 }
 
 /* ==================== 营地藏宝图（小地图） ==================== */
