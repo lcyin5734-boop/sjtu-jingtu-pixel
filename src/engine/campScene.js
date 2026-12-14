@@ -32,7 +32,7 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=meadow4';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=whale5';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=pixelwake1';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
@@ -40,27 +40,25 @@ const lakeBanks = [
   [432, 472, 700], [436, 460, 712], [440, 452, 720],
   [444, 448, 724], [448, 448, 728], [452, 444, 728],
   [456, 444, 732], [472, 440, 732], [484, 440, 728],
-  [492, 440, 724], [500, 440, 720], [504, 440, 716],
-  [508, 444, 712], [516, 448, 708], [520, 452, 708],
-  [524, 456, 704], [528, 464, 704], [532, 504, 704],
-  [536, 516, 700], [540, 524, 700], [544, 532, 700],
-  [548, 540, 700], [552, 548, 572], [552, 600, 700],
-  [556, 608, 700], [560, 616, 696], [564, 624, 696],
-  [568, 632, 696], [572, 640, 692], [576, 652, 692],
-  [580, 668, 688]
+  [492, 440, 720], [496, 440, 712], [500, 440, 700],
+  [504, 440, 680], [508, 444, 632], [512, 444, 612],
+  [516, 448, 600], [520, 452, 596], [524, 456, 592],
+  [528, 464, 588], [532, 504, 584], [536, 516, 584],
+  [540, 524, 580], [544, 532, 576], [548, 540, 572],
+  [552, 548, 564]
 ];
 function beginLake(c) {
   c.save();
   c.beginPath();
   for (let i = 0; i < lakeBanks.length; i++) {
     const [y, left, right] = lakeBanks[i];
-    const next = lakeBanks[i+1]?.[0] ?? 584;
+    const next = lakeBanks[i+1]?.[0] ?? 556;
     c.rect(left, y, right - left, Math.max(4, next - y));
   }
   c.clip();
   c.fillStyle = '#3d96ab';
   c.fillRect(434, 413, 310, 180);
-  for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30],[688,519,29],[625,561,45]]) {
+  for (const [x,y,w] of [[648,439,52],[699,454,36],[662,481,48],[601,503,30]]) {
     c.fillStyle='#46a2b7';
     c.fillRect(x,y,w,4);
     c.fillRect(x+6,y-3,w-14,10);
@@ -96,14 +94,14 @@ function drawLakeRipples(c, lake, time) {
 }
 
 const LAKE_WHALE_PATH = [
-  { x: 646, y: 481 },
-  { x: 682, y: 477 },
-  { x: 702, y: 486 },
-  { x: 690, y: 498 },
-  { x: 656, y: 499 },
-  { x: 624, y: 494 },
-  { x: 616, y: 483 },
-  { x: 632, y: 476 }
+  { x: 646, y: 472 },
+  { x: 682, y: 468 },
+  { x: 702, y: 477 },
+  { x: 690, y: 489 },
+  { x: 656, y: 490 },
+  { x: 624, y: 485 },
+  { x: 616, y: 474 },
+  { x: 632, y: 467 }
 ];
 
 const LAKE_WHALE_LINES = [
@@ -137,7 +135,7 @@ const START_NAV_ARROWS = [
     destCol: 20, destRow: 8, color: '#22b8cf'
   },
   {
-    id: 'nav-west', inWater: true, dir: 'left', label: '课程技能库', sublabel: '31 门课程',
+    id: 'nav-west', dir: 'left', label: '课程技能库', sublabel: '31 门课程',
     x: 16.3 * TILE_SIZE, y: 14.35 * TILE_SIZE,
     hitBox: { dx: -50, dy: -64, w: 90, h: 68 },
     blockTiles: [[15, 14], [16, 14]],
@@ -1012,11 +1010,11 @@ export class CampScene {
     }
 
     c.fillStyle = lw.state === 'submerged' ? 'rgba(22, 74, 102, 0.36)' : 'rgba(22, 74, 102, 0.24)';
-    const rx = lw.state === 'submerged' ? 14 : 16;
-    const ry = lw.state === 'submerged' ? 5 : 4;
-    c.beginPath();
-    c.ellipse(Math.round(lw.x), Math.round(lw.y + 2), rx, ry, 0, 0, Math.PI * 2);
-    c.fill();
+    // 水下投影由错落的色块组成。
+    const x = Math.round(lw.x), y = Math.round(lw.y);
+    c.fillRect(x-14, y-1, 26, 3);
+    c.fillRect(x-10, y+2, 24, 2);
+    c.fillRect(x-6, y+4, 12, 1);
 
     // 游泳前方破水微光涟漪
     if (lw.state === 'swim') {
@@ -1030,11 +1028,23 @@ export class CampScene {
 
     for (const ring of lw.rings) {
       const alpha = Math.max(0, ring.life / ring.maxLife) * 0.72;
-      c.strokeStyle = `rgba(225, 255, 255, ${alpha.toFixed(2)})`;
-      c.lineWidth = 1.4;
-      c.beginPath();
-      c.ellipse(Math.round(ring.x), Math.round(ring.y + 1), ring.r, ring.r * 0.36, 0, 0, Math.PI * 2);
-      c.stroke();
+      // 扩散的水纹保持断开，短阶梯向两侧漂移、消散。
+      const cx = Math.round(ring.x), cy = Math.round(ring.y);
+      const r = Math.round(ring.r);
+      const step = Math.round(r * 0.26);
+      const len = Math.max(2, Math.round(r * 0.34));
+      c.globalAlpha = alpha;
+      c.fillStyle = '#e1ffff';
+      c.fillRect(cx-r, cy+step, len, 1);
+      c.fillRect(cx+r-len, cy+step-1, len, 1);
+      if (r >= 7) {
+        c.fillRect(cx-r+len, cy+step+1, 3, 1);
+        c.fillRect(cx+r-len-2, cy+step, 2, 1);
+        c.fillStyle = '#8edfeb';
+        c.fillRect(cx-r+2, cy-step, len-1, 1);
+        c.fillRect(cx+r-len, cy-step-1, 3, 1);
+      }
+      c.globalAlpha = 1;
     }
 
     // 潜游时浮上水面的精致像素小气泡
@@ -1115,7 +1125,12 @@ export class CampScene {
     for (const sp of lw.splashes) {
       c.fillStyle = sp.color;
       c.globalAlpha = Math.max(0, Math.min(1, sp.life / sp.maxLife));
-      c.fillRect(Math.round(sp.x), Math.round(sp.y), sp.size, sp.size);
+      const sx = Math.round(sp.x), sy = Math.round(sp.y);
+      c.fillRect(sx, sy, sp.size, 2);
+      if (sp.size === 3) {
+        c.fillRect(sx + (sp.vx < 0 ? 0 : 1), sy-1, 2, 1);
+        c.fillRect(sx - Math.sign(sp.vx)*2, sy+3, 1, 1);
+      }
     }
     c.globalAlpha = 1;
 
@@ -1731,7 +1746,7 @@ export class CampScene {
       drawList.push({
         y: sign.y,
         draw: () => drawRoadSignpost(c, sign.x, sign.y, {
-          dir: sign.dir, inWater: sign.inWater,
+          dir: sign.dir,
           label: sign.label,
           sublabel: sign.sublabel,
           color: sign.color,
