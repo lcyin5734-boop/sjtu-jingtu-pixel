@@ -30,8 +30,8 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=lake7';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=lake9';
+} from './pixelArt.js?v=meadow1';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow1';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [

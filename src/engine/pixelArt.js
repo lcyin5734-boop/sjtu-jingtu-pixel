@@ -139,6 +139,59 @@ function roadField(grid, x, y) {
     .048 * Math.sin(x * .073 + y * .044) + .025 * Math.sin(y * .21 - x * .15);
 }
 
+// 花草绘入地面缓存，不参与寻路或遮挡角色。
+const meadowPatches = [
+  [285,423,1], [394,446,0], [396,550,2], [545,584,0], [722,425,1],
+  [1070,575,2], [1104,451,0], [1196,471,1], [1328,422,2],
+  [243,609,2], [294,786,0], [368,842,1], [548,810,2], [652,824,0],
+  [936,728,0], [1056,752,1], [1264,830,2], [1354,640,0],
+  [417,305,0], [583,287,2], [732,304,1], [902,293,0], [1061,312,2], [1235,298,1]
+];
+
+function drawMeadow(c, x, y, kind) {
+  const rand = random(x * 31 + y);
+  const leaf = '#397342';
+  const petal = ['#fffbee', '#ffdb67', '#d6b1ff'][kind];
+  const shade = ['#e3a144', '#dc8130', '#8756bd'][kind];
+  rect(c,x-17,y-2,34,3,'#699d39');
+  rect(c,x-10,y,20,2,'#78ad3e');
+  // 弯折的叶片，根部深绿，叶尖向光。
+  for (let n=0; n<24; n++) {
+    let u = x + Math.floor(rand()*32)-16;
+    const v = y - Math.floor(rand()*4);
+    const dir = u < x ? -1 : 1;
+    const steps = 2 + Math.floor(rand()*5);
+    for (let j=0; j<steps; j++) {
+      if (j>1) u += dir;
+      rect(c,u,v-j*2,2,3,j===steps-1?'#c6dc55':j<2?leaf:'#589536');
+    }
+  }
+  for (const [offset,height] of [[-11,15],[0,24],[10,18]]) {
+    const u=x+offset, v=y-height+Math.floor(rand()*4);
+    rect(c,u,v,2,y-v-2,leaf);
+    rect(c,u-3,v+7,4,2,'#438337');
+    rect(c,u-4,v+6,3,1,'#b8d94e');
+    rect(c,u+2,v+5,3,2,'#549936');
+    rect(c,u+4,v+4,2,1,'#c6e668');
+    if (kind===0) {
+      rect(c,u-3,v-1,8,3,petal);
+      rect(c,u-1,v-3,4,7,petal);
+      rect(c,u,v-1,2,3,shade);
+      rect(c,u,v-1,2,1,'#ffe377');
+    } else {
+      for (let j=0;j<4;j++) {
+        const fx=u+(j%2?0:-2);
+        rect(c,fx,v-2*j,4,3,shade);
+        rect(c,fx,v-2*j,3,2,petal);
+      }
+      rect(c,u,v-8,2,3,kind===1?'#fff1a4':'#fbe2ff');
+    }
+  }
+  tuft(c,x-5,y,leaf,'#c1dd56');
+  flower(c,x+19,y-5,petal);
+  flower(c,x-23,y-2,petal);
+}
+
 export function drawTerrain(c, grid) {
   let sheet = groundCache.get(grid);
   if (!sheet) {
@@ -207,6 +260,7 @@ export function drawTerrain(c, grid) {
         flower(g, x + 7, y - 3, color);
       } else if (detail < .7) rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#8bbd4b');
     }
+    for (const patch of meadowPatches) drawMeadow(g, ...patch);
     groundCache.set(grid, sheet);
   }
   c.drawImage(sheet, 0, 0);
