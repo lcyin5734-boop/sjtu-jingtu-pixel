@@ -31,8 +31,8 @@ import {
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=meadow2';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow2';
+} from './pixelArt.js?v=meadow3';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow3';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
@@ -950,7 +950,6 @@ export class CampScene {
 
   _update(dt) {
     const p = this.player;
-    const previousX = p.x, previousY = p.y;
 
     // 1. 落地登场过渡
     if (p.state === 'spawn') {
@@ -1119,15 +1118,18 @@ export class CampScene {
       this.pet.bubbleTimer = 2.6;
     }
 
-    // 椭圆触碰区可穿过，行走时拨开花茎，离开后用阻尼弹簧复位。
-    const dx = p.x - previousX, dy = p.y - previousY;
-    for (const patch of this.meadows) {
-      const distance = ((p.x-patch.x)/28)**2 + ((p.y-patch.y+3)/15)**2;
-      const direction = Math.abs(dx) > 0.1 ? Math.sign(dx) : (patch.x >= p.x ? 1 : -1);
-      const target = distance < 1 && (dx || dy) ? direction * 5 * (1-distance) : 0;
-      patch.velocity += (target - patch.bend) * 280 * dt;
-      patch.velocity *= Math.exp(-16 * dt);
-      patch.bend += patch.velocity * dt;
+    // 以角色脚下为分界，各花茎向外倒伏；离开后独立回弹。
+    for (const {x, y, stems} of this.meadows) {
+      const depth = (p.y - y + 3) / 17;
+      for (const stem of stems) {
+        const side = x + stem.offset - p.x;
+        const contact = Math.max(0, 1 - depth**2 - (side/26)**2);
+        const direction = Math.tanh((side || 2) / 4);
+        const target = direction * 18 * contact;
+        stem.velocity += (target - stem.bend) * 660 * dt;
+        stem.velocity *= Math.exp(-24 * dt);
+        stem.bend += stem.velocity * dt;
+      }
     }
 
     // 6. 视野镜头平滑居中跟随主角
@@ -1248,16 +1250,19 @@ export class CampScene {
     // 4. 收集所有世界物体并按脚底 Y 坐标严格排序（保证 0 穿模立体层次！）
     const drawList = [];
     for (const patch of this.meadows) {
-      const { x, y, sprite, bend } = patch;
+      const { x, y, stems } = patch;
       const phase = this.elapsed * 1.65 - x * 0.014 + y * 0.006;
       const wind = 1.35 * Math.sin(phase) + 0.5 * Math.sin(phase * 1.7);
-      const lean = reducedMotion?.matches ? 0 : Math.max(-6, Math.min(6, wind + bend));
       drawList.push({ y, draw: () => {
-        c.save();
-        c.translate(x, y);
-        c.transform(1, 0, -lean / 32, 1, 0, 0);
-        c.drawImage(sprite, -28, -34);
-        c.restore();
+        for (const {sprite, bend} of stems) {
+          const lean = reducedMotion?.matches ? 0 : Math.max(-18, Math.min(18, wind + bend));
+          const height = Math.sqrt(1 - (lean / 32)**2);
+          c.save();
+          c.translate(x, y);
+          c.transform(1, 0, -lean / 32, height, 0, 0);
+          c.drawImage(sprite, -28, -34);
+          c.restore();
+        }
       }});
     }
 

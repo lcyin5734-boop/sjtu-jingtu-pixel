@@ -150,25 +150,30 @@ const meadowPatches = [
 
 export function createMeadows() {
   return meadowPatches.map(([x,y,kind]) => {
-    const sprite = surface(56, 40);
-    const ctx = sprite.getContext('2d');
-    ctx.translate(28-x, 34-y);
-    drawMeadow(ctx, x, y, kind);
-    return { x, y, sprite, bend: 0, velocity: 0 };
+    // 按根部分层，斜伸的叶片和花瓣始终跟随各自的茎。
+    const stems = [-11, 0, 10].map(offset => {
+      const sprite = surface(56, 40);
+      sprite.getContext('2d').translate(28-x, 34-y);
+      return { offset, sprite, bend: 0, velocity: 0 };
+    });
+    drawMeadow(stems.map(stem => stem.sprite.getContext('2d')), x, y, kind);
+    return { x, y, stems };
   });
 }
 
-function drawMeadow(c, x, y, kind) {
+function drawMeadow(layers, x, y, kind) {
+  const [left, center, right] = layers;
   const rand = random(x * 31 + y);
   const leaf = '#397342';
   const petal = ['#fffbee', '#ffdb67', '#d6b1ff'][kind];
   const shade = ['#e3a144', '#dc8130', '#8756bd'][kind];
-  rect(c,x-17,y-2,34,3,'#699d39');
-  rect(c,x-10,y,20,2,'#78ad3e');
+  rect(center,x-17,y-2,34,3,'#699d39');
+  rect(center,x-10,y,20,2,'#78ad3e');
   // 弯折的叶片，根部深绿，叶尖向光。
   for (let n=0; n<24; n++) {
     let u = x + Math.floor(rand()*32)-16;
     const v = y - Math.floor(rand()*4);
+    const c = u < x ? left : right;
     const dir = u < x ? -1 : 1;
     const steps = 2 + Math.floor(rand()*5);
     for (let j=0; j<steps; j++) {
@@ -177,6 +182,7 @@ function drawMeadow(c, x, y, kind) {
     }
   }
   for (const [offset,height] of [[-11,15],[0,24],[10,18]]) {
+    const c = offset < 0 ? left : offset > 0 ? right : center;
     const u=x+offset, v=y-height+Math.floor(rand()*4);
     rect(c,u,v,2,y-v-2,leaf);
     rect(c,u-3,v+7,4,2,'#438337');
@@ -197,9 +203,9 @@ function drawMeadow(c, x, y, kind) {
       rect(c,u,v-8,2,3,kind===1?'#fff1a4':'#fbe2ff');
     }
   }
-  tuft(c,x-5,y,leaf,'#c1dd56');
-  flower(c,x+19,y-5,petal);
-  flower(c,x-23,y-2,petal);
+  tuft(center,x-5,y,leaf,'#c1dd56');
+  flower(right,x+19,y-5,petal);
+  flower(left,x-23,y-2,petal);
 }
 
 export function drawTerrain(c, grid) {
