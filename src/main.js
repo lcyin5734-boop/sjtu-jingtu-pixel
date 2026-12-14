@@ -14,17 +14,16 @@ import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/con
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
-import { CampScene, HOTSPOTS } from './engine/campScene.js?v=original5026';
+import { CampScene, HOTSPOTS } from './engine/campScene.js?v=20261214d';
 import { drawHudAvatar } from './ui/charts.js?v=20261212e';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214c';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=20261214d';
 import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
   renderLearningMatchView,
-  renderParticipationView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=20261212e';
+} from './ui/skillAndSjtuViews.js?v=20261214d';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
@@ -73,7 +72,6 @@ const state = {
   gradeRoute: { grade: '大一', direction: 'all', course: 'all', expanded: false },
   calendar: { mode: 'reg', year: 2026, month: 0 },
   sjtuYear: 2026,
-  participationQuery: '',
   savedSearch: '',
   savedDir: 'all',
   prepFilter: 'all',
@@ -425,10 +423,9 @@ const MODAL_CONFIGS = {
   sjtu: {
     icon: '🏆',
     subtitle: 'HONORS · 荣誉奖杯柜',
-    title: '荣誉奖杯柜 · 交大参考与全国成绩',
+    title: '荣誉奖杯柜 · 交大参赛参考',
     tabs: [
       { id: 'sjtuGuide', label: '🏛 交大参赛参考', hash: '#sjtuGuide' },
-      { id: 'participation', label: '🏆 全国成绩核查', hash: '#participation' }
     ]
   },
   profile: {
@@ -500,7 +497,6 @@ function renderActiveModal() {
   else if (tab === 'analysis') renderAnalysisView(modalBody, state, actions);
   else if (tab === 'gradeRoutes') renderGradeRoutesView(modalBody, state, actions);
   else if (tab === 'sjtuGuide') renderSjtuGuideView(modalBody, state, actions);
-  else if (tab === 'participation') renderParticipationView(modalBody, state, actions);
   else if (tab === 'customize') renderCustomizeView(modalBody, state, actions);
   else if (tab === 'saved') renderSavedContestsView(modalBody, state, actions);
   else if (tab === 'filter') renderGlobalFilterView(modalBody, state, actions);
@@ -560,13 +556,13 @@ function handleArriveHotspot(hotspot) {
   } else if (hotspot.id === 'sjtu-board') {
     openModal('board', 'board', '#board');
   } else if (hotspot.id === 'sjtu-results') {
-    openModal('sjtu', 'participation', '#participation');
+    openModal('sjtu', 'sjtuGuide', '#sjtuGuide');
   }
 }
 
 // ==================== Hash 深链接解析 ====================
 function applyInitialHash() {
-  const hash = location.hash || '#top';
+  const hash = location.hash === '#participation' ? '#sjtuGuide' : location.hash || '#top';
   if (hash === '#top' || hash === '') return;
 
   if (hash.startsWith('#contest/')) {
@@ -586,7 +582,6 @@ function applyInitialHash() {
     '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
     '#board': ['sjtu-board', 'board', 'board'],
     '#sjtuGuide': ['sjtu-results', 'sjtu', 'sjtuGuide'],
-    '#participation': ['sjtu-results', 'sjtu', 'participation'],
     '#customize': [null, 'profile', 'customize'],
     '#savedContests': [null, 'profile', 'saved']
   };

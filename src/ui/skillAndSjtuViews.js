@@ -1,4 +1,4 @@
-// 课程技能库 (#learningMatch / #analysis / #gradeRoutes)、荣誉奖杯柜 (#sjtuGuide / #participation)、报名与赛程日历 (#calendar)
+// 课程技能库 (#learningMatch / #analysis / #gradeRoutes)、荣誉奖杯柜 (#sjtuGuide)、报名与赛程日历 (#calendar)
 
 import { CONTESTS_49, computeCourseMatches, computeCourseStats, getShanghaiTodayStr } from '../data/contests.js';
 import { COURSES_31, DIRECTIONS, DIRECTION_META, GRADE_ROUTES, GRADES, MATCH_EXPERIENCES, MATCH_GOALS } from '../data/courses.js';
@@ -1002,85 +1002,6 @@ export function renderSjtuGuideView(container, state, actions) {
     renderSjtuGuideView(container, state, actions);
   });
   bindCommonCardEvents(container, state, actions, () => renderSjtuGuideView(container, state, actions));
-}
-
-// ==================== 6. 荣誉奖杯柜：Tab 2 全国竞赛成绩核查 (#participation) ====================
-export function renderParticipationView(container, state, actions) {
-  const kw = (state.participationQuery || '').trim().toLowerCase();
-  const list = CONTESTS_49.filter(c => !kw || `${c.name} ${c.dir} ${c.resultStatus} ${c.sjtuAwardSummary}`.toLowerCase().includes(kw));
-
-  container.innerHTML = `
-    <div class="filter-bar">
-      <input id="partSearch" class="px-input" type="search" placeholder="查找赛事名称或关键词…" value="${escapeHtml(state.participationQuery)}" />
-      <button id="downloadJsonBtn" class="px-btn px-btn-blue px-btn-sm" type="button">⬇ 下载成绩资料 (JSON)</button>
-      <button id="downloadAuditBtn" class="px-btn px-btn-amber px-btn-sm" type="button">⬇ 核对记录 (Markdown)</button>
-      <span style="margin-left:auto;font-size:12px;font-weight:800;color:#1b56b8;">
-        核对至 2026-12-09 · 显示 ${list.length} / 49 项赛事
-      </span>
-    </div>
-
-    ${list.length === 0 ? '<div class="section-card" style="text-align:center;padding:30px;">没有匹配的赛事。</div>' : `
-      <div class="match-card-grid">
-        ${list.map(c => `
-          <div class="match-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="pill" style="background:#d3f9d8;color:#2b8a3e;">${escapeHtml(c.resultStatus)}</span>
-              <span style="font-size:11.5px;color:#6c757d;">#${c.catalogNo}</span>
-            </div>
-            <div style="font-weight:800;font-size:14px;">${escapeHtml(c.name)}</div>
-            <div style="font-size:12.5px;color:#4a5568;line-height:1.5;">${escapeHtml(c.sjtuAwardSummary)}</div>
-            <div style="margin-top:auto;display:flex;gap:8px;padding-top:6px;">
-              <button type="button" class="px-btn px-btn-sm" data-open-detail="${c.id}">赛事详情 →</button>
-              <a class="px-btn px-btn-ghost px-btn-sm" href="${c.website}" target="_blank" rel="noopener noreferrer">成绩来源/官网 ↗</a>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `}
-  `;
-
-  const partSearchEl = container.querySelector('#partSearch');
-  if (partSearchEl) {
-    let composing = false;
-    const applyPartSearch = () => {
-      state.participationQuery = partSearchEl.value;
-      renderParticipationView(container, state, actions);
-      const inp = container.querySelector('#partSearch');
-      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-    };
-    partSearchEl.addEventListener('compositionstart', () => { composing = true; });
-    partSearchEl.addEventListener('compositionend', () => { composing = false; applyPartSearch(); });
-    partSearchEl.addEventListener('input', e => {
-      if (composing || e.isComposing) return;
-      applyPartSearch();
-    });
-  }
-
-  container.querySelector('#downloadJsonBtn')?.addEventListener('click', () => {
-    const payload = JSON.stringify({
-      verifiedAt: '2026-12-09',
-      totalContests: CONTESTS_49.length,
-      sjtuAwardsCount: SJTU_AWARDS_34.length,
-      contests: CONTESTS_49.map(c => ({ id: c.id, name: c.name, dir: c.dir, resultStatus: c.resultStatus, sjtuAwardSummary: c.sjtuAwardSummary, website: c.website })),
-      sjtuAwards: SJTU_AWARDS_34
-    }, null, 2);
-    actions.downloadFile('competition-results.json', payload, 'application/json;charset=utf-8');
-  });
-
-  container.querySelector('#downloadAuditBtn')?.addEventListener('click', () => {
-    const md = [
-      '# 竞途 · 全国竞赛成绩核对记录（2026-12-09）',
-      '',
-      `共核对 **${CONTESTS_49.length}** 项竞赛与 **${SJTU_AWARDS_34.length}** 条上海交通大学公开获奖记录。`,
-      '',
-      '| 序号 | 赛事名称 | 方向 | 成绩发布核查状态 | 交大记录摘要 |',
-      '| :---: | :--- | :--- | :--- | :--- |',
-      ...CONTESTS_49.map(c => `| ${c.catalogNo} | ${c.name} | ${c.dir} | ${c.resultStatus} | ${c.sjtuAwardSummary} |`)
-    ].join('\n');
-    actions.downloadFile('results-audit.md', md, 'text/markdown;charset=utf-8');
-  });
-
-  bindCommonCardEvents(container, state, actions, () => renderParticipationView(container, state, actions));
 }
 
 function bindCommonCardEvents(container, state, actions, rerender) {

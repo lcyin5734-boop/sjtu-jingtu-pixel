@@ -327,7 +327,7 @@ function renderContestDetailHtml(c, state) {
       <p class="contest-summary">${escapeHtml(c.brief)}</p>
     </section>
     <nav class="contest-jumps" aria-label="赛事详情板块">
-      ${['赛制介绍','备赛参考','报名窗口'].map((label, i) =>
+      ${['赛制介绍','备赛参考','报名窗口','关联课程'].map((label, i) =>
         `<button type="button" class="px-btn" data-detail-jump="${i}">${label}</button>`).join('')}
     </nav>
     <!-- 2. 关键参赛信息四宫格 -->
@@ -387,20 +387,7 @@ function renderContestDetailHtml(c, state) {
       </div>
     </div>
 
-    <!-- 10. 官方参考入口 -->
-    <div class="section-card">
-      <div class="section-card-title"><span>🔗 官方参考与校内政策入口</span></div>
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        ${c.externalRefs.map(r => `
-          <a href="${r.url}" target="_blank" rel="noopener noreferrer" style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:2px;background:#f5f1e0;border:1.5px solid #d7cfb5;text-decoration:none;color:#1e2430;font-size:12.5px;">
-            <span><strong>[${r.platform}]</strong> ${escapeHtml(r.title)}</span>
-            <span style="color:#4a5568;font-weight:700;">${r.metric} ↗</span>
-          </a>
-        `).join('')}
-      </div>
-    </div>
-    <!-- 8. 关联课程 -->
-    <div class="section-card">
+    <div id="contest-section-3" tabindex="-1" class="section-card">
       <div class="section-card-title">
         <span>📚 关联课程</span>
         <span style="font-size:12px;color:#4a5568;">共关联 ${c.courses.length} 门</span>

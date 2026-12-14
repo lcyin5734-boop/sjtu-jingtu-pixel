@@ -165,8 +165,8 @@ export const HOTSPOTS = [
     hitBox: { dx: -56, dy: -82, w: 146, h: 90 }, labelOffsetY: -90
   },
   {
-    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '交大参考 / 全国成绩', category: 'sjtu',
-    hash: '#participation', color: '#e67700',
+    id: 'sjtu-results', label: '荣誉奖杯柜', sublabel: '交大参赛参考', category: 'sjtu',
+    hash: '#sjtuGuide', color: '#e67700',
     tileX: 32, tileY: 18, anchorCol: 31, anchorRow: 18,
     blockRect: { c0: 32, r0: 18, c1: 32, r1: 18 },
     solidBox: { dx0: -30, dy0: -18, dx1: 30, dy1: 3 },
