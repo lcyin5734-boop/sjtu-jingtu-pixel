@@ -31,7 +31,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=original5026';
+} from './ui/personalViews.js?v=20261214a';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -77,6 +77,7 @@ const state = {
   participationQuery: '',
   savedSearch: '',
   savedDir: 'all',
+  prepFilter: 'all',
   activeModal: null // { group, tab }
 };
 
@@ -373,6 +374,9 @@ const actions = {
   },
   openCustomizeTab() {
     openModal('profile', 'customize', '#customize');
+  },
+  openProfileTab(tab) {
+    openModal('profile', tab || 'customize', tab === 'customize' ? '#customize' : '#savedContests');
   },
   replayLoader() {
     closeModal();
