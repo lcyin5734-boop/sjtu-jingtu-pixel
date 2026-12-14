@@ -27,11 +27,12 @@ import {
   drawSiyuanGate,
   drawSkillStall,
   drawStarTable,
+  createMeadows,
   drawTerrain,
   drawTree,
   drawTrophyRack
-} from './pixelArt.js?v=meadow1';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow1';
+} from './pixelArt.js?v=meadow2';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=meadow2';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
@@ -73,9 +74,9 @@ const lakeRipples = [
   [32, 40, 8], [113, 19, 6], [168, 36, 11], [197, 51, 5],
   [153, 62, 7], [24, 77, 6], [42, 98, 9], [100, 109, 8], [126, 121, 5]
 ];
-const quietWater = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 function drawLakeRipples(c, lake, time) {
-  if (quietWater?.matches) return;
+  if (reducedMotion?.matches) return;
   c.save();
   c.translate(lake.x, lake.y);
   c.fillStyle = '#e1ffff';
@@ -484,6 +485,7 @@ export class CampScene {
     this.paused = false;
     this.rafId = null;
     this.lastTs = 0;
+    this.meadows = createMeadows();
     this.elapsed = 0;
 
     this._onPointerDown = this._handlePointerDown.bind(this);
@@ -948,6 +950,7 @@ export class CampScene {
 
   _update(dt) {
     const p = this.player;
+    const previousX = p.x, previousY = p.y;
 
     // 1. 落地登场过渡
     if (p.state === 'spawn') {
@@ -1116,6 +1119,17 @@ export class CampScene {
       this.pet.bubbleTimer = 2.6;
     }
 
+    // 椭圆触碰区可穿过，行走时拨开花茎，离开后用阻尼弹簧复位。
+    const dx = p.x - previousX, dy = p.y - previousY;
+    for (const patch of this.meadows) {
+      const distance = ((p.x-patch.x)/28)**2 + ((p.y-patch.y+3)/15)**2;
+      const direction = Math.abs(dx) > 0.1 ? Math.sign(dx) : (patch.x >= p.x ? 1 : -1);
+      const target = distance < 1 && (dx || dy) ? direction * 5 * (1-distance) : 0;
+      patch.velocity += (target - patch.bend) * 280 * dt;
+      patch.velocity *= Math.exp(-16 * dt);
+      patch.bend += patch.velocity * dt;
+    }
+
     // 6. 视野镜头平滑居中跟随主角
     const targetCamX = p.x - this.viewW / 2;
     const targetCamY = p.y - this.viewH / 2;
@@ -1233,6 +1247,19 @@ export class CampScene {
 
     // 4. 收集所有世界物体并按脚底 Y 坐标严格排序（保证 0 穿模立体层次！）
     const drawList = [];
+    for (const patch of this.meadows) {
+      const { x, y, sprite, bend } = patch;
+      const phase = this.elapsed * 1.65 - x * 0.014 + y * 0.006;
+      const wind = 1.35 * Math.sin(phase) + 0.5 * Math.sin(phase * 1.7);
+      const lean = reducedMotion?.matches ? 0 : Math.max(-6, Math.min(6, wind + bend));
+      drawList.push({ y, draw: () => {
+        c.save();
+        c.translate(x, y);
+        c.transform(1, 0, -lean / 32, 1, 0, 0);
+        c.drawImage(sprite, -28, -34);
+        c.restore();
+      }});
+    }
 
     // 树木
     for (const t of this.trees) {

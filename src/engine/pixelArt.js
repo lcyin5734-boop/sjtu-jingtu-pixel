@@ -139,14 +139,24 @@ function roadField(grid, x, y) {
     .048 * Math.sin(x * .073 + y * .044) + .025 * Math.sin(y * .21 - x * .15);
 }
 
-// 花草绘入地面缓存，不参与寻路或遮挡角色。
+// 花草独立绘制，坐标为根部中心。
 const meadowPatches = [
-  [285,423,1], [394,446,0], [396,550,2], [545,584,0], [722,425,1],
-  [1070,575,2], [1104,451,0], [1196,471,1], [1328,422,2],
-  [243,609,2], [294,786,0], [368,842,1], [548,810,2], [652,824,0],
-  [936,728,0], [1056,752,1], [1264,830,2], [1354,640,0],
-  [417,305,0], [583,287,2], [732,304,1], [902,293,0], [1061,312,2], [1235,298,1]
+  [285,423,1], [394,446,0], [374,537,2], [408,503,0], [1086,190,1],
+  [1076,548,2], [1104,451,0], [1196,471,1], [1351,445,2],
+  [243,609,2], [294,786,0], [342,829,1], [574,811,2], [652,824,0],
+  [967,735,0], [1056,752,1], [1264,830,2], [1354,640,0],
+  [417,277,0], [583,287,2], [723,269,1], [913,277,0], [1061,278,2], [1235,272,1]
 ];
+
+export function createMeadows() {
+  return meadowPatches.map(([x,y,kind]) => {
+    const sprite = surface(56, 40);
+    const ctx = sprite.getContext('2d');
+    ctx.translate(28-x, 34-y);
+    drawMeadow(ctx, x, y, kind);
+    return { x, y, sprite, bend: 0, velocity: 0 };
+  });
+}
 
 function drawMeadow(c, x, y, kind) {
   const rand = random(x * 31 + y);
@@ -260,7 +270,6 @@ export function drawTerrain(c, grid) {
         flower(g, x + 7, y - 3, color);
       } else if (detail < .7) rect(g, x, y, 2 + Math.floor(rand() * 4), 1, '#8bbd4b');
     }
-    for (const patch of meadowPatches) drawMeadow(g, ...patch);
     groundCache.set(grid, sheet);
   }
   c.drawImage(sheet, 0, 0);
