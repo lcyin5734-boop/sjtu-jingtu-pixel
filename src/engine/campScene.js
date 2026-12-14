@@ -32,7 +32,7 @@ import {
   drawTree,
   drawTrophyRack
 } from './pixelArt.js?v=meadow4';
-import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=roam2';
+import { CAMPUS_LANDMARKS, getLandmarkImage } from './campusLandmarks.js?v=swim6';
 
 // 四像素阶梯岸线。各横段合并裁切，避免缩放时出现接缝。
 const lakeBanks = [
@@ -557,10 +557,10 @@ export class CampScene {
       vx: -23,
       vy: -5,
       target: null, recentZones: [],
-      dir: 'left',
+      dir: 'left', facingX: -1,
       state: 'swim', // 'submerged' | 'swim' | 'emerge' | 'peek' | 'dive'
-      timer: 2.6,
-      stateDuration: 2.6,
+      timer: 3.2,
+      stateDuration: 3.2,
       nextAfterDive: 'submerged',
       rise: 0.72,
       phase: 0,
@@ -937,13 +937,17 @@ export class CampScene {
         const surge = 0.5 - 0.5 * Math.cos(lw.strokePhase - 0.45);
         speed = baseSpeed * (0.66 + 0.64 * surge * surge);
         if (frameIdx === 4 && lw.lastKickFrame !== 4) {
-          const tailX = lw.x + (lw.dir === 'right' ? -15 : 15);
-          lw.rings.push({ x: tailX, y: lw.y + 1, r: 3, maxR: 16, life: 0.68, maxLife: 0.68 });
+          const vLen = Math.max(0.001, Math.hypot(lw.vx, lw.vy));
+          const ux = vLen > 1 ? lw.vx / vLen : (lw.facingX || 1);
+          const uy = vLen > 1 ? lw.vy / vLen : 0;
+          const tailX = lw.x - ux * 14;
+          const tailY = lw.y - uy * 6 + 1;
+          lw.rings.push({ x: tailX, y: tailY, r: 3, maxR: 16, life: 0.68, maxLife: 0.68 });
           lw.splashes.push({
             x: tailX,
-            y: lw.y - 3,
-            vx: (lw.dir === 'right' ? -16 : 16) + (Math.random() - 0.5) * 8,
-            vy: -23 - Math.random() * 10,
+            y: tailY - 4,
+            vx: -ux * 16 + (Math.random() - 0.5) * 8,
+            vy: -23 - uy * 6 - Math.random() * 10,
             life: 0.40,
             maxLife: 0.40,
             color: '#ecffff',
@@ -973,24 +977,34 @@ export class CampScene {
       lw.vx += (desiredVx - lw.vx) * steer;
       lw.vy += (desiredVy - lw.vy) * steer;
 
-      // 转向自然过渡：速度接近折返点时更柔和，避免生硬瞬间掉头
+      // 转向自然过渡：根据真实 2D 速度向量平滑切换 6 个游泳朝向（左/右 + 左上/左下/右上/右下）
       const stepX = lw.vx * dt;
       const stepY = lw.vy * dt;
       lw.x += stepX;
       lw.y += stepY;
       keepClearOfSails(lw);
-      if (lw.vx > 4.2) lw.dir = 'right';
-      else if (lw.vx < -4.2) lw.dir = 'left';
+      if (lw.vx > 3.2) lw.facingX = 1;
+      else if (lw.vx < -3.2) lw.facingX = -1;
+      const curSpd = Math.hypot(lw.vx, lw.vy);
+      if (curSpd > 4.5) {
+        const deg = (Math.atan2(lw.vy, lw.vx) * 180) / Math.PI;
+        if (Math.abs(deg) <= 18) lw.dir = 'right';
+        else if (Math.abs(deg) >= 162) lw.dir = 'left';
+        else if (deg > 18 && deg < 162) lw.dir = lw.facingX >= 0 ? 'down-right' : 'down-left';
+        else lw.dir = lw.facingX >= 0 ? 'up-right' : 'up-left';
+      }
 
       const moved = Math.hypot(stepX, stepY);
       lw.wakeAccum += moved;
       if (lw.wakeAccum >= 6.5) {
         lw.wakeAccum = 0;
-        const dirSign = lw.dir === 'right' ? 1 : -1;
+        const vLen = Math.max(0.001, curSpd);
+        const ux = vLen > 1 ? lw.vx / vLen : (lw.facingX || 1);
+        const uy = vLen > 1 ? lw.vy / vLen : 0;
         lw.wakeTrail.push({
-          x: lw.x - dirSign * 9,
-          y: lw.y + 1,
-          dirSign,
+          x: lw.x - ux * 9,
+          y: lw.y - uy * 4 + 1,
+          dirSign: lw.facingX >= 0 ? 1 : -1,
           spread: 3.5,
           life: 0.86,
           maxLife: 0.86
@@ -1090,11 +1104,13 @@ export class CampScene {
     c.fillRect(x-10, y+2, 24, 2);
     c.fillRect(x-6, y+4, 12, 1);
 
-    // 游泳前方破水微光涟漪
+    // 游泳前方破水微光涟漪（沿实际斜向/横向速度向量领先于船头位置）
     if (lw.state === 'swim') {
-      const dirSign = lw.dir === 'right' ? 1 : -1;
-      const bowX = Math.round(lw.x + dirSign * 14);
-      const bowY = Math.round(lw.y + 1);
+      const vLen = Math.max(0.001, Math.hypot(lw.vx, lw.vy));
+      const ux = vLen > 1 ? lw.vx / vLen : (lw.facingX || 1);
+      const uy = vLen > 1 ? lw.vy / vLen : 0;
+      const bowX = Math.round(lw.x + ux * 14);
+      const bowY = Math.round(lw.y + uy * 5 + 1);
       c.fillStyle = 'rgba(232, 254, 255, 0.65)';
       c.fillRect(bowX - 1, bowY - 2, 3, 1);
       c.fillRect(bowX, bowY + 1, 3, 1);
@@ -1144,7 +1160,14 @@ export class CampScene {
     const wy = Math.round(lw.y);
     const bob = Math.round(Math.sin(lw.phase * 4.2));
 
-    // 12帧精灵表：0~7 连续8帧细腻划水与波浪摆尾，8 正面冒头，9 开心眨眼，10~11 潜游动态摆尾
+    // 12×3 精灵表：Row 0 横向左右，Row 1 右下/左下 3/4 前侧向，Row 2 右上/左上 3/4 后侧向
+    // 每行 Col 0~7 连续8帧细腻划水与波浪摆尾，Col 8 正面冒头，Col 9 开心眨眼，Col 10~11 潜游动态摆尾
+    const hasDiagRows = sheet.naturalHeight >= 192;
+    const isDownDiag = lw.dir === 'down-right' || lw.dir === 'down-left';
+    const isUpDiag = lw.dir === 'up-right' || lw.dir === 'up-left';
+    const facingLeft = lw.dir === 'left' || lw.dir === 'down-left' || lw.dir === 'up-left';
+
+    let row = 0;
     let col = 0;
     let flipX = 1;
     let sinkPx = 0;
@@ -1152,14 +1175,15 @@ export class CampScene {
 
     if (lw.state === 'submerged') {
       col = (Math.sin(lw.strokePhase) > 0.15) ? 11 : 10;
-      flipX = lw.dir === 'left' ? -1 : 1;
+      flipX = facingLeft ? -1 : 1;
       sinkPx = Math.round(Math.sin(lw.strokePhase) * 1.1);
     } else if (lw.state === 'swim') {
       const norm = (((lw.strokePhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      row = hasDiagRows ? (isDownDiag ? 1 : isUpDiag ? 2 : 0) : 0;
       col = Math.min(7, Math.floor(norm * 8));
-      flipX = lw.dir === 'left' ? -1 : 1;
+      flipX = facingLeft ? -1 : 1;
       sinkPx = Math.round(Math.sin(lw.strokePhase) * 1.1);
-      tiltRad = Math.sin(lw.strokePhase - 0.3) * 0.028 * flipX;
+      tiltRad = Math.sin(lw.strokePhase - 0.3) * 0.026 * flipX;
     } else if (lw.state === 'emerge') {
       col = 8;
       sinkPx = Math.round((1 - lw.rise) * 26);
@@ -1169,7 +1193,7 @@ export class CampScene {
       sinkPx = bob;
     } else if (lw.state === 'dive') {
       col = lw.rise > 0.38 ? 8 : 11;
-      flipX = col === 11 && lw.dir === 'left' ? -1 : 1;
+      flipX = col === 11 && facingLeft ? -1 : 1;
       sinkPx = col === 8 ? Math.round((1 - lw.rise) * 24) : Math.round((1 - lw.rise) * 10);
     }
 
@@ -1184,7 +1208,7 @@ export class CampScene {
     c.translate(wx, wy + sinkPx);
     if (tiltRad !== 0) c.rotate(tiltRad);
     if (flipX < 0) c.scale(-1, 1);
-    c.drawImage(sheet, col * 64, 0, 64, 64, -32, -51, 64, 64);
+    c.drawImage(sheet, col * 64, row * 64, 64, 64, -32, -51, 64, 64);
     c.restore();
     c.imageSmoothingEnabled = prevSmooth;
     c.restore();

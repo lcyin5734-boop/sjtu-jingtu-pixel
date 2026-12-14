@@ -43,7 +43,7 @@ if (typeof Image !== 'undefined') {
     if (!def.file) continue;
     const img = new Image();
     img.decoding = 'async';
-    img.src = `${new URL(def.file, IMAGE_BASE).href}?v=whale5`;
+    img.src = `${new URL(def.file, IMAGE_BASE).href}?v=swim6`;
     images.set(def.id, img);
   }
 }
