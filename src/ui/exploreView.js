@@ -1,6 +1,6 @@
 // 赛事目录 (#explore)、14区块完整赛事详情 (#contest/<id>)、往届赛题弹窗、评分口径浮层、赛事并排对比弹窗
 
-import { registrationReferences } from '../data/registrationReferences.js';
+import { registrationReferences } from '../data/registrationReferences.js?v=cover1216';
 import { CONTESTS_49, computeContestRadar, getShanghaiTodayStr } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES, RADAR_AXES, SCORE_RUBRICS } from '../data/courses.js';
 import { renderRadarSvg } from './charts.js';
@@ -381,7 +381,19 @@ function renderContestDetailHtml(c, state) {
         ${(registrationReferences[c.id] || []).map(ref => `
           <a class="px-btn px-btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;line-height:1.5;gap:8px;"
              href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">
-            <span class="pill" style="flex-shrink:0;">${escapeHtml(ref.platform)}</span>
+            ${ref.cover ? `
+              <img src="${escapeHtml(ref.cover)}" alt="" width="120" height="68"
+                   loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                   style="width:min(30%,120px);height:auto;aspect-ratio:16/9;object-fit:cover;border:2px solid #354739;border-radius:2px;">
+            ` : ''}
+            ${ref.platform === '哔哩哔哩' ? `
+              <svg role="img" aria-label="哔哩哔哩" width="24" height="24" viewBox="0 0 24 24"
+                   style="flex:none" fill="none" stroke="#e54b80" stroke-width="2.2" stroke-linecap="round">
+                <path d="M6 2l4 4m8-4-4 4"/>
+                <rect x="1.5" y="6" width="21" height="15" rx="4"/>
+                <path d="M8 12v3m8-3v3" stroke-width="2.8"/>
+              </svg>
+            ` : `<span class="pill" style="flex-shrink:0;">${escapeHtml(ref.platform)}</span>`}
             <span>${escapeHtml(ref.title)} ↗</span>
           </a>
         `).join('')}
@@ -421,6 +433,10 @@ function renderContestDetailHtml(c, state) {
 }
 
 function bindDetailEvents(container, c, state, actions) {
+  container.querySelectorAll('#contest-section-2 img').forEach(image => {
+    if (image.complete && !image.naturalWidth) image.remove();
+    else image.addEventListener('error', () => image.remove(), { once: true });
+  });
   container.querySelectorAll('[data-detail-jump]').forEach(button => {
     button.addEventListener('click', () => {
       const section = container.querySelector(`#contest-section-${button.dataset.detailJump}`);
