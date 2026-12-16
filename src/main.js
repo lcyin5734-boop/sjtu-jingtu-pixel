@@ -4,7 +4,7 @@ import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=breeze1';
-import { drawHudAvatar } from './ui/charts.js?v=20261212e';
+import { drawHudAvatar } from './ui/charts.js?v=honors1216c';
 import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=detail1216a';
 import {
   renderAnalysisView,
@@ -12,7 +12,7 @@ import {
   renderGradeRoutesView,
   renderLearningMatchView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=seal2';
+} from './ui/skillAndSjtuViews.js?v=honors1216c';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
