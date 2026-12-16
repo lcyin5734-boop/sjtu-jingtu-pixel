@@ -3,7 +3,7 @@
 import { CONTESTS_49, computeCourseMatches, computeCourseStats, getShanghaiTodayStr } from '../data/contests.js';
 import { COURSES_31, DIRECTIONS, DIRECTION_META, GRADE_ROUTES, GRADES, MATCH_EXPERIENCES, MATCH_GOALS } from '../data/courses.js';
 import { SJTU_AWARDS_34, SJTU_POLICY_LINKS, SJTU_VERIFIED_13 } from '../data/sjtuAwards.js';
-import { renderAwardsDonutSvg, renderCourseMindmapSvg } from './charts.js';
+import { renderAwardsDonutSvg, renderCourseMindmapSvg } from './charts.js?v=honors1216c';
 import { escapeHtml, getFilteredContests } from './exploreView.js';
 
 // ==================== 1. 课程技能库：Tab 1 多课程匹配 (#learningMatch) ====================
@@ -921,6 +921,26 @@ export function renderCalendarView(container, state, actions) {
   bindCommonCardEvents(container, state, actions, () => renderCalendarView(container, state, actions));
 }
 
+function classifyAwardCard(awardText) {
+  const raw = String(awardText || '').trim();
+  let tier = 'other';
+  let icon = '🎖';
+  if (/特等奖|冠军|金奖|多金/.test(raw)) {
+    tier = 'grand';
+    icon = '🏆';
+  } else if (/一等奖/.test(raw)) {
+    tier = 'first';
+    icon = '🥇';
+  } else if (/二等奖|银奖/.test(raw)) {
+    tier = 'second';
+    icon = '🥈';
+  }
+  const parenMatch = raw.match(/^(.+?)[（(]([^）)]+)[）)]$/);
+  const mainLabel = parenMatch ? parenMatch[1].trim() : raw;
+  const subLabel = parenMatch ? parenMatch[2].trim() : '';
+  return { tier, icon, mainLabel, subLabel };
+}
+
 // ==================== 5. 荣誉奖杯柜：Tab 1 交大参赛参考 (#sjtuGuide) ====================
 export function renderSjtuGuideView(container, state, actions) {
   const years = ['全部年份', 2026, 2025, 2024, 2023, 2021];
@@ -958,21 +978,26 @@ export function renderSjtuGuideView(container, state, actions) {
         <div style="background:#fbf9f2;border:1.5px solid #e6dec8;border-radius:10px;padding:12px;">
           ${renderAwardsDonutSvg(filteredAwards)}
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;">
-          ${filteredAwards.map(a => `
-            <div style="padding:10px 12px;border:1.5px solid #e9ecef;border-radius:8px;background:#fff;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
-                <span class="pill" style="background:#fff3bf;color:#ad5700;">${a.year} 年</span>
-                <strong style="font-size:12.5px;color:#a71930;">${escapeHtml(a.award)}</strong>
-              </div>
-              <div style="font-weight:800;font-size:13.5px;margin-bottom:3px;">${escapeHtml(a.contestName)}</div>
-              <div style="font-size:12px;color:#4a5568;margin-bottom:6px;">队伍：${escapeHtml(a.team)} · ${escapeHtml(a.note)}</div>
-              <div style="display:flex;gap:8px;">
-                <button type="button" class="px-btn px-btn-sm" data-open-detail="${a.contestId}">查看赛事目录 →</button>
-                <a class="px-btn px-btn-ghost px-btn-sm" href="${a.source}" target="_blank" rel="noopener noreferrer">公开来源 ↗</a>
-              </div>
-            </div>
-          `).join('')}
+        <div class="award-grid award-grid-scroll">
+          ${filteredAwards.map(a => {
+            const { tier, icon, mainLabel, subLabel } = classifyAwardCard(a.award);
+            return `
+              <article class="award-card award-card--${tier}">
+                <div class="award-card__top">
+                  <span class="award-year">${a.year} 年</span>
+                  <span class="award-medal">${icon} ${escapeHtml(mainLabel)}${subLabel ? ` <em>${escapeHtml(subLabel)}</em>` : ''}</span>
+                </div>
+                <h4 class="award-title">${escapeHtml(a.contestName)}</h4>
+                <p class="award-desc" title="队伍：${escapeHtml(a.team)} · ${escapeHtml(a.note)}">
+                  队伍：${escapeHtml(a.team)} · ${escapeHtml(a.note)}
+                </p>
+                <div class="award-actions">
+                  <button type="button" class="px-btn px-btn-sm" data-open-detail="${a.contestId}">查看赛事目录 →</button>
+                  <a class="px-btn px-btn-ghost px-btn-sm" href="${a.source}" target="_blank" rel="noopener noreferrer">公开来源 ↗</a>
+                </div>
+              </article>
+            `;
+          }).join('')}
         </div>
       </div>
     </div>
