@@ -1,5 +1,6 @@
 // 赛事目录 (#explore)、14区块完整赛事详情 (#contest/<id>)、往届赛题弹窗、评分口径浮层、赛事并排对比弹窗
 
+import { registrationReferences } from '../data/registrationReferences.js';
 import { CONTESTS_49, computeContestRadar, getShanghaiTodayStr } from '../data/contests.js';
 import { DIRECTIONS, DIRECTION_META, GRADES, RADAR_AXES, SCORE_RUBRICS } from '../data/courses.js';
 import { renderRadarSvg } from './charts.js';
@@ -375,6 +376,17 @@ function renderContestDetailHtml(c, state) {
         <strong>${escapeHtml(c.regWindow)}</strong>
         <a class="px-btn px-btn-sm px-btn-blue" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看官网报名通知 ↗</a>
       </div>
+      <h5 class="section-card-title" style="margin-top:16px;">其他平台参考</h5>
+      <div style="display:grid;gap:8px;">
+        ${(registrationReferences[c.id] || []).map(ref => `
+          <a class="px-btn px-btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;line-height:1.5;gap:8px;"
+             href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">
+            <span class="pill" style="flex-shrink:0;">${escapeHtml(ref.platform)}</span>
+            <span>${escapeHtml(ref.title)} ↗</span>
+          </a>
+        `).join('')}
+      </div>
+      <p style="margin:10px 0 0;font-size:12px;color:#4a5568;">往届经验仅供参考，报名时间和规则以当届官方通知为准。</p>
     </section>
 
     <!-- 9. 赛程时间轴（上海时间） -->
