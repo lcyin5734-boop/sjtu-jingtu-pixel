@@ -335,7 +335,7 @@ function renderContestDetailHtml(c, state) {
     </section>
     <nav class="contest-jumps" aria-label="赛事详情板块">
       ${['赛制介绍','备赛参考','报名窗口','关联课程'].map((label, i) =>
-        `<button type="button" class="px-btn" data-detail-jump="${i}">${label}</button>`).join('')}
+        `<button type="button" class="px-btn contest-jump-card jump-card-${i}" data-detail-jump="${i}">${label}</button>`).join('')}
     </nav>
     <!-- 2. 关键参赛信息四宫格 -->
     <h4 id="contest-section-0" tabindex="-1">赛制介绍</h4>
@@ -350,12 +350,12 @@ function renderContestDetailHtml(c, state) {
     <div id="contest-section-1" tabindex="-1" class="section-card">
       <div class="section-card-title">
         <span>备赛参考</span>
-        <span style="font-size:12px;color:#2b8a3e;">进度 ${doneCount} / 3 · 已保存于本机浏览器</span>
+        <span id="detailChecklistProgress" style="font-size:12.5px;color:#2b8a3e;">进度 ${doneCount} / 3 · 已保存于本机浏览器</span>
       </div>
       ${c.checklist.map((step, i) => `
         <label class="checklist-item ${checks[i] ? 'checked' : ''}">
           <input type="checkbox" data-check-idx="${i}" ${checks[i] ? 'checked' : ''} />
-          <span><strong>[${stageLabels[i]}]</strong> ${escapeHtml(step)}</span>
+          <span class="checklist-copy"><strong class="checklist-stage">[${stageLabels[i]}]</strong> <span class="checklist-desc">${escapeHtml(step)}</span></span>
         </label>
       `).join('')}
       <h4 class="section-card-title" style="margin-top:16px;">往届原题</h4>
@@ -445,20 +445,39 @@ function bindDetailEvents(container, c, state, actions) {
     });
   });
 
+  const rerenderPreservingScroll = () => {
+    const detailTop = container.querySelector('.px-detail-pane')?.scrollTop ?? 0;
+    const rollerTop = container.querySelector('#arcadeRoller')?.scrollTop ?? 0;
+    const modalTop = container.scrollTop;
+    renderExploreView(container, state, actions);
+    const nextDetail = container.querySelector('.px-detail-pane');
+    const nextRoller = container.querySelector('#arcadeRoller');
+    if (nextDetail) nextDetail.scrollTop = detailTop;
+    if (nextRoller) nextRoller.scrollTop = rollerTop;
+    container.scrollTop = modalTop;
+  };
+
   container.querySelector('#detailSaveBtn')?.addEventListener('click', () => {
     actions.toggleSave(c.id);
-    renderExploreView(container, state, actions);
+    rerenderPreservingScroll();
   });
 
   container.querySelector('#detailCompareBtn')?.addEventListener('click', () => {
     actions.toggleCompare(c.id);
-    renderExploreView(container, state, actions);
+    rerenderPreservingScroll();
   });
 
+  // 勾选备赛练习清单时原地更新状态与进度，不重绘整个弹窗、避免页面跳转回顶部
   container.querySelectorAll('[data-check-idx]').forEach(cb => {
     cb.addEventListener('change', () => {
-      actions.toggleChecklist(c.id, Number(cb.dataset.checkIdx), cb.checked);
-      renderExploreView(container, state, actions);
+      const idx = Number(cb.dataset.checkIdx);
+      actions.toggleChecklist(c.id, idx, cb.checked);
+      const itemEl = cb.closest('.checklist-item');
+      if (itemEl) itemEl.classList.toggle('checked', cb.checked);
+      const checksNow = state.checklists[c.id] || [false, false, false];
+      const doneNow = checksNow.filter(Boolean).length;
+      const progEl = container.querySelector('#detailChecklistProgress');
+      if (progEl) progEl.textContent = `进度 ${doneNow} / 3 · 已保存于本机浏览器`;
     });
   });
 
