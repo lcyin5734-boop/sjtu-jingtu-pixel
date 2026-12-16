@@ -4056,9 +4056,97 @@ html, body {
   }
 }
 
-.contest-summary { margin: 0; line-height: 1.65; }
+.contest-summary { margin: 0; font-size: 14.5px; line-height: 1.65; }
 .contest-jumps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 22px; }
-.contest-jumps .px-btn { min-height: 48px; white-space: normal; }
+.contest-jumps .px-btn { min-height: 50px; white-space: normal; font-size: 14.5px; font-weight: 800; }
+.contest-jumps .jump-card-0 {
+  background: #e3f2fd;
+  border-color: #255a8a;
+  color: #123456;
+  box-shadow: 2px 2px 0 #255a8a, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.contest-jumps .jump-card-0:hover:not(:disabled) {
+  background: #cde7fc;
+  box-shadow: 3px 3px 0 #255a8a, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+.contest-jumps .jump-card-1 {
+  background: #e4f6e7;
+  border-color: #2c6b3d;
+  color: #164023;
+  box-shadow: 2px 2px 0 #2c6b3d, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.contest-jumps .jump-card-1:hover:not(:disabled) {
+  background: #ceeed4;
+  box-shadow: 3px 3px 0 #2c6b3d, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+.contest-jumps .jump-card-2 {
+  background: #fff0d4;
+  border-color: #9a5b13;
+  color: #542d05;
+  box-shadow: 2px 2px 0 #9a5b13, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.contest-jumps .jump-card-2:hover:not(:disabled) {
+  background: #ffe2ae;
+  box-shadow: 3px 3px 0 #9a5b13, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+.contest-jumps .jump-card-3 {
+  background: #f2e8ff;
+  border-color: #6b3fa0;
+  color: #3a1d63;
+  box-shadow: 2px 2px 0 #6b3fa0, inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.contest-jumps .jump-card-3:hover:not(:disabled) {
+  background: #e5d4ff;
+  box-shadow: 3px 3px 0 #6b3fa0, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* 赛事详情同类卡片字体放大 & 备赛练习三卡片小字蓝色样式 */
+.info-quad-card .q-label {
+  font-size: 12.5px;
+  margin-bottom: 4px;
+}
+.info-quad-card .q-val {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.checklist-item {
+  gap: 9px;
+  padding: 8px 10px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.checklist-item input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  flex: 0 0 auto;
+  cursor: pointer;
+  accent-color: #1b56b8;
+}
+.checklist-item .checklist-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.checklist-item .checklist-stage {
+  color: #1e2430;
+  font-size: 13.5px;
+  font-weight: 900;
+}
+.checklist-item .checklist-desc {
+  color: #1b56b8;
+  font-size: 12px;
+  font-weight: 500;
+}
+.checklist-item.checked {
+  color: #174c9e;
+}
+.checklist-item.checked .checklist-stage {
+  color: #23592a;
+}
+.checklist-item.checked .checklist-desc {
+  color: #174c9e;
+}
 @media (max-width: 560px) {
   .contest-jumps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -4267,7 +4355,7 @@ html, body {
   border: 1.5px solid #c9c0a3;
   border-radius: 2px;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.45;
   color: #223026;
   transition: background 0.1s ease, border-color 0.1s ease;
@@ -4325,8 +4413,8 @@ html, body {
 }
 
 .prep-task-compact {
-  padding: 5px 7px;
-  font-size: 11.5px;
+  padding: 6px 8px;
+  font-size: 12.5px;
   gap: 6px;
 }
 
