@@ -14,13 +14,13 @@ export function renderBoard(container) {
   const input = form.querySelector('textarea');
   const button = form.querySelector('button');
   const status = form.querySelector('[role=status]');
-  const endpoint = 'https://jingtu-board.t5472k6b62.workers.dev/feedback';
+  const endpoint = 'https://1304898346-6frwe2fwj8.ap-shanghai.tencentscf.com/feedback';
   async function connect() {
     input.disabled = true;
     status.textContent = '正在连接反馈服务…';
     try {
       const response = await fetch(endpoint + '/ready', {
-        credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(8000)
+        credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(16000)
       });
       if (!response.ok || !(await response.json()).ready) throw Error();
       input.disabled = false;

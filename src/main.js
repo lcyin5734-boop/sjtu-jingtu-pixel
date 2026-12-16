@@ -1,4 +1,4 @@
-import { renderBoard } from './ui/board.js?v=feedback1';
+import { renderBoard } from './ui/board.js?v=feedback2';
 import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
