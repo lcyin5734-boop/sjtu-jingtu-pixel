@@ -1,10 +1,10 @@
 // 个人中心（我的收藏 + 34列CSV导出 / 我的筛选 / 备赛打卡进度与设置）、营地小地图快捷导航
 
-import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js';
+import { CONTESTS_49, buildSavedContestsCSV } from '../data/contests.js?v=sched1216g';
 import { DIRECTIONS, DIRECTION_META, GRADES } from '../data/courses.js';
 import { HERO_SKINS, PET_SKINS } from '../engine/pixelArt.js?v=20261212e';
 import { drawCampDuoPreview, drawHeroPreview, drawHudAvatar, drawPetPreview } from './charts.js?v=20261212e';
-import { escapeHtml } from './exploreView.js';
+import { escapeHtml } from './exploreView.js?v=sched1216g';
 
 const PREP_STAGE_LABELS = ['起步', '练习', '自验'];
 
@@ -14,10 +14,15 @@ function getContestChecks(state, contestId) {
 }
 
 function getPrepProgressSnapshot(state) {
-  const trackedIds = new Set(state.savedIds);
-  for (const [cid, arr] of Object.entries(state.checklists || {})) {
-    if (Array.isArray(arr)) trackedIds.add(cid);
+  const dismissed = state.prepDismissed || new Set();
+  const trackedIds = new Set();
+  for (const cid of state.savedIds) {
+    if (!dismissed.has(cid)) trackedIds.add(cid);
   }
+  for (const [cid, arr] of Object.entries(state.checklists || {})) {
+    if (Array.isArray(arr) && !dismissed.has(cid)) trackedIds.add(cid);
+  }
+  const dismissedSavedCount = [...state.savedIds].filter(cid => dismissed.has(cid)).length;
   const entries = [];
   let totalDone = 0;
   let totalTasks = 0;
@@ -49,6 +54,7 @@ function getPrepProgressSnapshot(state) {
 
   return {
     entries,
+    dismissedSavedCount,
     totalDone,
     totalTasks,
     totalPending: totalTasks - totalDone,
@@ -56,7 +62,7 @@ function getPrepProgressSnapshot(state) {
   };
 }
 
-function renderPrepProgressSectionHtml(prep, filterMode = 'all', { title, showShortcuts = false } = {}) {
+function renderPrepProgressSectionHtml(prep, filterMode = 'all', { title, showShortcuts = false, showList = true } = {}) {
   const mode = filterMode === 'done' || filterMode === 'pending' ? filterMode : 'all';
   const filteredEntries = prep.entries
     .map(entry => ({
@@ -83,68 +89,85 @@ function renderPrepProgressSectionHtml(prep, filterMode = 'all', { title, showSh
         <span class="prep-bar-pct">${prep.pct}%</span>
       </div>
 
-      <div class="prep-toolbar">
-        <div class="prep-filter-pills" role="group" aria-label="按任务完成状态筛选">
-          <button type="button" class="pill pill-btn ${mode === 'all' ? 'active' : ''}" data-prep-filter="all">全部任务 (${prep.totalTasks})</button>
-          <button type="button" class="pill pill-btn ${mode === 'pending' ? 'active' : ''}" data-prep-filter="pending">未完成 (${prep.totalPending})</button>
-          <button type="button" class="pill pill-btn ${mode === 'done' ? 'active' : ''}" data-prep-filter="done">已完成 (${prep.totalDone})</button>
+      ${showList ? `
+        <div class="prep-toolbar">
+          <div class="prep-filter-pills" role="group" aria-label="按任务完成状态筛选">
+            <button type="button" class="pill pill-btn ${mode === 'all' ? 'active' : ''}" data-prep-filter="all">全部任务 (${prep.totalTasks})</button>
+            <button type="button" class="pill pill-btn ${mode === 'pending' ? 'active' : ''}" data-prep-filter="pending">未完成 (${prep.totalPending})</button>
+            <button type="button" class="pill pill-btn ${mode === 'done' ? 'active' : ''}" data-prep-filter="done">已完成 (${prep.totalDone})</button>
+          </div>
+          <div class="prep-shortcuts">
+            ${prep.dismissedSavedCount > 0 ? `
+              <button type="button" class="px-btn px-btn-amber px-btn-sm" data-restore-prep>↺ 恢复已取消打卡 (${prep.dismissedSavedCount})</button>
+            ` : ''}
+            ${showShortcuts ? `
+              <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="saved">★ 同步看收藏</button>
+              <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="progress">✓ 备赛进度页</button>
+            ` : ''}
+          </div>
         </div>
-        ${showShortcuts ? `
+
+        ${prep.entries.length === 0 ? `
+          <div class="prep-empty-box">
+            <p style="margin:0 0 10px;">暂无跟踪中的备赛任务。收藏任意赛事或前往赛事详情勾选「起步 / 练习 / 自验」后，这里会自动同步展示。</p>
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+              ${prep.dismissedSavedCount > 0 ? `<button type="button" class="px-btn px-btn-amber px-btn-sm" data-restore-prep>↺ 恢复已取消打卡 (${prep.dismissedSavedCount})</button>` : ''}
+              <button type="button" class="px-btn px-btn-blue px-btn-sm" data-go-explore-prep>前往竞赛主副本探索 →</button>
+            </div>
+          </div>
+        ` : filteredEntries.length === 0 ? `
+          <div class="prep-empty-box">
+            <p style="margin:0;">${mode === 'done' ? '当前还没有已完成的任务，勾选下方或任意赛事的备赛步骤即可开始打卡。' : '太棒了！所有跟踪赛事的备赛任务都已全部完成 🎉'}</p>
+          </div>
+        ` : `
+          <div class="prep-contest-list">
+            ${filteredEntries.map(({ contest, isSaved, visibleTasks, done, total, pending }) => {
+              const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+              const statusClass = done === total ? 'is-complete' : done > 0 ? 'is-active' : 'is-idle';
+              return `
+                <div class="prep-contest-card ${statusClass}">
+                  <div class="prep-contest-head">
+                    <div class="prep-contest-title-wrap">
+                      <button type="button" class="prep-contest-name-btn" data-open-detail="${contest.id}">
+                        ${escapeHtml(contest.name)} →
+                      </button>
+                      <span class="pill">${escapeHtml(contest.dir)}</span>
+                      ${isSaved ? '<span class="pill prep-saved-chip">★ 已收藏</span>' : ''}
+                    </div>
+                    <div class="prep-contest-meta">
+                      <span class="prep-contest-ratio ${statusClass}">
+                        ${done === total ? `全部完成 ${done} / ${total} ✓` : `已完成 ${done} · 未完成 ${pending}`}
+                      </span>
+                      <button type="button" class="px-btn px-btn-sm" data-open-detail="${contest.id}">查看详情</button>
+                      <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-cancel-prep="${contest.id}" title="取消该赛事的备赛打卡卡片并清空已打卡步骤">取消打卡</button>
+                    </div>
+                  </div>
+                  <div class="prep-mini-track" aria-hidden="true">
+                    <div class="prep-mini-fill" style="width:${pct}%"></div>
+                  </div>
+                  <div class="prep-task-list">
+                    ${visibleTasks.map(t => `
+                      <label class="prep-task-item ${t.done ? 'is-done' : 'is-pending'}">
+                        <input type="checkbox" data-prep-contest="${contest.id}" data-prep-idx="${t.idx}" ${t.done ? 'checked' : ''} />
+                        <span class="prep-task-badge ${t.done ? 'done' : 'pending'}">${t.done ? '已完成' : '未完成'}</span>
+                        <span class="prep-task-text"><strong>[${t.stage}]</strong> ${escapeHtml(t.text)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      ` : showShortcuts ? `
+        <div class="prep-toolbar" style="margin-bottom:0;">
+          <span style="font-size:12.5px;color:#5b6d5b;font-weight:700;">当前跟踪 ${prep.entries.length} 项赛事的备赛清单，可在「我的打卡进度」或「我的收藏」中逐项勾选或取消打卡。</span>
           <div class="prep-shortcuts">
             <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="saved">★ 同步看收藏</button>
-            <button type="button" class="px-btn px-btn-ghost px-btn-sm" data-switch-profile-tab="progress">✓ 备赛进度页</button>
+            <button type="button" class="px-btn px-btn-blue px-btn-sm" data-switch-profile-tab="progress">✓ 管理打卡进度 →</button>
           </div>
-        ` : ''}
-      </div>
-
-      ${prep.entries.length === 0 ? `
-        <div class="prep-empty-box">
-          <p style="margin:0 0 10px;">暂无跟踪中的备赛任务。收藏任意赛事或前往赛事详情勾选「起步 / 练习 / 自验」后，这里会自动同步展示。</p>
-          <button type="button" class="px-btn px-btn-blue px-btn-sm" data-go-explore-prep>前往竞赛主副本探索 →</button>
         </div>
-      ` : filteredEntries.length === 0 ? `
-        <div class="prep-empty-box">
-          <p style="margin:0;">${mode === 'done' ? '当前还没有已完成的任务，勾选下方或任意赛事的备赛步骤即可开始打卡。' : '太棒了！所有跟踪赛事的备赛任务都已全部完成 🎉'}</p>
-        </div>
-      ` : `
-        <div class="prep-contest-list">
-          ${filteredEntries.map(({ contest, isSaved, visibleTasks, done, total, pending }) => {
-            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-            const statusClass = done === total ? 'is-complete' : done > 0 ? 'is-active' : 'is-idle';
-            return `
-              <div class="prep-contest-card ${statusClass}">
-                <div class="prep-contest-head">
-                  <div class="prep-contest-title-wrap">
-                    <button type="button" class="prep-contest-name-btn" data-open-detail="${contest.id}">
-                      ${escapeHtml(contest.name)} →
-                    </button>
-                    <span class="pill">${escapeHtml(contest.dir)}</span>
-                    ${isSaved ? '<span class="pill prep-saved-chip">★ 已收藏</span>' : ''}
-                  </div>
-                  <div class="prep-contest-meta">
-                    <span class="prep-contest-ratio ${statusClass}">
-                      ${done === total ? `全部完成 ${done} / ${total} ✓` : `已完成 ${done} · 未完成 ${pending}`}
-                    </span>
-                    <button type="button" class="px-btn px-btn-sm" data-open-detail="${contest.id}">查看详情</button>
-                  </div>
-                </div>
-                <div class="prep-mini-track" aria-hidden="true">
-                  <div class="prep-mini-fill" style="width:${pct}%"></div>
-                </div>
-                <div class="prep-task-list">
-                  ${visibleTasks.map(t => `
-                    <label class="prep-task-item ${t.done ? 'is-done' : 'is-pending'}">
-                      <input type="checkbox" data-prep-contest="${contest.id}" data-prep-idx="${t.idx}" ${t.done ? 'checked' : ''} />
-                      <span class="prep-task-badge ${t.done ? 'done' : 'pending'}">${t.done ? '已完成' : '未完成'}</span>
-                      <span class="prep-task-text"><strong>[${t.stage}]</strong> ${escapeHtml(t.text)}</span>
-                    </label>
-                  `).join('')}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `}
+      ` : ''}
     </div>
   `;
 }
@@ -154,6 +177,24 @@ function bindPrepProgressEvents(container, state, actions, rerender) {
     cb.addEventListener('change', () => {
       const prevScroll = container.scrollTop;
       actions.toggleChecklist(cb.dataset.prepContest, Number(cb.dataset.prepIdx), cb.checked);
+      rerender();
+      container.scrollTop = prevScroll;
+    });
+  });
+
+  container.querySelectorAll('[data-cancel-prep]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prevScroll = container.scrollTop;
+      actions.cancelPrepCard?.(btn.dataset.cancelPrep);
+      rerender();
+      container.scrollTop = prevScroll;
+    });
+  });
+
+  container.querySelectorAll('[data-restore-prep]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prevScroll = container.scrollTop;
+      actions.restoreDismissedPrep?.();
       rerender();
       container.scrollTop = prevScroll;
     });
@@ -222,7 +263,8 @@ export function renderCustomizeView(container, state, actions) {
 
     ${renderPrepProgressSectionHtml(prep, state.prepFilter || 'all', {
       title: '📋 我的备赛进度（与「我的收藏」「打卡进度」实时同步）',
-      showShortcuts: true
+      showShortcuts: true,
+      showList: false
     })}
 
     <div class="section-card">
@@ -293,6 +335,23 @@ export function renderCustomizeView(container, state, actions) {
             </button>
           `;
         }).join('')}
+      </div>
+    </div>
+
+    <div id="campPrefsSection" class="section-card">
+      <div class="section-card-title"><span>⚙ 营地交互与体验偏好</span></div>
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f8f9fa;border-radius:8px;cursor:pointer;">
+          <span><strong>🔊 8-bit 像素复古音效</strong>（跳跃、顶金币、脚步、互动提示音）</span>
+          <input id="prefSfx" type="checkbox" ${state.prefs.sfxEnabled ? 'checked' : ''} />
+        </label>
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f8f9fa;border-radius:8px;cursor:pointer;">
+          <span><strong>⏭ 下次访问自动跳过超级玛丽加载页</strong></span>
+          <input id="prefSkipLoader" type="checkbox" ${state.prefs.skipLoader ? 'checked' : ''} />
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
+          <button id="replayMarioBtn" class="px-btn px-btn-amber px-btn-sm" type="button">🍄 重新观看超级玛丽加载动画</button>
+        </div>
       </div>
     </div>
   `;
@@ -407,8 +466,17 @@ export function renderCustomizeView(container, state, actions) {
     }
   });
 
-  // 事件绑定：个人主页备赛进度勾选与筛选同步
+  // 事件绑定：个人主页备赛进度快捷跳转 & 营地交互偏好
   bindPrepProgressEvents(container, state, actions, () => renderCustomizeView(container, state, actions));
+  container.querySelector('#prefSfx')?.addEventListener('change', e => {
+    actions.setPref('sfxEnabled', e.target.checked);
+  });
+  container.querySelector('#prefSkipLoader')?.addEventListener('change', e => {
+    actions.setPref('skipLoader', e.target.checked);
+  });
+  container.querySelector('#replayMarioBtn')?.addEventListener('click', () => {
+    actions.replayLoader();
+  });
   container.querySelectorAll('[data-open-detail]').forEach(btn => {
     btn.addEventListener('click', () => actions.openContestDetail(btn.dataset.openDetail));
   });
@@ -673,40 +741,11 @@ export function renderProgressAndSettingsView(container, state, actions) {
   container.innerHTML = `
     ${renderPrepProgressSectionHtml(prep, state.prepFilter || 'all', {
       title: '✅ 我的备赛练习清单进度（与「个人主页」「我的收藏」实时同步）',
-      showShortcuts: false
+      showShortcuts: false,
+      showList: true
     })}
-
-    <div class="section-card">
-      <div class="section-card-title"><span>⚙ 营地交互与体验偏好</span></div>
-      <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
-        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f8f9fa;border-radius:8px;cursor:pointer;">
-          <span><strong>🔊 8-bit 像素复古音效</strong>（跳跃、顶金币、脚步、互动提示音）</span>
-          <input id="prefSfx" type="checkbox" ${state.prefs.sfxEnabled ? 'checked' : ''} />
-        </label>
-        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#f8f9fa;border-radius:8px;cursor:pointer;">
-          <span><strong>⏭ 下次访问自动跳过超级玛丽加载页</strong></span>
-          <input id="prefSkipLoader" type="checkbox" ${state.prefs.skipLoader ? 'checked' : ''} />
-        </label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
-          <button id="openCustomizeBtn" class="px-btn px-btn-blue px-btn-sm" type="button">🎨 更换头像 / 主角与宠物形象</button>
-          <button id="replayMarioBtn" class="px-btn px-btn-amber px-btn-sm" type="button">🍄 重新观看超级玛丽加载动画</button>
-        </div>
-      </div>
-    </div>
   `;
 
-  container.querySelector('#prefSfx')?.addEventListener('change', e => {
-    actions.setPref('sfxEnabled', e.target.checked);
-  });
-  container.querySelector('#prefSkipLoader')?.addEventListener('change', e => {
-    actions.setPref('skipLoader', e.target.checked);
-  });
-  container.querySelector('#openCustomizeBtn')?.addEventListener('click', () => {
-    actions.openCustomizeTab();
-  });
-  container.querySelector('#replayMarioBtn')?.addEventListener('click', () => {
-    actions.replayLoader();
-  });
   container.querySelectorAll('[data-open-detail]').forEach(btn => {
     btn.addEventListener('click', () => actions.openContestDetail(btn.dataset.openDetail));
   });

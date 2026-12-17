@@ -1,7 +1,7 @@
 // 赛事目录 (#explore)、14区块完整赛事详情 (#contest/<id>)、往届赛题弹窗、评分口径浮层、赛事并排对比弹窗
 
 import { registrationReferences } from '../data/registrationReferences.js?v=cover1216';
-import { CONTESTS_49, computeContestRadar, getShanghaiTodayStr } from '../data/contests.js';
+import { CONTESTS_49, computeContestRadar, getShanghaiTodayStr } from '../data/contests.js?v=sched1216g';
 import { DIRECTIONS, DIRECTION_META, GRADES, RADAR_AXES, SCORE_RUBRICS } from '../data/courses.js';
 import { renderRadarSvg } from './charts.js';
 
@@ -108,7 +108,13 @@ export function renderExploreView(container, state, actions) {
           ` : filtered.map((c, idx) => {
             const isSel = c.id === state.selectedContestId;
             const isSaved = state.savedIds.has(c.id);
-            const shortDeadline = c.regEnd ? c.regEnd.slice(5).replace('-', '.') : '见官网';
+            const shortDeadline = /^\d{4}-\d{2}-\d{2}$/.test(c.regEnd || '')
+              ? c.regEnd.slice(5).replace('-', '.')
+              : (c.scheduleStatus === '2026 年不举办'
+                  ? '2026不举办'
+                  : (c.scheduleStatus?.includes('滚动')
+                      ? '滚动开放'
+                      : (c.scheduleStatus === '未查到官方 2026 通知' ? '待官方公布' : '见官网')));
 
             if (isSel) {
               return `
@@ -159,7 +165,7 @@ export function renderExploreView(container, state, actions) {
                 </div>
                 <div class="dir-item-right">
                   ${isSaved ? '<span class="dir-saved-star" title="已收藏">★</span>' : ''}
-                  ${isPrevNeighbor ? `<span class="dir-status-box">${escapeHtml(c.regEdition.slice(0, 4))}</span>` : '<span class="dir-chevron">›</span>'}
+                  ${isPrevNeighbor ? `<span class="dir-status-box">${escapeHtml(c.regEdition.match(/\d{4}/)?.[0] || c.regEdition.slice(0, 4))}</span>` : '<span class="dir-chevron">›</span>'}
                 </div>
               </div>
             `;
@@ -267,10 +273,24 @@ export function renderExploreView(container, state, actions) {
   }
 }
 
-function visibleMilestones(matchDates, today = getShanghaiTodayStr()) {
-  const sorted = [...matchDates].sort((a, b) => a.date.localeCompare(b.date));
-  const next = sorted.findIndex(event => event.date >= today);
-  return next === -1 ? sorted.slice(-1) : sorted.slice(Math.max(0, next - 1));
+function visibleMilestones(matchDates) {
+  return [...(matchDates || [])].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function formatMilestoneDate(m) {
+  if (m.dateLabel) return m.dateLabel;
+  if (!m.endDate || m.endDate === m.date) return m.date;
+  return m.endDate.slice(0, 4) === m.date.slice(0, 4)
+    ? `${m.date} ~ ${m.endDate.slice(5)}`
+    : `${m.date} ~ ${m.endDate}`;
+}
+
+function scheduleStatusBadgeStyle(status) {
+  if (status === '官方已公布') return 'background:#ebfbee;color:#2b8a3e;';
+  if (status?.includes('滚动')) return 'background:#e7f5ff;color:#1864ab;';
+  if (status === '部分公布') return 'background:#fff3bf;color:#9c6500;';
+  if (status === '2026 年不举办' || status === '未查到官方 2026 通知') return 'background:#ffe3e3;color:#c92a2a;';
+  return 'background:#f1f3f5;color:#495057;';
 }
 
 function renderContestDetailHtml(c, state) {
@@ -334,7 +354,7 @@ function renderContestDetailHtml(c, state) {
       <p class="contest-summary">${escapeHtml(c.brief)}</p>
     </section>
     <nav class="contest-jumps" aria-label="赛事详情板块">
-      ${['赛制介绍','备赛参考','报名窗口','关联课程'].map((label, i) =>
+      ${['赛制介绍','备赛参考','赛程时间轴','关联课程'].map((label, i) =>
         `<button type="button" class="px-btn contest-jump-card jump-card-${i}" data-detail-jump="${i}">${label}</button>`).join('')}
     </nav>
     <!-- 2. 关键参赛信息四宫格 -->
@@ -346,7 +366,7 @@ function renderContestDetailHtml(c, state) {
       <div class="info-quad-card"><div class="q-label">参赛资格</div><div class="q-val">${escapeHtml(c.eligibility)}</div></div>
     </div>
 
-    <!-- 5. 交互式备赛练习清单（本机持久化） -->
+    <!-- 5. 交互式备赛练习清单 + 往届原题 + 相关视频参考（本机持久化） -->
     <div id="contest-section-1" tabindex="-1" class="section-card">
       <div class="section-card-title">
         <span>备赛参考</span>
@@ -367,55 +387,70 @@ function renderContestDetailHtml(c, state) {
           href="https://icpc.global/worldfinals/problems/2023-ICPC-World-Finals/icpc2023.pdf#page=19">J · Bridging the Gap ↗</a>
       ` : `<p>暂无已核实出处的原题。</p>
         <a class="px-btn px-btn-sm" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看赛事官网 ↗</a>`}
-
+      ${(registrationReferences[c.id] || []).length > 0 ? `
+        <h5 class="section-card-title" style="margin-top:16px;">相关视频与平台参考</h5>
+        <div style="display:grid;gap:8px;">
+          ${(registrationReferences[c.id] || []).map(ref => `
+            <a class="px-btn px-btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;line-height:1.5;gap:8px;"
+               href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">
+              ${ref.cover ? `
+                <img src="${escapeHtml(ref.cover)}" alt="" width="120" height="68"
+                     loading="lazy" decoding="async" referrerpolicy="no-referrer"
+                     style="width:min(30%,120px);height:auto;aspect-ratio:16/9;object-fit:cover;border:2px solid #354739;border-radius:2px;">
+              ` : ''}
+              ${ref.platform === '哔哩哔哩' ? `
+                <svg role="img" aria-label="哔哩哔哩" width="24" height="24" viewBox="0 0 24 24"
+                     style="flex:none" fill="none" stroke="#e54b80" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M6 2l4 4m8-4-4 4"/>
+                  <rect x="1.5" y="6" width="21" height="15" rx="4"/>
+                  <path d="M8 12v3m8-3v3" stroke-width="2.8"/>
+                </svg>
+              ` : `<span class="pill" style="flex-shrink:0;">${escapeHtml(ref.platform)}</span>`}
+              <span>${escapeHtml(ref.title)} ↗</span>
+            </a>
+          `).join('')}
+        </div>
+        <p style="margin:10px 0 0;font-size:12px;color:#4a5568;">往届视频与经验仅供参考，报名时间和规则以当届官方通知为准。</p>
+      ` : ''}
     </div>
 
+    <!-- 9. 赛程时间轴（上海时间，整合报名窗口与官方报名入口） -->
     <section id="contest-section-2" tabindex="-1" class="section-card">
-      <h4 class="section-card-title">报名窗口 · ${escapeHtml(c.regEdition)}</h4>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <strong>${escapeHtml(c.regWindow)}</strong>
+      <div class="section-card-title">
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>🗓 赛程时间轴（上海时间基准）</span>
+          ${c.scheduleStatus ? `<span class="pill" style="${scheduleStatusBadgeStyle(c.scheduleStatus)}">${escapeHtml(c.scheduleStatus)}</span>` : ''}
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:10px;font-size:12px;">
+          <span style="color:#6c757d;">核查至 ${escapeHtml(c.webVerifyDate || '2026-12-16')}</span>
+          <a href="${c.website}" target="_blank" rel="noopener noreferrer" style="color:#1b56b8;">日程来源 ↗</a>
+        </span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px;background:#f5f1e0;border:1.5px solid #d7cfb5;border-radius:2px;">
+        <span style="font-size:13px;"><strong>报名窗口（${escapeHtml(c.regEdition)}）：</strong>${escapeHtml(c.regWindow)}</span>
         <a class="px-btn px-btn-sm px-btn-blue" href="${escapeHtml(c.website)}" target="_blank" rel="noopener noreferrer">查看官网报名通知 ↗</a>
       </div>
-      <h5 class="section-card-title" style="margin-top:16px;">其他平台参考</h5>
-      <div style="display:grid;gap:8px;">
-        ${(registrationReferences[c.id] || []).map(ref => `
-          <a class="px-btn px-btn-sm" style="justify-content:flex-start;text-align:left;white-space:normal;line-height:1.5;gap:8px;"
-             href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">
-            ${ref.cover ? `
-              <img src="${escapeHtml(ref.cover)}" alt="" width="120" height="68"
-                   loading="lazy" decoding="async" referrerpolicy="no-referrer"
-                   style="width:min(30%,120px);height:auto;aspect-ratio:16/9;object-fit:cover;border:2px solid #354739;border-radius:2px;">
-            ` : ''}
-            ${ref.platform === '哔哩哔哩' ? `
-              <svg role="img" aria-label="哔哩哔哩" width="24" height="24" viewBox="0 0 24 24"
-                   style="flex:none" fill="none" stroke="#e54b80" stroke-width="2.2" stroke-linecap="round">
-                <path d="M6 2l4 4m8-4-4 4"/>
-                <rect x="1.5" y="6" width="21" height="15" rx="4"/>
-                <path d="M8 12v3m8-3v3" stroke-width="2.8"/>
-              </svg>
-            ` : `<span class="pill" style="flex-shrink:0;">${escapeHtml(ref.platform)}</span>`}
-            <span>${escapeHtml(ref.title)} ↗</span>
-          </a>
-        `).join('')}
-      </div>
-      <p style="margin:10px 0 0;font-size:12px;color:#4a5568;">往届经验仅供参考，报名时间和规则以当届官方通知为准。</p>
-    </section>
-
-    <!-- 9. 赛程时间轴（上海时间） -->
-    <div class="section-card">
-      <div class="section-card-title">
-        <span>🗓 赛程时间轴（上海时间基准）</span>
-        <a href="${c.website}" target="_blank" rel="noopener noreferrer" style="font-size:12px;color:#1b56b8;">日程来源 ↗</a>
-      </div>
       <div style="display:flex;flex-direction:column;gap:7px;">
-        ${visibleMilestones(c.matchDates).map(m => `
-          <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
-            <span class="pill" style="background:${m.kind === 'final' ? '#ffe3e3' : '#e7f5ff'};color:${m.kind === 'final' ? '#c92a2a' : '#1864ab'};">${m.date}</span>
-            <span>${escapeHtml(m.stage)}</span>
-          </div>
-        `).join('')}
+        ${(() => {
+          const today = getShanghaiTodayStr();
+          const items = visibleMilestones(c.matchDates);
+          if (items.length === 0) {
+            return `<div style="padding:10px 12px;background:#fff8eb;border:1.5px dashed #d7cfb5;border-radius:2px;font-size:12.5px;color:#5c4d2e;">当前状态：<strong>${escapeHtml(c.scheduleStatus || '待公布')}</strong> · 暂无官方已公布的 2026 精确比赛日，不填报推测日期。</div>`;
+          }
+          return items.map(m => {
+            const isUpcoming = (m.endDate || m.date) >= today;
+            return `
+              <div style="display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.45;">
+                <span class="pill" style="flex-shrink:0;background:${m.kind === 'final' ? '#ffe3e3' : '#e7f5ff'};color:${m.kind === 'final' ? '#c92a2a' : '#1864ab'};">${escapeHtml(formatMilestoneDate(m))}</span>
+                <span style="flex:1;">${escapeHtml(m.stage)}</span>
+                ${isUpcoming ? '<span class="pill" style="flex-shrink:0;background:#d3f9d8;color:#2b8a3e;font-size:11px;">近期</span>' : ''}
+              </div>
+            `;
+          }).join('');
+        })()}
       </div>
-    </div>
+      ${c.scheduleNote ? `<p style="margin:10px 0 0;padding-top:8px;border-top:1px dashed #d7cfb5;font-size:12px;color:#4a5568;line-height:1.55;">📌 赛程备注：${escapeHtml(c.scheduleNote)}</p>` : ''}
+    </section>
 
     <div id="contest-section-3" tabindex="-1" class="section-card">
       <div class="section-card-title">
@@ -433,7 +468,7 @@ function renderContestDetailHtml(c, state) {
 }
 
 function bindDetailEvents(container, c, state, actions) {
-  container.querySelectorAll('#contest-section-2 img').forEach(image => {
+  container.querySelectorAll('#contest-section-1 img').forEach(image => {
     if (image.complete && !image.naturalWidth) image.remove();
     else image.addEventListener('error', () => image.remove(), { once: true });
   });
@@ -520,7 +555,7 @@ export function renderCompareModalHtml(compareIds) {
     ['竞赛方向', c => c.dir],
     ['目录收录', c => `${c.level}${c.inRankingList ? '（权威榜单内）' : ''}`],
     ['建议备赛起点', c => c.startHint],
-    ['已收录赛程', c => c.matchDates.map(m => `${m.date} ${m.stage}`).join('<br/>')],
+    ['已收录赛程', c => c.matchDates.length ? c.matchDates.map(m => `${formatMilestoneDate(m)} ${m.stage}`).join('<br/>') : (c.scheduleStatus || '暂未公布')],
     ['报名窗口', c => `${c.regEdition}：${c.regWindow}`],
     ['参赛形式', c => `${c.format} · ${c.teamSize}`],
     ['参赛资格', c => c.eligibility],

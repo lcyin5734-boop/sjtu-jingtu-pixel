@@ -1,10 +1,10 @@
 // 课程技能库 (#learningMatch / #analysis / #gradeRoutes)、荣誉奖杯柜 (#sjtuGuide)、报名与赛程日历 (#calendar)
 
-import { CONTESTS_49, computeCourseMatches, computeCourseStats, getShanghaiTodayStr } from '../data/contests.js';
+import { CONTESTS_49, computeCourseMatches, computeCourseStats, getShanghaiTodayStr } from '../data/contests.js?v=sched1216g';
 import { COURSES_31, DIRECTIONS, DIRECTION_META, GRADE_ROUTES, GRADES, MATCH_EXPERIENCES, MATCH_GOALS } from '../data/courses.js';
-import { SJTU_AWARDS_34, SJTU_POLICY_LINKS, SJTU_VERIFIED_13 } from '../data/sjtuAwards.js';
+import { SJTU_AWARDS_34, SJTU_POLICY_LINKS } from '../data/sjtuAwards.js';
 import { renderAwardsDonutSvg, renderCourseMindmapSvg } from './charts.js?v=honors1216c';
-import { escapeHtml, getFilteredContests } from './exploreView.js';
+import { escapeHtml, getFilteredContests } from './exploreView.js?v=sched1216g';
 
 // ==================== 1. 课程技能库：Tab 1 多课程匹配 (#learningMatch) ====================
 export function renderLearningMatchView(container, state, actions) {
@@ -745,28 +745,91 @@ export function renderCalendarView(container, state, actions) {
   const mode = cal.mode; // 'reg' | 'match'
   const selectedMonth = cal.month; // 0 = 全年, 1..12
 
+  const isIsoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
   const records = [];
+  const specialContests = [];
   CONTESTS_49.forEach(c => {
     if (mode === 'reg') {
-      const startY = Number(c.regStart.slice(0, 4));
-      const endY = Number(c.regEnd.slice(0, 4));
-      if (startY === year || endY === year) {
-        const startM = startY < year ? 1 : Number(c.regStart.slice(5, 7));
-        const endM = endY > year ? 12 : Number(c.regEnd.slice(5, 7));
-        records.push({
-          contest: c, startDate: c.regStart, endDate: c.regEnd,
-          startM, endM, badge: '报名窗口', stage: `${c.regEdition}报名`, kind: 'reg'
-        });
+      const pushRegRange = (sDate, eDate, stageLabel) => {
+        const hasStart = isIsoDate(sDate);
+        const hasEnd = isIsoDate(eDate);
+        if (hasStart && hasEnd) {
+          const startY = Number(sDate.slice(0, 4));
+          const endY = Number(eDate.slice(0, 4));
+          if (startY <= year && endY >= year) {
+            const startM = startY < year ? 1 : Number(sDate.slice(5, 7));
+            const endM = endY > year ? 12 : Number(eDate.slice(5, 7));
+            records.push({
+              contest: c, startDate: sDate, endDate: eDate,
+              startM, endM, badge: '报名窗口', stage: stageLabel, kind: 'reg'
+            });
+            return true;
+          }
+        } else if (hasEnd) {
+          const endY = Number(eDate.slice(0, 4));
+          const endM = Number(eDate.slice(5, 7));
+          if (endY === year) {
+            records.push({
+              contest: c, startDate: eDate, endDate: eDate,
+              startM: endM, endM, badge: '报名截止', stage: `${stageLabel}截止`, kind: 'reg'
+            });
+            return true;
+          }
+        } else if (hasStart) {
+          const startY = Number(sDate.slice(0, 4));
+          const startM = Number(sDate.slice(5, 7));
+          if (startY === year) {
+            records.push({
+              contest: c, startDate: sDate, endDate: sDate,
+              startM, endM: startM, badge: '报名开放', stage: `${stageLabel}开放`, kind: 'reg'
+            });
+            return true;
+          }
+        }
+        return false;
+      };
+
+      const addedMain = pushRegRange(c.regStart, c.regEnd, `${c.regEdition}报名`);
+      let addedExtra = false;
+      (c.extraRegWindows || []).forEach(w => {
+        if (pushRegRange(w.start, w.end, w.stage)) addedExtra = true;
+      });
+      if (!addedMain && !addedExtra) {
+        if (year === 2026 && !isIsoDate(c.regStart) && !isIsoDate(c.regEnd)) {
+          specialContests.push({ contest: c, badge: c.scheduleStatus || '待公布', text: c.regWindow });
+        } else if (year === 2027 && c.note2027) {
+          specialContests.push({ contest: c, badge: '2027 待定/预告', text: c.note2027 });
+        }
       }
     } else {
-      c.matchDates.filter(m => m.year === year).forEach(m => {
-        const mon = Number(m.date.slice(5, 7));
-        records.push({
-          contest: c, startDate: m.date, endDate: m.date,
-          startM: mon, endM: mon, badge: m.kind === 'final' ? '决赛 / 答辩' : '比赛节点',
-          stage: m.stage, kind: m.kind
-        });
+      const ms = c.matchDates || [];
+      let addedMatch = false;
+      ms.forEach(m => {
+        if (!isIsoDate(m.date)) return;
+        const sDate = m.date;
+        const eDate = isIsoDate(m.endDate) ? m.endDate : m.date;
+        const startY = Number(sDate.slice(0, 4));
+        const endY = Number(eDate.slice(0, 4));
+        if (startY <= year && endY >= year) {
+          const startM = startY < year ? 1 : Number(sDate.slice(5, 7));
+          const endM = endY > year ? 12 : Number(eDate.slice(5, 7));
+          records.push({
+            contest: c, startDate: sDate, endDate: eDate,
+            dateLabel: m.dateLabel || '', monthOnly: !!m.monthOnly,
+            startM, endM,
+            badge: m.monthOnly ? `${m.kind === 'final' ? '决赛' : '节点'}·按月公布` : (m.kind === 'final' ? '决赛 / 答辩' : '比赛节点'),
+            stage: m.stage, kind: m.kind
+          });
+          addedMatch = true;
+        }
       });
+      if (!addedMatch) {
+        if (year === 2026 && ms.length === 0) {
+          specialContests.push({ contest: c, badge: c.scheduleStatus || '待公布', text: c.regWindow });
+        } else if (year === 2027 && c.note2027) {
+          specialContests.push({ contest: c, badge: '2027 待定/预告', text: c.note2027 });
+        }
+      }
     }
   });
 
@@ -820,6 +883,7 @@ export function renderCalendarView(container, state, actions) {
       <button id="calModeMatch" class="px-btn px-btn-sm ${mode === 'match' ? 'px-btn-blue' : ''}" type="button">🏁 比赛时间</button>
       <select id="calYearSel" class="px-select">
         <option value="2026" ${year === 2026 ? 'selected' : ''}>2026 年日期记录</option>
+        <option value="2027" ${year === 2027 ? 'selected' : ''}>2027 年日期记录</option>
         <option value="2025" ${year === 2025 ? 'selected' : ''}>2025 年日期记录</option>
       </select>
       <span style="margin-left:auto;font-size:12px;font-weight:800;color:#1b56b8;">
@@ -857,7 +921,11 @@ export function renderCalendarView(container, state, actions) {
             ? `<div style="display:grid;grid-template-columns:repeat(12,1fr);text-align:center;">${monthTickLabels}</div>`
             : `<div class="gantt-day-header">${monthTickLabels}</div>`}
         </div>
-        ${visible.slice(0, 26).map(r => {
+        ${visible.length === 0 ? `
+          <div style="padding:14px 10px;font-size:12.5px;color:#5a6470;text-align:center;">
+            当前年份/月份下暂无已公布精确到日的${mode === 'reg' ? '报名窗口' : '比赛节点'}记录。
+          </div>
+        ` : visible.slice(0, 40).map(r => {
           const sMs = Math.max(viewStartMs, toUtcDayMs(r.startDate));
           const eMs = Math.min(viewEndMs, toUtcDayMs(r.endDate) + 86400000);
           const leftPct = Math.max(0, Math.min(99, ((sMs - viewStartMs) / (viewEndMs - viewStartMs)) * 100));
@@ -865,9 +933,11 @@ export function renderCalendarView(container, state, actions) {
           const widthPct = Math.max(selectedMonth === 0 ? 0.9 : 2.8, Math.min(100 - leftPct, (spanDays / viewDays) * 100));
           const isSingleDay = r.startDate === r.endDate;
           const color = r.kind === 'final' ? '#c92a2a' : (r.kind === 'reg' ? '#2b6cb0' : '#d97706');
-          const dateLabel = isSingleDay
-            ? fmtShortDate(r.startDate)
-            : `${fmtShortDate(r.startDate)}–${fmtShortDate(r.endDate)}`;
+          const dateLabel = r.dateLabel
+            ? r.dateLabel.replace(/^\d{4}年/, '')
+            : (isSingleDay
+                ? fmtShortDate(r.startDate)
+                : `${fmtShortDate(r.startDate)}–${fmtShortDate(r.endDate)}`);
           const labelRightSide = (leftPct + (isSingleDay ? 0 : widthPct)) < 78;
           return `
             <div class="gantt-row">
@@ -882,9 +952,9 @@ export function renderCalendarView(container, state, actions) {
                     aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.startDate}"></span>
                   <span class="gantt-date-tag ${labelRightSide ? '' : 'is-left'}" style="left:${leftPct.toFixed(2)}%;color:${color};">${dateLabel}</span>
                 ` : `
-                  <div class="gantt-bar" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${color};"
-                    title="${escapeHtml(r.contest.name)} · ${escapeHtml(r.stage)} (${r.startDate} ~ ${r.endDate}，共 ${spanDays} 天)"
-                    aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.startDate} 至 ${r.endDate}"></div>
+                  <div class="gantt-bar" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%;background:${color};${r.monthOnly ? 'opacity:0.62;border-style:dashed;' : ''}"
+                    title="${escapeHtml(r.contest.name)} · ${escapeHtml(r.stage)} (${r.dateLabel || `${r.startDate} ~ ${r.endDate}`})"
+                    aria-label="${escapeHtml(r.contest.name)} ${escapeHtml(r.stage)} ${r.dateLabel || `${r.startDate} 至 ${r.endDate}`}"></div>
                   <span class="gantt-date-tag ${labelRightSide ? '' : 'is-left'}" style="left:${(labelRightSide ? (leftPct + widthPct) : leftPct).toFixed(2)}%;color:${color};">${dateLabel}</span>
                 `}
               </div>
@@ -899,7 +969,7 @@ export function renderCalendarView(container, state, actions) {
         <div class="match-card" style="padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="pill" style="background:${r.kind === 'final' ? '#ffe3e3' : '#e7f5ff'};color:${r.kind === 'final' ? '#c92a2a' : '#1864ab'};">${r.badge}</span>
-            <strong style="font-size:12px;color:#4a5568;">${r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`}</strong>
+            <strong style="font-size:12px;color:#4a5568;">${r.dateLabel ? escapeHtml(r.dateLabel) : (r.startDate === r.endDate ? r.startDate : `${r.startDate} ~ ${r.endDate}`)}</strong>
           </div>
           <div style="font-weight:800;font-size:14px;">${escapeHtml(r.contest.name)}</div>
           <div style="font-size:12px;color:#4a5568;">${escapeHtml(r.stage)} · ${r.contest.dir}</div>
@@ -910,6 +980,25 @@ export function renderCalendarView(container, state, actions) {
         </div>
       `).join('')}
     </div>
+    ${specialContests.length > 0 && selectedMonth === 0 ? `
+      <div class="section-card" style="margin-top:14px;">
+        <div class="section-card-title">
+          <span>📌 ${year === 2027 ? '2027 赛季待公布 / 跨年预告赛事' : '无精确统一日期 / 特殊状态赛事'}（${specialContests.length} 项）</span>
+          <span style="font-size:11.5px;color:#6c757d;">核查至 2026-12-16 · 不填报推测日期</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">
+          ${specialContests.map(item => `
+            <div style="padding:8px 10px;background:#fffdf7;border:1.5px solid #e6dcc8;border-radius:4px;display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <button type="button" data-open-detail="${item.contest.id}" style="background:none;border:none;padding:0;text-align:left;font-size:12.5px;font-weight:800;color:#1b56b8;cursor:pointer;">${escapeHtml(item.contest.name)} →</button>
+                <span class="pill" style="flex-shrink:0;background:#fff3bf;color:#9c6500;font-size:11px;">${escapeHtml(item.badge)}</span>
+              </div>
+              <div style="font-size:11.5px;color:#5a6470;line-height:1.45;">${escapeHtml(item.text)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
   `;
 
   container.querySelector('#calModeReg')?.addEventListener('click', () => { cal.mode = 'reg'; renderCalendarView(container, state, actions); });
@@ -952,7 +1041,7 @@ export function renderSjtuGuideView(container, state, actions) {
   container.innerHTML = `
     <div class="bulletin-board-banner">
       <div style="font-weight:900;font-size:15px;color:#7c4a12;margin-bottom:4px;">📌 交大计算机学院 · 竞赛公告与参赛参考</div>
-      <div style="font-size:12.5px;color:#5c3a14;">聚合交大校内科创平台、2027 届推免特长生与学院认定政策、34 条可核实全国赛战绩与 13 项溯源档案。</div>
+      <div style="font-size:12.5px;color:#5c3a14;">聚合交大校内科创平台、2027 届推免特长生与学院认定政策与 34 条可核实全国赛战绩。</div>
     </div>
 
     <div class="policy-cards-grid">
@@ -1002,24 +1091,6 @@ export function renderSjtuGuideView(container, state, actions) {
       </div>
     </div>
 
-    <div class="section-card">
-      <div class="section-card-title"><span>📜 已核实的交大参赛记录索引（13 项可溯源赛事）</span></div>
-      <div class="match-card-grid">
-        ${SJTU_VERIFIED_13.map(v => `
-          <div class="match-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span class="pill" style="background:#d3f9d8;color:#2b8a3e;">已核实 ${v.years.join('、')}</span>
-            </div>
-            <div style="font-weight:800;font-size:14px;">${escapeHtml(v.name)}</div>
-            <div style="font-size:12.5px;color:#4a5568;line-height:1.5;">${escapeHtml(v.summary)}</div>
-            <div style="margin-top:auto;display:flex;gap:8px;padding-top:6px;">
-              <button type="button" class="px-btn px-btn-sm" data-open-detail="${v.contestId}">赛事详情 →</button>
-              <a class="px-btn px-btn-ghost px-btn-sm" href="${v.evidenceUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(v.evidenceTitle)} ↗</a>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    </div>
   `;
 
   container.querySelector('#sjtuYearSel')?.addEventListener('change', e => {
