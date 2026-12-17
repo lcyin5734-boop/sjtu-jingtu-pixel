@@ -1080,18 +1080,7 @@ export function renderMinimapHtml(hotspots) {
               </g>
             </svg>
 
-            <div class="tm-you" style="left:51.25%;top:59.62%;">
-              <span class="tm-you-ring"></span>
-              <span class="tm-you-x">✕</span>
-              <span class="tm-you-label">你在这里</span>
-            </div>
-
             ${pins}
-
-            <div class="tm-landmark" style="left:51.25%;top:83.50%;">
-              <span class="tm-landmark-icon">${treasureLandmarkIcon('gate')}</span>
-              <span class="tm-landmark-label">思源门</span>
-            </div>
             <div class="tm-landmark" style="left:68.50%;top:80.50%;">
               <span class="tm-landmark-icon">${treasureLandmarkIcon('tent')}</span>
               <span class="tm-landmark-label">营地帐篷</span>
