@@ -19,7 +19,7 @@ import {
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=sched1216g';
+} from './ui/personalViews.js?v=sched1217b';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
