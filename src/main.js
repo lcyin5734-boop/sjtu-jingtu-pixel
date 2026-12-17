@@ -1,25 +1,25 @@
 import { renderBoard } from './ui/board.js?v=feedback2';
-import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js';
+import { CONTESTS_49, getLatestMilestone, getShanghaiTodayStr } from './data/contests.js?v=sched1216g';
 import { DIRECTION_META } from './data/courses.js';
 import { sfx } from './engine/sfx.js';
 import { MarioLoader } from './engine/marioLoader.js?v=20261212e';
 import { CampScene, HOTSPOTS } from './engine/campScene.js?v=breeze1';
 import { drawHudAvatar } from './ui/charts.js?v=honors1216c';
-import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=detail1216a';
+import { renderCompareModalHtml, renderExploreView } from './ui/exploreView.js?v=sched1216g';
 import {
   renderAnalysisView,
   renderCalendarView,
   renderGradeRoutesView,
   renderLearningMatchView,
   renderSjtuGuideView
-} from './ui/skillAndSjtuViews.js?v=honors1216c';
+} from './ui/skillAndSjtuViews.js?v=sched1216g';
 import {
   renderCustomizeView,
   renderGlobalFilterView,
   renderMinimapHtml,
   renderProgressAndSettingsView,
   renderSavedContestsView
-} from './ui/personalViews.js?v=feedback1';
+} from './ui/personalViews.js?v=sched1216g';
 import {
   closeAllPixelSelects,
   initPixelSelectObserver,
@@ -29,6 +29,7 @@ import {
 const STORAGE_SAVED = 'jingtu_pixel_saved_v1';
 const STORAGE_CHECKS = 'jingtu_pixel_checks_v1';
 const STORAGE_PREFS = 'jingtu_pixel_prefs_v1';
+const STORAGE_PREP_DISMISSED = 'jingtu_pixel_prep_dismissed_v1';
 
 function loadJson(key, fallback) {
   try {
@@ -42,6 +43,7 @@ function loadJson(key, fallback) {
 const state = {
   savedIds: new Set(loadJson(STORAGE_SAVED, ['icpc', 'gplt', 'cumcm'])),
   checklists: loadJson(STORAGE_CHECKS, {}),
+  prepDismissed: new Set(loadJson(STORAGE_PREP_DISMISSED, [])),
   prefs: Object.assign({
     sfxEnabled: true,
     skipLoader: false,
@@ -121,6 +123,7 @@ function saveState() {
     localStorage.setItem(STORAGE_SAVED, JSON.stringify([...state.savedIds]));
     localStorage.setItem(STORAGE_CHECKS, JSON.stringify(state.checklists));
     localStorage.setItem(STORAGE_PREFS, JSON.stringify(state.prefs));
+    localStorage.setItem(STORAGE_PREP_DISMISSED, JSON.stringify([...state.prepDismissed]));
   } catch { /* ignore quota */ }
 }
 
@@ -152,10 +155,13 @@ function updateHud() {
   hudSavedBadge.textContent = String(savedCount);
   hudSavedBadge.classList.toggle('hidden', savedCount === 0);
 
-  // 备赛进度：统计已收藏与已打卡赛事的「起步/练习/自验」完成步骤数
-  const trackedIds = new Set(state.savedIds);
+  // 备赛进度：统计已收藏与已打卡赛事（排除已取消打卡卡片）的「起步/练习/自验」完成步骤数
+  const trackedIds = new Set();
+  for (const cid of state.savedIds) {
+    if (!state.prepDismissed.has(cid)) trackedIds.add(cid);
+  }
   for (const [cid, arr] of Object.entries(state.checklists || {})) {
-    if (Array.isArray(arr)) trackedIds.add(cid);
+    if (Array.isArray(arr) && !state.prepDismissed.has(cid)) trackedIds.add(cid);
   }
   let prepDone = 0;
   for (const cid of trackedIds) {
@@ -218,6 +224,7 @@ const actions = {
       showToast('已移出我的收藏');
     } else {
       state.savedIds.add(id);
+      state.prepDismissed.delete(id);
       showToast('已加入我的收藏 ★');
     }
     sfx.playClick();
@@ -243,9 +250,26 @@ const actions = {
     const arr = state.checklists[contestId] ? [...state.checklists[contestId]] : [false, false, false];
     arr[idx] = checked;
     state.checklists[contestId] = arr;
+    if (checked) state.prepDismissed.delete(contestId);
     sfx.playClick();
     saveState();
     updateHud();
+  },
+  cancelPrepCard(contestId) {
+    const target = CONTESTS_49.find(c => c.id === contestId);
+    delete state.checklists[contestId];
+    state.prepDismissed.add(contestId);
+    sfx.playClick();
+    saveState();
+    updateHud();
+    showToast(`已取消「${target?.name || contestId}」的备赛打卡`);
+  },
+  restoreDismissedPrep() {
+    state.prepDismissed.clear();
+    sfx.playClick();
+    saveState();
+    updateHud();
+    showToast('已恢复全部已取消的备赛打卡卡片');
   },
   onFiltersChanged() {
     updateHud();
@@ -345,9 +369,33 @@ const MODAL_CONFIGS = {
   calendar: {
     icon: '🗓',
     subtitle: 'CALENDAR · 独立赛程日历',
-    title: '报名与赛程日历（2025 / 2026）',
+    title: '报名与赛程日历（2025 – 2027）',
     tabs: [
       { id: 'calendar', label: '🗓 全年报名与比赛', hash: '#calendar' }
+    ]
+  },
+  skillMatch: {
+    icon: '📚',
+    subtitle: 'SKILL STALL · 紫篷魔法书摊',
+    title: '紫篷魔法书摊 · 多课程匹配（31 门课程）',
+    tabs: [
+      { id: 'learningMatch', label: '✨ 多课程匹配', hash: '#learningMatch' }
+    ]
+  },
+  skillAnalysis: {
+    icon: '🌌',
+    subtitle: 'STAR CHART · 星图沙盘桌',
+    title: '星图沙盘桌 · 课程与赛事分析（31 门课程）',
+    tabs: [
+      { id: 'analysis', label: '🌌 课程与赛事分析', hash: '#analysis' }
+    ]
+  },
+  skillRoutes: {
+    icon: '🎓',
+    subtitle: 'MENTOR · 进阶导师',
+    title: '进阶导师 · 年级备赛路线',
+    tabs: [
+      { id: 'gradeRoutes', label: '🎓 年级备赛路线', hash: '#gradeRoutes' }
     ]
   },
   skill: {
@@ -380,7 +428,7 @@ const MODAL_CONFIGS = {
       { id: 'customize', label: '🎨 形象与宠物', hash: '#customize' },
       { id: 'saved', label: '★ 我的收藏与导出', hash: '#savedContests' },
       { id: 'filter', label: '⚙ 我的全局筛选', hash: '#savedContests' },
-      { id: 'progress', label: '✓ 打卡进度与设置', hash: '#savedContests' }
+      { id: 'progress', label: '✓ 我的打卡进度', hash: '#savedContests' }
     ]
   }
 };
@@ -528,11 +576,11 @@ function handleArriveHotspot(hotspot) {
     updateHud();
     openModal('dungeon', 'explore', '#explore');
   } else if (hotspot.id === 'skill-match') {
-    openModal('skill', 'learningMatch', '#learningMatch');
+    openModal('skillMatch', 'learningMatch', '#learningMatch');
   } else if (hotspot.id === 'skill-analysis') {
-    openModal('skill', 'analysis', '#analysis');
+    openModal('skillAnalysis', 'analysis', '#analysis');
   } else if (hotspot.id === 'skill-routes') {
-    openModal('skill', 'gradeRoutes', '#gradeRoutes');
+    openModal('skillRoutes', 'gradeRoutes', '#gradeRoutes');
   } else if (hotspot.id === 'sjtu-board') {
     openModal('board', 'board', '#board');
   } else if (hotspot.id === 'sjtu-results') {
@@ -557,9 +605,9 @@ function applyInitialHash() {
   const map = {
     '#explore': ['portal-all', 'dungeon', 'explore'],
     '#calendar': [null, 'calendar', 'calendar'],
-    '#learningMatch': ['skill-match', 'skill', 'learningMatch'],
-    '#analysis': ['skill-analysis', 'skill', 'analysis'],
-    '#gradeRoutes': ['skill-routes', 'skill', 'gradeRoutes'],
+    '#learningMatch': ['skill-match', 'skillMatch', 'learningMatch'],
+    '#analysis': ['skill-analysis', 'skillAnalysis', 'analysis'],
+    '#gradeRoutes': ['skill-routes', 'skillRoutes', 'gradeRoutes'],
     '#board': ['sjtu-board', 'board', 'board'],
     '#sjtuGuide': ['sjtu-results', 'sjtu', 'sjtuGuide'],
     '#customize': [null, 'profile', 'customize'],
@@ -659,7 +707,12 @@ skipLoaderBtn.addEventListener('click', () => {
 document.getElementById('hudProfileBtn').addEventListener('click', () => openModal('profile', 'customize', '#customize'));
 document.getElementById('hudFilterBtn').addEventListener('click', () => openModal('profile', 'filter', '#savedContests'));
 document.getElementById('hudSavedBtn').addEventListener('click', () => openModal('profile', 'saved', '#savedContests'));
-document.getElementById('hudSettingsBtn').addEventListener('click', () => openModal('profile', 'progress', '#savedContests'));
+document.getElementById('hudSettingsBtn').addEventListener('click', () => {
+  openModal('profile', 'customize', '#customize');
+  requestAnimationFrame(() => {
+    document.getElementById('campPrefsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
 
 document.getElementById('hudMapBtn').addEventListener('click', () => {
   actions.openSubModal({
